@@ -1,6 +1,6 @@
 ﻿@echo off
 chcp 65001 >nul
-title 小鱼电脑清理 v57
+title 小鱼电脑清理 v58
 set "XIAOYU_BAT=%~f0"
 echo 正在打开小鱼电脑清理，请稍等一下...
 powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -STA -Command "try { $code=[IO.File]::ReadAllText($env:XIAOYU_BAT,[Text.Encoding]::UTF8); $code=$code.Substring($code.IndexOf('#__PS_'+'START__')); Invoke-Expression $code } catch { $msg=$_.Exception.Message + [Environment]::NewLine + $_.ScriptStackTrace; Set-Content -LiteralPath (Join-Path ([Environment]::GetFolderPath('Desktop')) 'XiaoyuCleaner-error.txt') -Value $msg -Encoding UTF8; Write-Host $msg -ForegroundColor Red; exit 1 }"
@@ -11,7 +11,8 @@ pause
 :done
 exit /b
 #__PS_START__
-# 小鱼电脑清理 v57（异常可自行修复+界面美化+同类功能，保留 v54 检测做全/自动升级，保留 v53 残留漏检修复/界面、v52 注册表防线与 v43 真机假死修复整套）
+# 小鱼电脑清理 v58（异常可自行修复+界面美化+同类功能，保留 v54 检测做全/自动升级，保留 v53 残留漏检修复/界面、v52 注册表防线与 v43 真机假死修复整套）
+# v58: 修绘制崩溃——主按钮 Paint 的 DrawString 误传 Rectangle(应为 RectangleF)致真机红叉弹窗; 改 RectangleF+float 角度, LinearGradientBrush/FillRectangle 同步用 RectangleF; 全部 Paint/圆角自绘加 try/catch 兜底降级纯色+文字, 绝不红叉绝不弹窗。
 # v55: 检测异常/注意行可勾选自行修复(修复按钮与删除分开,默认不勾,修复前确认+还原点,逐项报结果修完复检); 界面深色玻璃感(渐变标题/圆角悬停/统计卡/进度条)布局加宽防截断; 同类功能:开机加速(可禁用可恢复)/隐私痕迹/大文件/软件卸载器/驱动列表/网络急救。
 # v56: 界面重做(左侧导航真切换9页/首页健康分大字+三统计卡/深色克制配色表格去整行填充只留徽章色/圆角大按钮每页<=6/工具箱分组); 功能防线修复检查更新全保留。
 # v57 界面再优化(Linear/便当卡: 首页只留健康分大卡+三统计卡+两大按钮大量留白/导航窄胶囊高亮/卡片圆角16细边框/按钮胶囊渐变只主按钮/表格无网格行高36/删除改描边红字删刺眼大块)。
@@ -41,7 +42,7 @@ $ConfirmPreference = 'None'
 $script:QuarantineRoot = Join-Path $env:USERPROFILE 'XiaoyuCleanerQuarantine'
 $script:LogFile = Join-Path $env:USERPROFILE 'XiaoyuCleaner.log'
 # v54 版本号单一变量: 以后升级只改这一处, 标题/窗口/更新比对都引用它
-$script:Version = 57
+$script:Version = 58
 # v54 更新源(可配置): 主人 GitHub 仓 raw 地址, 仓里放 XiaoyuCleaner.bat + version.txt(纯数字版本号)
 $script:UpdateBatUrl = 'https://raw.githubusercontent.com/youjjmnb/xiaoyu-cleaner/main/XiaoyuCleaner.bat'
 $script:UpdateVersionUrl = 'https://raw.githubusercontent.com/youjjmnb/xiaoyu-cleaner/main/version.txt'
@@ -258,15 +259,32 @@ $script:C_TEXT=[System.Drawing.Color]::FromArgb(241,245,249)
 $script:C_SUB=[System.Drawing.Color]::FromArgb(139,152,176)
 $script:C_ACCENT=[System.Drawing.Color]::FromArgb(99,102,241)
 function Set-Rounded($ctl,[int]$radius) {
-    $path = New-Object System.Drawing.Drawing2D.GraphicsPath
-    $w=$ctl.Width; $h=$ctl.Height; $r=[Math]::Min($radius,[Math]::Min($w,$h))
-    $path.AddArc(0,0,$r,$r,180,90); $path.AddArc($w-$r,0,$r,$r,270,90)
-    $path.AddArc($w-$r,$h-$r,$r,$r,0,90); $path.AddArc(0,$h-$r,$r,$r,90,90)
-    $path.CloseFigure(); $ctl.Region = New-Object System.Drawing.Region($path)
+    try {
+        $w=[int]$ctl.Width; $h=[int]$ctl.Height
+        if ($w -le 0 -or $h -le 0) { return }
+        $path = New-Object System.Drawing.Drawing2D.GraphicsPath
+        $r=[int][Math]::Min($radius,[Math]::Min($w,$h))
+        if ($r -le 0) { return }
+        $path.AddArc(0,0,$r,$r,180,90); $path.AddArc($w-$r,0,$r,$r,270,90)
+        $path.AddArc($w-$r,$h-$r,$r,$r,0,90); $path.AddArc(0,$h-$r,$r,$r,90,90)
+        $path.CloseFigure(); $ctl.Region = New-Object System.Drawing.Region($path)
+    } catch { }
 }
 function Style-Card($ctl) {
     Set-Rounded $ctl 16
-    $ctl.Add_Paint({ param($s2,$e) $pen=New-Object System.Drawing.Pen($script:C_BORDER,1); $e.Graphics.SmoothingMode='AntiAlias'; $rect=New-Object System.Drawing.Rectangle(0,0,($s2.Width-1),($s2.Height-1)); $gp=New-Object System.Drawing.Drawing2D.GraphicsPath; $r=16; $gp.AddArc(0,0,$r,$r,180,90); $gp.AddArc($s2.Width-$r-1,0,$r,$r,270,90); $gp.AddArc($s2.Width-$r-1,$s2.Height-$r-1,$r,$r,0,90); $gp.AddArc(0,$s2.Height-$r-1,$r,$r,90,90); $gp.CloseFigure(); $e.Graphics.DrawPath($pen,$gp); $pen.Dispose(); $gp.Dispose() })
+    $ctl.Add_Paint({ param($s2,$e)
+        try {
+            if ($s2.Width -le 2 -or $s2.Height -le 2) { return }
+            $pen=New-Object System.Drawing.Pen($script:C_BORDER,[float]1)
+            try {
+                $e.Graphics.SmoothingMode=[System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
+                $gp=New-Object System.Drawing.Drawing2D.GraphicsPath
+                try {
+                    $r=16; $gp.AddArc(0,0,$r,$r,180,90); $gp.AddArc($s2.Width-$r-1,0,$r,$r,270,90); $gp.AddArc($s2.Width-$r-1,$s2.Height-$r-1,$r,$r,0,90); $gp.AddArc(0,$s2.Height-$r-1,$r,$r,90,90); $gp.CloseFigure(); $e.Graphics.DrawPath($pen,$gp)
+                } finally { $gp.Dispose() }
+            } finally { $pen.Dispose() }
+        } catch { try { $fb=New-Object System.Drawing.SolidBrush($script:C_CARD); try { $e.Graphics.FillRectangle($fb,[System.Drawing.RectangleF]::new([float]0,[float]0,[float]$s2.Width,[float]$s2.Height)) } finally { $fb.Dispose() } } catch { } }
+    })
 }
 $form = New-Object System.Windows.Forms.Form
 $form.Text = "小鱼电脑清理 v$($script:Version)"
@@ -310,7 +328,25 @@ function New-Button([string]$text, $parent, [int]$x, [int]$y, [int]$w, [int]$h, 
     $b.Cursor = [System.Windows.Forms.Cursors]::Hand
     switch ($style) {
         'primary' { $b.BackColor=[System.Drawing.Color]::FromArgb(79,70,229); $b.ForeColor=[System.Drawing.Color]::White; $b.FlatAppearance.BorderSize=0; $b.Font=New-Object System.Drawing.Font('Microsoft YaHei UI',12,[System.Drawing.FontStyle]::Bold)
-            $b.Add_Paint({ param($s,$e) $r=$s.ClientRectangle; $br=New-Object System.Drawing.Drawing2D.LinearGradientBrush($r,[System.Drawing.Color]::FromArgb(59,130,246),[System.Drawing.Color]::FromArgb(147,51,234),0.0); $e.Graphics.FillRectangle($br,$r); $br.Dispose(); $sf=New-Object System.Drawing.StringFormat; $sf.Alignment='Center'; $sf.LineAlignment='Center'; $e.Graphics.DrawString($s.Text,$s.Font,[System.Drawing.Brushes]::White,$r,$sf) }) }
+            $b.Add_Paint({ param($s,$e)
+                try {
+                    $r=$s.ClientRectangle
+                    if ($r.Width -le 0 -or $r.Height -le 0) { return }
+                    $rf=[System.Drawing.RectangleF]::new([float]0,[float]0,[float]$r.Width,[float]$r.Height)
+                    $br=New-Object System.Drawing.Drawing2D.LinearGradientBrush($rf,[System.Drawing.Color]::FromArgb(59,130,246),[System.Drawing.Color]::FromArgb(147,51,234),[float]0)
+                    try { $e.Graphics.FillRectangle($br,$rf) } finally { $br.Dispose() }
+                    $sf=New-Object System.Drawing.StringFormat
+                    try { $sf.Alignment=[System.Drawing.StringAlignment]::Center; $sf.LineAlignment=[System.Drawing.StringAlignment]::Center; $e.Graphics.DrawString([string]$s.Text,$s.Font,[System.Drawing.Brushes]::White,$rf,$sf) } finally { $sf.Dispose() }
+                } catch {
+                    try {
+                        $r2=$s.ClientRectangle; $rf2=[System.Drawing.RectangleF]::new([float]0,[float]0,[float][Math]::Max(1,$r2.Width),[float][Math]::Max(1,$r2.Height))
+                        $fb=New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(79,70,229))
+                        try { $e.Graphics.FillRectangle($fb,$rf2) } finally { $fb.Dispose() }
+                        $sf2=New-Object System.Drawing.StringFormat
+                        try { $sf2.Alignment=[System.Drawing.StringAlignment]::Center; $sf2.LineAlignment=[System.Drawing.StringAlignment]::Center; $e.Graphics.DrawString([string]$s.Text,$s.Font,[System.Drawing.Brushes]::White,$rf2,$sf2) } finally { $sf2.Dispose() }
+                    } catch { }
+                }
+            }) }
         'danger'  { $b.BackColor=$script:C_CARD; $b.ForeColor=[System.Drawing.Color]::FromArgb(248,113,113); $b.FlatAppearance.BorderColor=[System.Drawing.Color]::FromArgb(127,29,29); $b.FlatAppearance.BorderSize=1 }
         'repair'  { $b.BackColor=$script:C_CARD; $b.ForeColor=[System.Drawing.Color]::FromArgb(165,180,252); $b.FlatAppearance.BorderColor=$script:C_ACCENT; $b.FlatAppearance.BorderSize=1; $b.Font=New-Object System.Drawing.Font('Microsoft YaHei UI',11,[System.Drawing.FontStyle]::Bold) }
         'ghost'   { $b.BackColor=$script:C_CARD; $b.ForeColor=$script:C_SUB; $b.FlatAppearance.BorderColor=$script:C_BORDER; $b.FlatAppearance.BorderSize=1 }
@@ -319,11 +355,14 @@ function New-Button([string]$text, $parent, [int]$x, [int]$y, [int]$w, [int]$h, 
     $b.Add_MouseEnter({ if ($this.Enabled -and $this.FlatAppearance.BorderSize -gt 0) { $this.Tag=$this.BackColor; $this.BackColor=[System.Drawing.Color]::FromArgb(38,48,68) } })
     $b.Add_MouseLeave({ if ($this.Tag -is [System.Drawing.Color]) { $this.BackColor=$this.Tag } })
     $b.Add_Resize({
-        $path = New-Object System.Drawing.Drawing2D.GraphicsPath
-        $r = $this.Height; $w = $this.Width; $h = $this.Height
-        $path.AddArc(0,0,$r,$r,180,90); $path.AddArc($w-$r,0,$r,$r,270,90)
-        $path.AddArc($w-$r,$h-$r,$r,$r,0,90); $path.AddArc(0,$h-$r,$r,$r,90,90)
-        $path.CloseFigure(); $this.Region = New-Object System.Drawing.Region($path)
+        try {
+            $r = [int]$this.Height; $w = [int]$this.Width; $h = [int]$this.Height
+            if ($w -le 0 -or $h -le 0 -or $r -le 0) { return }
+            $path = New-Object System.Drawing.Drawing2D.GraphicsPath
+            $path.AddArc(0,0,$r,$r,180,90); $path.AddArc($w-$r,0,$r,$r,270,90)
+            $path.AddArc($w-$r,$h-$r,$r,$r,0,90); $path.AddArc(0,$h-$r,$r,$r,90,90)
+            $path.CloseFigure(); $this.Region = New-Object System.Drawing.Region($path)
+        } catch { }
     })
     Set-Rounded $b $h
     $parent.Controls.Add($b)
