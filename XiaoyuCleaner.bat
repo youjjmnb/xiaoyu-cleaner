@@ -13,6 +13,7 @@ exit /b
 #__PS_START__
 # 小鱼电脑清理 v55（异常可自行修复+界面美化+同类功能，保留 v54 检测做全/自动升级，保留 v53 残留漏检修复/界面、v52 注册表防线与 v43 真机假死修复整套）
 # v55: 检测异常/注意行可勾选自行修复(修复按钮与删除分开,默认不勾,修复前确认+还原点,逐项报结果修完复检); 界面深色玻璃感(渐变标题/圆角悬停/统计卡/进度条)布局加宽防截断; 同类功能:开机加速(可禁用可恢复)/隐私痕迹/大文件/软件卸载器/驱动列表/网络急救。
+# v56: 界面重做(左侧导航真切换9页/首页健康分大字+三统计卡/深色克制配色表格去整行填充只留徽章色/圆角大按钮每页<=6/工具箱分组); 功能防线修复检查更新全保留。
 # v54: 系统检测扩全(运行库逐版逐架构/DLL/声音/打印机逐台/网络/游戏/卡慢/优化现状/关键服务/异常设备/事件日志/常用软件,约60项,异常排前双击看详情); 提速(服务/卸载清单/进程批量预加载共用,CIM只取所需字段); 自动升级(检查更新按钮+启动静默提示,主人确认才下载校验备份原地替换,失败不替换); 版本号单一变量 $script:Version。
 # v53: 已装词表分强/弱(进程/服务/计划任务只作弱证据,不再洗白残留文件夹); 白名单收紧(unrealengine/unity 未装就报,厂商父目录子目录逐个判,子串误杀收紧); 已知残留名单(清理大师/迅游/雷神/com.follow等未装直接中置信,com.follow\clash 近7天改动标低可能在用); 最近改动仅含exe才扣分; 残留按置信度排序低置信截断报数; 一键清理只清绿色非高危缓存; 防火墙备份不覆盖; 驱动包/设备/PATH参数校验; 计划任务/Run项删除前复查程序仍不存在; 管理员重启取消不关窗口; 界面配色分组美化。
 # v52: 文件关联扫描跳过系统外壳对象(*/Directory/Drive/Folder等15叶); 注册表删除名单拒绝 SOFTWARE/WOW6432Node 本身与 HKCR 系统叶; RegistryValue 白名单(只许 Run 开机项/IFEO Debugger/AppInit_DLLs); AppInit_DLLs 全部 DLL 都不存在才报; 计划任务删除前复查非微软任务; 服务名校验防注入; 只提示行(Action=None)在 Add-Row 层全局永不预勾。v43 静默确认整套(-NonInteractive/$ConfirmPreference='None'/全部 -Confirm:$false/Pump-UI/Remove-SafeItem 无 Confirm 回退)原样保留。
@@ -38,7 +39,7 @@ $ConfirmPreference = 'None'
 $script:QuarantineRoot = Join-Path $env:USERPROFILE 'XiaoyuCleanerQuarantine'
 $script:LogFile = Join-Path $env:USERPROFILE 'XiaoyuCleaner.log'
 # v54 版本号单一变量: 以后升级只改这一处, 标题/窗口/更新比对都引用它
-$script:Version = 55
+$script:Version = 56
 # v54 更新源(可配置): 主人 GitHub 仓 raw 地址, 仓里放 XiaoyuCleaner.bat + version.txt(纯数字版本号)
 $script:UpdateBatUrl = 'https://raw.githubusercontent.com/youjjmnb/xiaoyu-cleaner/main/XiaoyuCleaner.bat'
 $script:UpdateVersionUrl = 'https://raw.githubusercontent.com/youjjmnb/xiaoyu-cleaner/main/version.txt'
@@ -245,218 +246,239 @@ function Clear-SafeFolder([string]$path) {
     }
 }
 
-# ---------- 窗口 ----------
+# ---------- 窗口 v56 界面重做 ----------
+# 配色: 深色底 #0F1420 / 卡片 #1A2233 / 强调蓝紫渐变 / 文字白灰分级
+$script:C_BG=[System.Drawing.Color]::FromArgb(15,20,32)
+$script:C_CARD=[System.Drawing.Color]::FromArgb(26,34,51)
+$script:C_CARD2=[System.Drawing.Color]::FromArgb(21,29,46)
+$script:C_TEXT=[System.Drawing.Color]::FromArgb(241,245,249)
+$script:C_SUB=[System.Drawing.Color]::FromArgb(148,163,184)
+$script:C_ACCENT=[System.Drawing.Color]::FromArgb(99,102,241)
 $form = New-Object System.Windows.Forms.Form
-$form.Text = "小鱼电脑清理 v$($script:Version) - 卸载残留 + 缓存垃圾 + 电脑异常修复检测 (拯救者 Y9000P)"
-$form.Size = New-Object System.Drawing.Size(1260, 860)
-$form.MinimumSize = New-Object System.Drawing.Size(1040, 680)
+$form.Text = "小鱼电脑清理 v$($script:Version)"
+$form.Size = New-Object System.Drawing.Size(1280, 800)
+$form.MinimumSize = New-Object System.Drawing.Size(1080, 680)
 $form.StartPosition = 'CenterScreen'
-$form.Font = New-Object System.Drawing.Font('Microsoft YaHei UI', 10)
-$form.BackColor = [System.Drawing.Color]::FromArgb(15, 23, 42)
+$form.Font = New-Object System.Drawing.Font('Microsoft YaHei UI', 10.5)
+$form.BackColor = $script:C_BG
 
+# ---- 顶部标题栏: 简洁 ----
 $pnlHeader = New-Object System.Windows.Forms.Panel
 $pnlHeader.Location = New-Object System.Drawing.Point(0, 0)
-$pnlHeader.Size = New-Object System.Drawing.Size(1260, 64)
+$pnlHeader.Size = New-Object System.Drawing.Size(1280, 64)
 $pnlHeader.Anchor = 'Top,Left,Right'
-$pnlHeader.Add_Paint({
-    param($sender, $e)
-    $rect = $sender.ClientRectangle
-    $brush = New-Object System.Drawing.Drawing2D.LinearGradientBrush($rect,
-        [System.Drawing.Color]::FromArgb(30, 27, 75),
-        [System.Drawing.Color]::FromArgb(8, 145, 178), 0.0)
-    $e.Graphics.FillRectangle($brush, $rect)
-    $brush.Dispose()
-})
+$pnlHeader.BackColor = $script:C_CARD2
 $form.Controls.Add($pnlHeader)
 $lblTitle = New-Object System.Windows.Forms.Label
-$lblTitle.Text = '最简单：点绿色「一键清理」就行（只清安全缓存）。残留/注册表等推测项请逐项看路径，默认不勾、先进隔离区。'
-$lblTitle.Location = New-Object System.Drawing.Point(18, 8)
-$lblTitle.BackColor = [System.Drawing.Color]::Transparent
+$lblTitle.Text = "小鱼电脑清理 v$($script:Version)"
+$lblTitle.Location = New-Object System.Drawing.Point(24, 10)
 $lblTitle.AutoSize = $true
-$lblTitle.Font = New-Object System.Drawing.Font('Microsoft YaHei UI', 14, [System.Drawing.FontStyle]::Bold)
-$lblTitle.ForeColor = [System.Drawing.Color]::White
+$lblTitle.BackColor = [System.Drawing.Color]::Transparent
+$lblTitle.Font = New-Object System.Drawing.Font('Microsoft YaHei UI', 22, [System.Drawing.FontStyle]::Bold)
+$lblTitle.ForeColor = $script:C_TEXT
 $pnlHeader.Controls.Add($lblTitle)
-
-$adminText = if (Test-IsAdmin) { '当前：管理员模式' } else { '当前：普通模式（系统缓存可能清不干净，可点「管理员重启」）' }
+$adminText = if (Test-IsAdmin) { '管理员模式' } else { '普通模式 · 建议管理员重启' }
 $lblAdmin = New-Object System.Windows.Forms.Label
 $lblAdmin.Text = $adminText
-$lblAdmin.Location = New-Object System.Drawing.Point(18, 34)
-$lblAdmin.BackColor = [System.Drawing.Color]::Transparent
+$lblAdmin.Location = New-Object System.Drawing.Point(330, 24)
 $lblAdmin.AutoSize = $true
-$lblAdmin.ForeColor = [System.Drawing.Color]::FromArgb(191, 219, 254)
+$lblAdmin.BackColor = [System.Drawing.Color]::Transparent
+$lblAdmin.ForeColor = $script:C_SUB
 $pnlHeader.Controls.Add($lblAdmin)
 
-$lblHealth = New-Object System.Windows.Forms.Label
-$lblHealth.Text = '健康分 --'
-$lblHealth.Location = New-Object System.Drawing.Point(520, 10)
-$lblHealth.Size = New-Object System.Drawing.Size(170, 44)
-$lblHealth.Font = New-Object System.Drawing.Font('Microsoft YaHei UI', 20, [System.Drawing.FontStyle]::Bold)
-$lblHealth.ForeColor = [System.Drawing.Color]::White
-$lblHealth.BackColor = [System.Drawing.Color]::Transparent
-$lblHealth.Anchor = 'Top,Right'
-$pnlHeader.Controls.Add($lblHealth)
-$script:StatLabels = @{}
-foreach ($statDef in @(@('Bad','异常 0',700,252,38,38),@('Warn','注意 0',788,252,38,38),@('Ok','正常 0',876,252,38,38))) {
-    $sl = New-Object System.Windows.Forms.Label
-    $sl.Text = $statDef[1]
-    $sl.Location = New-Object System.Drawing.Point($statDef[2], 12)
-    $sl.Size = New-Object System.Drawing.Size(80, 32)
-    $sl.TextAlign = 'MiddleCenter'
-    $sl.Font = New-Object System.Drawing.Font('Microsoft YaHei UI', 10, [System.Drawing.FontStyle]::Bold)
-    $sl.ForeColor = [System.Drawing.Color]::White
-    $sl.BackColor = [System.Drawing.Color]::FromArgb($statDef[3], $statDef[4], $statDef[5])
-    $sl.Anchor = 'Top,Right'
-    $pnlHeader.Controls.Add($sl)
-    $script:StatLabels[$statDef[0]] = $sl
-}
-function Update-StatCards {
-    $bad = 0; $warn = 0; $ok = 0
-    foreach ($i in $list.Items) {
-        if ($i.Tag.Type -ne '系统检测') { continue }
-        if ($i.SubItems[4].Text -match '【异常】') { $bad++ }
-        elseif ($i.SubItems[4].Text -match '【注意】') { $warn++ }
-        else { $ok++ }
-    }
-    $script:StatLabels['Bad'].Text = "异常 $bad"
-    $script:StatLabels['Warn'].Text = "注意 $warn"
-    $script:StatLabels['Ok'].Text = "正常 $ok"
-    if (($bad + $warn + $ok) -gt 0) {
-        $score = [Math]::Max(0, 100 - $bad * 10 - $warn * 3)
-        $lblHealth.Text = "健康分 $score"
-    }
-}
-function New-Button([string]$text, [int]$x, [int]$y, [int]$w, [int]$h) {
+function New-Button([string]$text, $parent, [int]$x, [int]$y, [int]$w, [int]$h, [string]$style='normal') {
     $b = New-Object System.Windows.Forms.Button
     $b.Text = $text
     $b.Location = New-Object System.Drawing.Point($x, $y)
     $b.Size = New-Object System.Drawing.Size($w, $h)
     $b.FlatStyle = 'Flat'
-    $b.FlatAppearance.BorderColor = [System.Drawing.Color]::FromArgb(71, 85, 105)
-    $b.FlatAppearance.BorderSize = 1
-    $b.BackColor = [System.Drawing.Color]::FromArgb(30, 41, 59)
-    $b.ForeColor = [System.Drawing.Color]::FromArgb(226, 232, 240)
+    $b.Font = New-Object System.Drawing.Font('Microsoft YaHei UI', 11)
     $b.Cursor = [System.Windows.Forms.Cursors]::Hand
-    $b.Add_MouseEnter({ if ($this.Enabled) { $this.Tag = $this.BackColor; $this.BackColor = [System.Drawing.Color]::FromArgb(51, 65, 85) } })
-    $b.Add_MouseLeave({ if ($this.Tag -is [System.Drawing.Color]) { $this.BackColor = $this.Tag } })
+    switch ($style) {
+        'primary' { $b.BackColor=[System.Drawing.Color]::FromArgb(79,70,229); $b.ForeColor=[System.Drawing.Color]::White; $b.FlatAppearance.BorderSize=0; $b.Font=New-Object System.Drawing.Font('Microsoft YaHei UI',12,[System.Drawing.FontStyle]::Bold)
+            $b.Add_Paint({ param($s,$e) $r=$s.ClientRectangle; $br=New-Object System.Drawing.Drawing2D.LinearGradientBrush($r,[System.Drawing.Color]::FromArgb(59,130,246),[System.Drawing.Color]::FromArgb(147,51,234),0.0); $e.Graphics.FillRectangle($br,$r); $br.Dispose(); $sf=New-Object System.Drawing.StringFormat; $sf.Alignment='Center'; $sf.LineAlignment='Center'; $e.Graphics.DrawString($s.Text,$s.Font,[System.Drawing.Brushes]::White,$r,$sf) }) }
+        'danger'  { $b.BackColor=[System.Drawing.Color]::FromArgb(127,29,29); $b.ForeColor=[System.Drawing.Color]::FromArgb(254,202,202); $b.FlatAppearance.BorderColor=[System.Drawing.Color]::FromArgb(185,28,28); $b.FlatAppearance.BorderSize=1 }
+        'repair'  { $b.BackColor=[System.Drawing.Color]::FromArgb(109,40,217); $b.ForeColor=[System.Drawing.Color]::White; $b.FlatAppearance.BorderSize=0; $b.Font=New-Object System.Drawing.Font('Microsoft YaHei UI',11,[System.Drawing.FontStyle]::Bold) }
+        'ghost'   { $b.BackColor=$script:C_CARD; $b.ForeColor=$script:C_SUB; $b.FlatAppearance.BorderColor=[System.Drawing.Color]::FromArgb(51,65,85); $b.FlatAppearance.BorderSize=1 }
+        default   { $b.BackColor=$script:C_CARD; $b.ForeColor=$script:C_TEXT; $b.FlatAppearance.BorderColor=[System.Drawing.Color]::FromArgb(51,65,85); $b.FlatAppearance.BorderSize=1 }
+    }
+    $b.Add_MouseEnter({ if ($this.Enabled -and $this.FlatAppearance.BorderSize -gt 0) { $this.Tag=$this.BackColor; $this.BackColor=[System.Drawing.Color]::FromArgb(38,48,68) } })
+    $b.Add_MouseLeave({ if ($this.Tag -is [System.Drawing.Color]) { $this.BackColor=$this.Tag } })
     $b.Add_Resize({
         $path = New-Object System.Drawing.Drawing2D.GraphicsPath
-        $r = 10; $w = $this.Width; $h = $this.Height
-        $path.AddArc(0, 0, $r, $r, 180, 90); $path.AddArc($w - $r, 0, $r, $r, 270, 90)
-        $path.AddArc($w - $r, $h - $r, $r, $r, 0, 90); $path.AddArc(0, $h - $r, $r, $r, 90, 90)
-        $path.CloseFigure()
-        $this.Region = New-Object System.Drawing.Region($path)
+        $r = 14; $w = $this.Width; $h = $this.Height
+        $path.AddArc(0,0,$r,$r,180,90); $path.AddArc($w-$r,0,$r,$r,270,90)
+        $path.AddArc($w-$r,$h-$r,$r,$r,0,90); $path.AddArc(0,$h-$r,$r,$r,90,90)
+        $path.CloseFigure(); $this.Region = New-Object System.Drawing.Region($path)
     })
-    $form.Controls.Add($b)
+    $parent.Controls.Add($b)
     return $b
 }
-$btnOneClick = New-Button '一键清理安全垃圾（自动扫描 + 删除）' 212 74 400 46
-$btnOneClick.BackColor = [System.Drawing.Color]::FromArgb(5, 150, 105)
-$btnOneClick.ForeColor = [System.Drawing.Color]::White
-$btnOneClick.FlatAppearance.BorderColor = [System.Drawing.Color]::FromArgb(34, 150, 84)
-$btnOneClick.Font = New-Object System.Drawing.Font('Microsoft YaHei UI', 12, [System.Drawing.FontStyle]::Bold)
-$btnScanAll  = New-Button '扫描全部（含深度）' 624 74 200 46
-$btnClean    = New-Button '删除已勾选' 836 74 140 46
-$btnClean.BackColor = [System.Drawing.Color]::FromArgb(124, 45, 18)
-$btnClean.ForeColor = [System.Drawing.Color]::FromArgb(254, 215, 170)
-$btnClean.Font = New-Object System.Drawing.Font('Microsoft YaHei UI', 11, [System.Drawing.FontStyle]::Bold)
-$btnAll      = New-Button '全选安全项' 988 74 110 46
-$btnNone     = New-Button '全不选' 1110 74 100 46
-$btnCache    = New-Button '只扫缓存' 212 132 110 34
-$btnResidue  = New-Button '只扫卸载残留' 332 132 150 34
-$btnDeep     = New-Button '深度扫描（慢，挖到底）' 492 132 220 34
-$btnDeep.BackColor = [System.Drawing.Color]::FromArgb(30, 58, 95)
-$btnResidue.BackColor = [System.Drawing.Color]::FromArgb(30, 58, 95)
-$btnResidue.Font = New-Object System.Drawing.Font('Microsoft YaHei UI', 10, [System.Drawing.FontStyle]::Bold)
-$btnCancel   = New-Button '停止扫描' 722 132 110 34
-$btnCancel.Enabled = $false
-$btnCleanMgr = New-Button '系统磁盘清理' 842 132 150 34
-$btnQuarantine = New-Button '打开隔离区' 1002 132 100 34
-$btnAdmin    = New-Button '管理员重启' 1112 132 110 34
-foreach ($rb in @($btnAll,$btnNone,$btnAdmin,$btnQuarantine)) { $rb.Anchor = 'Top,Right' }
+function New-PageTitle($parent,[string]$text,[string]$sub) {
+    $t=New-Object System.Windows.Forms.Label; $t.Text=$text; $t.Location=New-Object System.Drawing.Point(28,18); $t.AutoSize=$true
+    $t.Font=New-Object System.Drawing.Font('Microsoft YaHei UI',20,[System.Drawing.FontStyle]::Bold); $t.ForeColor=$script:C_TEXT; $t.BackColor=[System.Drawing.Color]::Transparent
+    $parent.Controls.Add($t)
+    $s=New-Object System.Windows.Forms.Label; $s.Text=$sub; $s.Location=New-Object System.Drawing.Point(30,58); $s.AutoSize=$true
+    $s.ForeColor=$script:C_SUB; $s.BackColor=[System.Drawing.Color]::Transparent; $parent.Controls.Add($s)
+}
+
+# ---- 左侧导航 + 内容页 ----
+$pnlNav = New-Object System.Windows.Forms.Panel
+$pnlNav.Location = New-Object System.Drawing.Point(0, 64)
+$pnlNav.Size = New-Object System.Drawing.Size(200, 736)
+$pnlNav.Anchor = 'Top,Left,Bottom'
+$pnlNav.BackColor = $script:C_CARD2
+$form.Controls.Add($pnlNav)
+$script:Pages = @{}; $script:NavButtons = @{}; $script:CurrentPage = 'Home'
+foreach ($pg in @('Home','Cache','Residue','Repair','Startup','Privacy','Big','Software','Toolbox')) {
+    $p = New-Object System.Windows.Forms.Panel
+    $p.Location = New-Object System.Drawing.Point(200, 64)
+    $p.Size = New-Object System.Drawing.Size(1080, 736)
+    $p.Anchor = 'Top,Left,Bottom,Right'
+    $p.BackColor = $script:C_BG
+    $p.Visible = $false
+    $form.Controls.Add($p)
+    $script:Pages[$pg] = $p
+}
+function Show-Page([string]$name) {
+    foreach ($k in $script:Pages.Keys) { $script:Pages[$k].Visible = ($k -eq $name) }
+    foreach ($k in $script:NavButtons.Keys) {
+        if ($k -eq $name) { $script:NavButtons[$k].BackColor=[System.Drawing.Color]::FromArgb(49,46,129); $script:NavButtons[$k].ForeColor=[System.Drawing.Color]::White }
+        else { $script:NavButtons[$k].BackColor=[System.Drawing.Color]::Transparent; $script:NavButtons[$k].ForeColor=$script:C_SUB }
+    }
+    $script:CurrentPage = $name
+    if ($list) {
+        $list.Visible = ($name -ne 'Home')
+        if ($list.Visible) { $list.Parent = $script:Pages[$name]; $list.Location = New-Object System.Drawing.Point(28, $(if ($name -eq 'Toolbox') { 300 } else { 176 })); $list.Size = New-Object System.Drawing.Size(1024, $(if ($name -eq 'Toolbox') { 330 } else { 454 })); $list.BringToFront() }
+    }
+    if ($progress) { $progress.BringToFront() }
+    if ($lblStatus) { $lblStatus.BringToFront() }
+}
+$navDefs = @(@('Home','◆  首页体检'),@('Cache','●  垃圾清理'),@('Residue','▲  卸载残留'),@('Repair','◆  异常修复'),@('Startup','●  开机加速'),@('Privacy','▲  隐私清理'),@('Big','◆  大文件'),@('Software','●  软件卸载'),@('Toolbox','▲  工具箱'))
+$ny = 20
+foreach ($nd in $navDefs) {
+    $nb = New-Object System.Windows.Forms.Button
+    $nb.Text = $nd[1]; $nb.Tag = $nd[0]
+    $nb.Location = New-Object System.Drawing.Point(14, $ny); $nb.Size = New-Object System.Drawing.Size(172, 48)
+    $nb.FlatStyle='Flat'; $nb.FlatAppearance.BorderSize=0; $nb.BackColor=[System.Drawing.Color]::Transparent
+    $nb.ForeColor=$script:C_SUB; $nb.Font=New-Object System.Drawing.Font('Microsoft YaHei UI',12)
+    $nb.TextAlign='MiddleLeft'; $nb.Cursor=[System.Windows.Forms.Cursors]::Hand
+    $nb.Add_Click({ Show-Page $this.Tag })
+    $pnlNav.Controls.Add($nb); $script:NavButtons[$nd[0]] = $nb; $ny += 56
+}
+
+# ---- 首页: 健康分 + 三卡 + 大按钮 ----
+$pgHome = $script:Pages['Home']
+New-PageTitle $pgHome '首页体检' '先体检看健康分，再一键清理安全垃圾。残留和修复都逐项确认，不乱删。'
+$cardHealth = New-Object System.Windows.Forms.Panel
+$cardHealth.Location=New-Object System.Drawing.Point(28,110); $cardHealth.Size=New-Object System.Drawing.Size(340,220); $cardHealth.BackColor=$script:C_CARD
+$pgHome.Controls.Add($cardHealth)
+$lblHealthCap = New-Object System.Windows.Forms.Label; $lblHealthCap.Text='健康分'; $lblHealthCap.Location=New-Object System.Drawing.Point(28,20); $lblHealthCap.AutoSize=$true
+$lblHealthCap.Font=New-Object System.Drawing.Font('Microsoft YaHei UI',16); $lblHealthCap.ForeColor=$script:C_SUB; $lblHealthCap.BackColor=[System.Drawing.Color]::Transparent; $cardHealth.Controls.Add($lblHealthCap)
+$lblHealth = New-Object System.Windows.Forms.Label; $lblHealth.Text='--'; $lblHealth.Location=New-Object System.Drawing.Point(24,52); $lblHealth.Size=New-Object System.Drawing.Size(290,110)
+$lblHealth.Font=New-Object System.Drawing.Font('Microsoft YaHei UI',64,[System.Drawing.FontStyle]::Bold); $lblHealth.ForeColor=$script:C_TEXT; $lblHealth.BackColor=[System.Drawing.Color]::Transparent; $cardHealth.Controls.Add($lblHealth)
+$lblHealthSub = New-Object System.Windows.Forms.Label; $lblHealthSub.Text='点「一键体检」后更新'; $lblHealthSub.Location=New-Object System.Drawing.Point(28,172); $lblHealthSub.AutoSize=$true
+$lblHealthSub.ForeColor=$script:C_SUB; $lblHealthSub.BackColor=[System.Drawing.Color]::Transparent; $cardHealth.Controls.Add($lblHealthSub)
+$script:StatLabels = @{}
+$statX = 392
+foreach ($sd in @(@('Bad','异常',[System.Drawing.Color]::FromArgb(248,113,113)),@('Warn','注意',[System.Drawing.Color]::FromArgb(251,191,36)),@('Ok','正常',[System.Drawing.Color]::FromArgb(74,222,128)))) {
+    $card = New-Object System.Windows.Forms.Panel
+    $card.Location=New-Object System.Drawing.Point($statX,110); $card.Size=New-Object System.Drawing.Size(200,220); $card.BackColor=$script:C_CARD
+    $pgHome.Controls.Add($card)
+    $cap=New-Object System.Windows.Forms.Label; $cap.Text=('● ' + $sd[1]); $cap.Location=New-Object System.Drawing.Point(24,24); $cap.AutoSize=$true
+    $cap.Font=New-Object System.Drawing.Font('Microsoft YaHei UI',16); $cap.ForeColor=$sd[2]; $cap.BackColor=[System.Drawing.Color]::Transparent; $card.Controls.Add($cap)
+    $num=New-Object System.Windows.Forms.Label; $num.Text='0'; $num.Location=New-Object System.Drawing.Point(20,66); $num.Size=New-Object System.Drawing.Size(160,90)
+    $num.Font=New-Object System.Drawing.Font('Microsoft YaHei UI',48,[System.Drawing.FontStyle]::Bold); $num.ForeColor=$script:C_TEXT; $num.BackColor=[System.Drawing.Color]::Transparent; $card.Controls.Add($num)
+    $script:StatLabels[$sd[0]] = $num; $statX += 216
+}
+function Update-StatCards {
+    $bad=0; $warn=0; $ok=0
+    foreach ($i in $list.Items) {
+        if ($i.Tag.Type -ne '系统检测') { continue }
+        if ($i.SubItems[4].Text -match '【异常】') { $bad++ } elseif ($i.SubItems[4].Text -match '【注意】') { $warn++ } else { $ok++ }
+    }
+    $script:StatLabels['Bad'].Text="$bad"; $script:StatLabels['Warn'].Text="$warn"; $script:StatLabels['Ok'].Text="$ok"
+    if (($bad+$warn+$ok) -gt 0) { $lblHealth.Text = "$([Math]::Max(0,100-$bad*10-$warn*3))"; $lblHealthSub.Text='体检完成，异常去「异常修复」页勾选修复' }
+}
+$btnSystemCheck = New-Button '一键体检' $pgHome 28 368 320 64 'primary'
+$btnOneClick = New-Button '一键清理安全垃圾' $pgHome 368 368 320 64 'primary'
+$btnScanAll = New-Button '扫描全部（含深度）' $pgHome 708 368 320 64 'normal'
+
+# ---- 各功能页(每页大按钮<=6) ----
+New-PageTitle $script:Pages['Cache'] '垃圾清理' '绿色安全缓存可一键清；推测项默认不勾，逐项看路径。'
+$btnCache = New-Button '只扫缓存' $script:Pages['Cache'] 28 104 190 52 'primary'
+$btnDeep = New-Button '深度扫描' $script:Pages['Cache'] 232 104 190 52
+$btnCleanMgr = New-Button '系统磁盘清理' $script:Pages['Cache'] 436 104 200 52
+$btnAll = New-Button '全选安全项' $script:Pages['Cache'] 650 104 160 52 'ghost'
+$btnNone = New-Button '全不选' $script:Pages['Cache'] 824 104 110 52 'ghost'
+$btnClean = New-Button '删除已勾选' $script:Pages['Cache'] 948 104 104 52 'danger'
+
+New-PageTitle $script:Pages['Residue'] '卸载残留' '卸了软件留下的尾巴，默认不勾，先进隔离区可恢复。'
+$btnResidue = New-Button '只扫卸载残留' $script:Pages['Residue'] 28 104 240 52 'primary'
+$btnClean2 = New-Button '删除已勾选' $script:Pages['Residue'] 284 104 200 52 'danger'
+$btnQuarantine = New-Button '打开隔离区' $script:Pages['Residue'] 500 104 200 52
+$btnIgnore = New-Button '忽略已勾选' $script:Pages['Residue'] 716 104 200 52 'ghost'
+
+New-PageTitle $script:Pages['Repair'] '异常修复' '勾哪项修哪项，修前先建还原点；运行库只给微软官方入口。'
+$btnSystemCheck2 = New-Button '全面检测' $script:Pages['Repair'] 28 104 220 52 'primary'
+$btnRepair = New-Button '修复已勾选异常' $script:Pages['Repair'] 264 104 260 52 'repair'
+$btnRestore = New-Button '创建还原点' $script:Pages['Repair'] 540 104 200 52
+$btnReport = New-Button '导出报告' $script:Pages['Repair'] 756 104 180 52 'ghost'
+
+New-PageTitle $script:Pages['Startup'] '开机加速' '启动项禁用前备份，可恢复；杀毒和驱动类别乱关。'
+$btnStartup = New-Button '扫描启动项' $script:Pages['Startup'] 28 104 240 52 'primary'
+$btnRepair2 = New-Button '禁用/启用已勾选' $script:Pages['Startup'] 284 104 260 52 'repair'
+$btnTasks = New-Button '计划任务' $script:Pages['Startup'] 560 104 200 52
+
+New-PageTitle $script:Pages['Privacy'] '隐私清理' '痕迹和加固开关分开勾，绝不清保存的密码。'
+$btnPrivacy = New-Button '扫描隐私痕迹' $script:Pages['Privacy'] 28 104 240 52 'primary'
+$btnPrivacyHard = New-Button '隐私加固开关' $script:Pages['Privacy'] 284 104 240 52
+$btnClean3 = New-Button '删除已勾选' $script:Pages['Privacy'] 540 104 200 52 'danger'
+$btnRepair3 = New-Button '应用已勾选开关' $script:Pages['Privacy'] 756 104 240 52 'repair'
+
+New-PageTitle $script:Pages['Big'] '大文件' '只列不删，勾选后进隔离区；重复文件每组至少留一份。'
+$btnBigFiles = New-Button '大文件查找' $script:Pages['Big'] 28 104 220 52 'primary'
+$btnDiskMap = New-Button '磁盘空间分析' $script:Pages['Big'] 264 104 220 52
+$btnDup = New-Button '重复文件' $script:Pages['Big'] 500 104 200 52
+$btnEmpty = New-Button '空文件/空文件夹' $script:Pages['Big'] 716 104 240 52
+$btnClean4 = New-Button '删除已勾选' $script:Pages['Big'] 28 104 200 52 'danger'
+$btnClean4.Location = New-Object System.Drawing.Point(972,104); $btnClean4.Size=New-Object System.Drawing.Size(80,52); $btnClean4.Text='删除'
+
+New-PageTitle $script:Pages['Software'] '软件卸载' '调软件自己的官方卸载程序，卸完去残留页清尾巴。'
+$btnSoftware = New-Button '扫描已装软件' $script:Pages['Software'] 28 104 240 52 'primary'
+$btnRepair4 = New-Button '卸载已勾选' $script:Pages['Software'] 284 104 220 52 'repair'
+$btnAppx = New-Button '预装应用' $script:Pages['Software'] 520 104 200 52
+
+New-PageTitle $script:Pages['Toolbox'] '工具箱' '不常用的都在这，分组放好，点哪个扫哪个。'
+$tb = $script:Pages['Toolbox']
+foreach ($g in @(@('系统',28),@('硬件驱动',380),@('维护',732))) {
+    $gl=New-Object System.Windows.Forms.Label; $gl.Text=$g[0]; $gl.Location=New-Object System.Drawing.Point($g[1],104); $gl.AutoSize=$true
+    $gl.Font=New-Object System.Drawing.Font('Microsoft YaHei UI',16,[System.Drawing.FontStyle]::Bold); $gl.ForeColor=$script:C_SUB; $gl.BackColor=[System.Drawing.Color]::Transparent; $tb.Controls.Add($gl)
+}
+$btnMem = New-Button '内存释放' $tb 28 140 160 48
+$btnBattery = New-Button '电池健康' $tb 204 140 160 48
+$btnCtxMenu = New-Button '右键菜单' $tb 28 204 160 48
+$btnHosts = New-Button 'Hosts查看' $tb 204 204 160 48
+$btnDriverPkg = New-Button '旧驱动包' $tb 380 140 160 48
+$btnPower = New-Button '电源计划' $tb 556 140 160 48
+$btnComponents = New-Button '组件清理 WinSxS' $tb 380 204 200 48
+$btnRepair5 = New-Button '应用已勾选' $tb 596 204 160 48 'repair'
+$btnAdmin = New-Button '管理员重启' $tb 732 140 180 48
+$btnEmptyQ = New-Button '彻底删除隔离区' $tb 732 204 200 48 'danger'
+
+$btnCancel = New-Button '停止扫描' $pnlHeader 900 12 120 40 'ghost'
+$btnCancel.Anchor='Top,Right'; $btnCancel.Enabled=$false
+$btnUpdate = New-Button '检查更新' $pnlHeader 1036 12 120 40 'normal'
+$btnUpdate.Anchor='Top,Right'
 $script:CancelScan = $false
 $script:SeenRows = @{}
 function Set-ScanButtons([bool]$enabled) {
-    foreach ($b in @($btnOneClick,$btnScanAll,$btnClean,$btnAll,$btnNone,$btnCache,$btnResidue,$btnDeep,$btnCleanMgr,$btnReport,$btnIgnore,$btnRestore,$btnEmptyQ,$btnQuarantine,$btnAdmin,$btnSystemCheck,$btnUpdate,$btnRepair,$btnStartup,$btnPrivacy,$btnBigFiles,$btnSoftware,$btnDup,$btnEmpty,$btnDiskMap,$btnMem,$btnBattery,$btnCtxMenu,$btnTasks,$btnPrivacyHard,$btnComponents,$btnDriverPkg,$btnAppx,$btnHosts,$btnPower)) {
-        $b.Enabled = $enabled
+    foreach ($b in @($btnOneClick,$btnScanAll,$btnClean,$btnClean2,$btnClean3,$btnClean4,$btnAll,$btnNone,$btnCache,$btnResidue,$btnDeep,$btnCleanMgr,$btnReport,$btnIgnore,$btnRestore,$btnEmptyQ,$btnQuarantine,$btnAdmin,$btnSystemCheck,$btnSystemCheck2,$btnUpdate,$btnRepair,$btnRepair2,$btnRepair3,$btnRepair4,$btnRepair5,$btnStartup,$btnPrivacy,$btnBigFiles,$btnSoftware,$btnDup,$btnEmpty,$btnDiskMap,$btnMem,$btnBattery,$btnCtxMenu,$btnTasks,$btnPrivacyHard,$btnComponents,$btnDriverPkg,$btnAppx,$btnHosts,$btnPower)) {
+        if ($b) { $b.Enabled = $enabled }
     }
     $btnCancel.Enabled = -not $enabled
-    if ($progress) {
-        $progress.Visible = -not $enabled
-        $progress.Style = if ($enabled) { 'Blocks' } else { 'Marquee' }
-    }
+    if ($progress) { $progress.Visible = -not $enabled; $progress.Style = if ($enabled) { 'Blocks' } else { 'Marquee' } }
 }
-$btnReport = New-Button '导出扫描报告' 212 220 140 32
-$btnIgnore = New-Button '忽略已勾选（以后不再报）' 362 220 230 32
-$btnRestore = New-Button '创建系统还原点' 602 220 160 32
-$btnEmptyQ = New-Button '彻底删除隔离区（真删）' 772 220 200 32
-$btnEmptyQ.ForeColor = [System.Drawing.Color]::FromArgb(252, 165, 165)
-$btnSystemCheck = New-Button '电脑异常修复检测（全面）' 982 220 240 32
-$btnSystemCheck.BackColor = [System.Drawing.Color]::FromArgb(8, 74, 110)
-$btnSystemCheck.Font = New-Object System.Drawing.Font('Microsoft YaHei UI', 10, [System.Drawing.FontStyle]::Bold)
-$btnSystemCheck.Anchor = 'Top,Right'
-$btnStartup = New-Button '开机加速（启动项）' 212 176 180 34
-$btnPrivacy = New-Button '隐私痕迹清理' 402 176 150 34
-$btnBigFiles = New-Button '大文件查找' 562 176 130 34
-$btnSoftware = New-Button '软件卸载器' 702 176 130 34
-$btnRepair = New-Button '修复已勾选异常' 842 176 380 34
-$btnRepair.BackColor = [System.Drawing.Color]::FromArgb(109, 40, 217)
-$btnRepair.ForeColor = [System.Drawing.Color]::White
-$btnRepair.Font = New-Object System.Drawing.Font('Microsoft YaHei UI', 11, [System.Drawing.FontStyle]::Bold)
-$btnRepair.Anchor = 'Top,Right'
-$btnDup = New-Button '重复文件' 212 262 120 30
-$btnEmpty = New-Button '空文件/空文件夹' 342 262 160 30
-$btnDiskMap = New-Button '磁盘空间分析' 512 262 150 30
-$btnMem = New-Button '内存释放' 672 262 120 30
-$btnBattery = New-Button '电池健康' 802 262 120 30
-$btnCtxMenu = New-Button '右键菜单' 932 262 120 30
-$btnTasks = New-Button '计划任务' 1062 262 140 30
-$btnPrivacyHard = New-Button '隐私加固' 212 298 120 30
-$btnComponents = New-Button '组件清理WinSxS' 342 298 170 30
-$btnDriverPkg = New-Button '旧驱动包' 522 298 120 30
-$btnAppx = New-Button '预装应用' 652 298 120 30
-$btnHosts = New-Button 'Hosts查看' 782 298 120 30
-$btnPower = New-Button '电源计划' 912 298 120 30
-$btnUpdate = New-Button '检查更新' 1132 14 104 36
-$btnUpdate.Anchor = 'Top,Right'
-# ---- Fluent 左侧导航栏 ----
-$pnlNav = New-Object System.Windows.Forms.Panel
-$pnlNav.Location = New-Object System.Drawing.Point(0, 64)
-$pnlNav.Size = New-Object System.Drawing.Size(196, 760)
-$pnlNav.Anchor = 'Top,Left,Bottom'
-$pnlNav.BackColor = [System.Drawing.Color]::FromArgb(17, 24, 39)
-$form.Controls.Add($pnlNav)
-$script:NavButtons = @()
-function New-NavButton([string]$text, [int]$y, [scriptblock]$onClick) {
-    $nb = New-Object System.Windows.Forms.Button
-    $nb.Text = $text
-    $nb.Location = New-Object System.Drawing.Point(12, $y)
-    $nb.Size = New-Object System.Drawing.Size(172, 44)
-    $nb.FlatStyle = 'Flat'
-    $nb.FlatAppearance.BorderSize = 0
-    $nb.BackColor = [System.Drawing.Color]::Transparent
-    $nb.ForeColor = [System.Drawing.Color]::FromArgb(203, 213, 225)
-    $nb.Font = New-Object System.Drawing.Font('Microsoft YaHei UI', 11)
-    $nb.TextAlign = 'MiddleLeft'
-    $nb.Cursor = [System.Windows.Forms.Cursors]::Hand
-    $nb.Add_Click({
-        foreach ($o in $script:NavButtons) { $o.BackColor = [System.Drawing.Color]::Transparent; $o.ForeColor = [System.Drawing.Color]::FromArgb(203, 213, 225) }
-        $this.BackColor = [System.Drawing.Color]::FromArgb(8, 74, 110)
-        $this.ForeColor = [System.Drawing.Color]::White
-    }.GetNewClosure())
-    if ($onClick) { $nb.Add_Click($onClick) }
-    $pnlNav.Controls.Add($nb)
-    $script:NavButtons += $nb
-    return $nb
-}
-[void](New-NavButton '  首页体检' 16 { $btnSystemCheck.PerformClick() })
-[void](New-NavButton '  垃圾清理' 68 { $btnCache.PerformClick() })
-[void](New-NavButton '  卸载残留' 120 { $btnResidue.PerformClick() })
-[void](New-NavButton '  异常修复' 172 { $btnSystemCheck.PerformClick() })
-[void](New-NavButton '  开机加速' 224 { $btnStartup.PerformClick() })
-[void](New-NavButton '  隐私清理' 276 { $btnPrivacy.PerformClick() })
-[void](New-NavButton '  大文件' 328 { $btnBigFiles.PerformClick() })
-[void](New-NavButton '  软件卸载' 380 { $btnSoftware.PerformClick() })
-[void](New-NavButton '  工具箱' 432 { Set-Status '工具箱：重复文件/空文件/磁盘分析/内存释放/电池健康/右键菜单/计划任务在下方按钮里。' })
 $script:IgnoreFile = Join-Path $env:USERPROFILE 'XiaoyuCleaner-ignore.txt'
 $script:IgnorePaths = @{}
 if (Test-Path -LiteralPath $script:IgnoreFile) {
@@ -466,15 +488,16 @@ if (Test-Path -LiteralPath $script:IgnoreFile) {
 }
 
 $list = New-Object System.Windows.Forms.ListView
-$list.Location = New-Object System.Drawing.Point(212, 338)
-$list.Size = New-Object System.Drawing.Size(1010, 394)
+$list.Location = New-Object System.Drawing.Point(28, 176)
+$list.Size = New-Object System.Drawing.Size(1024, 454)
 $list.View = 'Details'
 $list.CheckBoxes = $true
 $list.FullRowSelect = $true
-$list.GridLines = $true
+$list.GridLines = $false
 $list.Anchor = 'Top,Left,Bottom,Right'
-$list.Font = New-Object System.Drawing.Font('Microsoft YaHei UI', 9.5)
-$list.BackColor = [System.Drawing.Color]::FromArgb(17, 24, 39)
+$list.UseItemStyleForSubItems = $false
+$list.Font = New-Object System.Drawing.Font('Microsoft YaHei UI', 10.5)
+$list.BackColor = $script:C_CARD
 $list.ForeColor = [System.Drawing.Color]::FromArgb(226, 232, 240)
 $list.BorderStyle = 'FixedSingle'
 $rowImg = New-Object System.Windows.Forms.ImageList
@@ -485,7 +508,7 @@ $list.SmallImageList = $rowImg
 [void]$list.Columns.Add('名称 / 路径', 380)
 [void]$list.Columns.Add('大小', 70)
 [void]$list.Columns.Add('说明', 460)
-$form.Controls.Add($list)
+$script:Pages['Cache'].Controls.Add($list)
 # v54 双击看完整说明(检测行说明长, 列宽装不下时双击弹窗看全)
 $list.Add_DoubleClick({
     if ($list.SelectedItems.Count -gt 0) {
@@ -499,19 +522,19 @@ $list.Add_DoubleClick({
 $chkPermanent = New-Object PSObject -Property @{ Checked = $false }
 
 $progress = New-Object System.Windows.Forms.ProgressBar
-$progress.Location = New-Object System.Drawing.Point(212, 740)
-$progress.Size = New-Object System.Drawing.Size(1010, 10)
+$progress.Location = New-Object System.Drawing.Point(228, 712)
+$progress.Size = New-Object System.Drawing.Size(1024, 8)
 $progress.Anchor = 'Bottom,Left,Right'
 $progress.MarqueeAnimationSpeed = 30
 $progress.Visible = $false
 $form.Controls.Add($progress)
 $lblStatus = New-Object System.Windows.Forms.Label
-$lblStatus.Text = '点绿色「一键清理」最省事；想看清楚再删，就点「扫描全部」。'
-$lblStatus.Location = New-Object System.Drawing.Point(212, 756)
-$lblStatus.Size = New-Object System.Drawing.Size(1010, 40)
+$lblStatus.Text = '先点「一键体检」看健康分，或「一键清理安全垃圾」。'
+$lblStatus.Location = New-Object System.Drawing.Point(228, 726)
+$lblStatus.Size = New-Object System.Drawing.Size(1024, 44)
 $lblStatus.Anchor = 'Bottom,Left,Right'
-$lblStatus.BackColor = [System.Drawing.Color]::FromArgb(30, 41, 59)
-$lblStatus.ForeColor = [System.Drawing.Color]::FromArgb(191, 219, 254)
+$lblStatus.BackColor = $script:C_CARD2
+$lblStatus.ForeColor = $script:C_SUB
 $lblStatus.BorderStyle = 'FixedSingle'
 $lblStatus.TextAlign = 'MiddleLeft'
 $form.Controls.Add($lblStatus)
@@ -587,7 +610,7 @@ function Sort-Rows {
     $rows = @()
     foreach ($i in $list.Items) {
         $rows += @{ Texts = @($i.SubItems | ForEach-Object { $_.Text }); Checked = $i.Checked;
-                    Tag = $i.Tag; Back = $i.BackColor; Fore = $i.ForeColor }
+                    Tag = $i.Tag; Back = $i.BackColor; Fore = $i.ForeColor; SubFore = @($i.SubItems | ForEach-Object { $_.ForeColor }) }
     }
     $sorted = $rows | Sort-Object @{ Expression = { $_.Tag.Level } }, @{ Expression = { $_.Tag.Rank } }, @{ Expression = { -[long]$_.Tag.Size } }
     $list.BeginUpdate()
@@ -600,6 +623,7 @@ function Sort-Rows {
             $item.Tag = $r.Tag
             $item.BackColor = $r.Back
             $item.ForeColor = $r.Fore
+            for ($k = 0; $k -lt [Math]::Min($r.SubFore.Count, $item.SubItems.Count); $k++) { $item.SubItems[$k].ForeColor = $r.SubFore[$k] }
             [void]$list.Items.Add($item)
         }
     } finally { $list.EndUpdate() }
@@ -621,16 +645,14 @@ function Add-Row([string]$type, [string]$name, [string]$path, [long]$size,
     $cons = Get-Consequence $type $name $action
     [void]$item.SubItems.Add($(if ($cons) { $note + '｜' + $cons } else { $note }))
     $item.Checked = $checked
-    if ($rec.Level -eq 0) {
-        $item.BackColor = [System.Drawing.Color]::FromArgb(20, 53, 31)
-        $item.ForeColor = [System.Drawing.Color]::FromArgb(134, 239, 172)
-    } elseif ($rec.Level -eq 1) {
-        $item.BackColor = [System.Drawing.Color]::FromArgb(58, 47, 16)
-        $item.ForeColor = [System.Drawing.Color]::FromArgb(253, 230, 138)
-    } else {
-        $item.BackColor = [System.Drawing.Color]::FromArgb(63, 29, 34)
-        $item.ForeColor = [System.Drawing.Color]::FromArgb(252, 165, 165)
-    }
+    $item.BackColor = if (($list.Items.Count % 2) -eq 0) { $script:C_CARD } else { $script:C_CARD2 }
+    $item.ForeColor = $script:C_TEXT
+    $badge = if ($rec.Level -eq 0) { [System.Drawing.Color]::FromArgb(74,222,128) } elseif ($rec.Level -eq 1) { [System.Drawing.Color]::FromArgb(251,191,36) } else { [System.Drawing.Color]::FromArgb(248,113,113) }
+    $item.SubItems[1].ForeColor = $badge
+    $item.SubItems[1].Font = New-Object System.Drawing.Font('Microsoft YaHei UI', 10.5, [System.Drawing.FontStyle]::Bold)
+    $item.SubItems[0].ForeColor = $script:C_SUB
+    $item.SubItems[3].ForeColor = $script:C_SUB
+    $item.SubItems[4].ForeColor = $script:C_SUB
     $rank = if ($note -match '【异常】') { 0 } elseif ($note -match '【注意】') { 1 } elseif ($note -match '【正常】') { 2 } elseif ($note -match '置信度高') { 0 } elseif ($note -match '置信度中') { 1 } elseif ($note -match '置信度低') { 2 } else { 1 }
     $item.Tag = @{ Type = $type; Path = $path; Size = $size; Action = $action; Extra = $extra; Level = $rec.Level; Rank = $rank; HighRisk = (Test-HighRiskRow $type $name $path $note $action) }
     [void]$list.Items.Add($item)
@@ -3713,6 +3735,9 @@ $btnResidue.Add_Click({ Start-BackgroundScan 'Scan-Residue' $null })
 $btnSystemCheck.Add_Click({ Start-BackgroundScan 'Scan-System' $null })
 $btnClean.Add_Click({ Clean-Selected })
 $btnRepair.Add_Click({ Invoke-SysRepair })
+foreach ($rb2 in @($btnRepair2,$btnRepair3,$btnRepair4,$btnRepair5)) { $rb2.Add_Click({ Invoke-SysRepair }) }
+foreach ($cb2 in @($btnClean2,$btnClean3,$btnClean4)) { $cb2.Add_Click({ Clean-Selected }) }
+$btnSystemCheck2.Add_Click({ Start-BackgroundScan 'Scan-System' $null })
 $btnStartup.Add_Click({ Start-BackgroundScan 'Scan-Startup' $null })
 $btnPrivacy.Add_Click({ Start-BackgroundScan 'Scan-Privacy' $null })
 $btnBigFiles.Add_Click({ Start-BackgroundScan 'Scan-BigFiles' $null })
@@ -3866,7 +3891,7 @@ try {
             if ($script:UpdateState.Remote -gt $script:Version) {
                 Set-Status "发现新版 v$($script:UpdateState.Remote)（当前 v$($script:Version)），点右上角「检查更新」可自动升级，不升也不影响使用。"
                 $btnUpdate.Text = "有新版 v$($script:UpdateState.Remote)"
-                $btnUpdate.BackColor = [System.Drawing.Color]::FromArgb(254, 243, 199)
+                $btnUpdate.BackColor = [System.Drawing.Color]::FromArgb(251, 191, 36); $btnUpdate.ForeColor = [System.Drawing.Color]::FromArgb(15,20,32)
             }
         }
     })
@@ -3890,4 +3915,5 @@ if (-not (Test-IsAdmin)) {
         } catch { Write-Log '管理员重启已取消，普通模式继续' }
     }
 }
+Show-Page 'Home'
 [void]$form.ShowDialog()
