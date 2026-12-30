@@ -1,6 +1,6 @@
 ﻿@echo off
 chcp 65001 >nul
-title 小鱼电脑清理 v78
+title 小鱼电脑清理 v79
 if not defined XIAOYU_HIDDEN (set "XIAOYU_HIDDEN=1" & start "" /min "%~f0" & exit /b)
 set "XIAOYU_BAT=%~f0"
 echo 正在打开小鱼电脑清理，请稍等一下...
@@ -12,6 +12,7 @@ pause
 :done
 exit /b
 #__PS_START__
+# 小鱼电脑清理 v79（修全面检测完成/点修复后弹 Unhandled exception Argument types do not match: Sort-Rows 排序键预先规范化为 int/long、Tag 类型写回、Texts 空值兜底、ForeColor/Font 类型校验后才赋值、列表重建失败恢复原行; Update-StatCards 颜色改显式分支赋值并守卫 Tag/SubItems; 字体字号显式 float; MessageBox 按钮/图标/默认按钮改显式枚举不再靠字符串转换; ScanTimer Tick 与 Invoke-SysRepair 外层 try/catch 记录日志+状态栏提示; 全局 ThreadException/UnhandledException 兜底不弹窗; 新增系统修复页一键勾选修复按钮: 一键勾选全部可修复的系统检测异常/注意项并走原确认弹窗+还原点流程; 其余功能防线同v78）
 # 小鱼电脑清理 v78（界面重建,去AI味: 删页标题下解释文字/删彩色左边框与徽章装饰/删紫色渐变与三等宽统计卡/删问候语与趋势文案, 文案平实; 参考火绒/微软电脑管家: 白底灰边框/单一蓝色主按钮/左导航灰底选中/工具栏式按钮行/首页一行数据汇总; 列表整行可点(FullRowSelect), 建议列只真异常标红其余灰字; 功能与防线同v77, 界面层重写）
 # 小鱼电脑清理 v77（界面仔细审: 导航单字圆圈换自绘线条真图标(房子/垃圾桶/硬盘/显示器/残留盒/盾牌/电源/锁/文件夹/应用格/工具箱, 不靠图标字体防缺字), 选中改浅靛底+左 accent 条+深字不再整条蓝紫渐变; 全界面去廉价: 按钮全胶囊糖果形改圆角矩形(内容12/导航页签10/顶栏8), 主按钮蓝紫渐变改纯靛蓝, 卡片顶条按各自状态色不再全同色, 首页统计 !?✓ 实心圆改浅色圆角方+自绘符号, 首页左边距与各页统一28, 顶栏渐变粗线改细边框, 列表卡方角改圆角, 隔行色去紫改浅灰, 工具箱分组标题降字号; 功能防线同v76）
 # 小鱼电脑清理 v76（所有界面按键重新做: 统一按键体系——主/修复按钮蓝紫渐变胶囊白字、次按钮白底灰边框、危险浅粉底粉边深红字、幽灵按钮透明无边框、页签胶囊选中渐变、导航选中渐变未选中透明、更新提醒琥珀色、禁用统一浅灰、键盘焦点内描边; 高度分档统一: 首页主按钮56/内容按钮52/导航48/页签44/顶栏40, 字号内容13粗细分级/页签导航顶栏12, 圆角全胶囊=高/2; 所有页左边距28、网格三列336宽间距20、单行248宽间距16、工具箱160宽间距16(修应用已勾选与彻底删除隔离区重叠24px)、顶栏右距20; 按钮文字自动量宽缩字号防截断; 列表顶边随新按钮区底边重算; 功能防线同v75）
@@ -50,13 +51,20 @@ exit /b
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
 [System.Windows.Forms.Application]::EnableVisualStyles()
+# v79 全局异常兜底: 界面线程异常只记日志+状态栏提示, 绝不弹 Unhandled exception 窗口
+try { [System.Windows.Forms.Application]::SetUnhandledExceptionMode([System.Windows.Forms.UnhandledExceptionMode]::CatchException) } catch { }
+[System.Windows.Forms.Application]::add_ThreadException({ param($sender, $e)
+    try { Write-Log ("界面异常已兜底: " + $e.Exception.ToString()) } catch { }
+    try { if ($lblStatus) { $lblStatus.Text = '刚才有个界面小错误，已记日志，不影响列表和已勾选项。' } } catch { }
+})
+try { [AppDomain]::CurrentDomain.add_UnhandledException({ param($sender, $e) try { Write-Log ("未处理异常已记录: " + [string]$e.ExceptionObject) } catch { } }) } catch { }
 # v43: GUI 程序绝不弹控制台确认(用户确认只走 MessageBox); 否则删除非空目录等会在黑窗口等输入, GUI 显示未响应
 $ConfirmPreference = 'None'
 
 $script:QuarantineRoot = Join-Path $env:USERPROFILE 'XiaoyuCleanerQuarantine'
 $script:LogFile = Join-Path $env:USERPROFILE 'XiaoyuCleaner.log'
 # v54 版本号单一变量: 以后升级只改这一处, 标题/窗口/更新比对都引用它
-$script:Version = 78
+$script:Version = 79
 # v54 更新源(可配置): 主人 GitHub 仓 raw 地址, 仓里放 XiaoyuCleaner.bat + version.txt(纯数字版本号)
 $script:UpdateBatUrl = 'https://raw.githubusercontent.com/youjjmnb/xiaoyu-cleaner/main/XiaoyuCleaner.bat'
 $script:UpdateVersionUrl = 'https://raw.githubusercontent.com/youjjmnb/xiaoyu-cleaner/main/version.txt'
@@ -1035,7 +1043,7 @@ function Show-Page([string]$name) {
     foreach ($k in $script:NavButtons.Keys) {
         $nst = $script:BtnState[$script:NavButtons[$k]]
         if ($nst) { $nst.Selected = ($k -eq $name) }
-        $script:NavButtons[$k].Font = New-Object System.Drawing.Font('Microsoft YaHei UI',11,$(if ($k -eq $name) { [System.Drawing.FontStyle]::Bold } else { [System.Drawing.FontStyle]::Regular }))
+        $script:NavButtons[$k].Font = New-Object System.Drawing.Font('Microsoft YaHei UI',([float]11),$(if ($k -eq $name) { [System.Drawing.FontStyle]::Bold } else { [System.Drawing.FontStyle]::Regular }))
         $script:NavButtons[$k].Invalidate()
     }
     $script:CurrentPage = $name
@@ -1107,22 +1115,24 @@ foreach ($sd in @(@('Bad','异常'),@('Warn','注意'),@('Ok','正常'))) {
     $script:StatLabels[$sd[0]] = $num; $script:StatTrends[$sd[0]] = $trend; $statX += 200
 }
 function Update-StatCards {
+  try {
     $bad=0; $warn=0; $ok=0
     foreach ($i in $list.Items) {
-        if ($i.Tag.Type -ne '系统检测') { continue }
+        if (-not $i.Tag -or $i.Tag.Type -ne '系统检测' -or $i.SubItems.Count -lt 5) { continue }
         if ($i.SubItems[4].Text -match '【异常】') { $bad++ } elseif ($i.SubItems[4].Text -match '【注意】') { $warn++ } else { $ok++ }
     }
     $script:StatLabels['Bad'].Text="$bad"; $script:StatLabels['Warn'].Text="$warn"; $script:StatLabels['Ok'].Text="$ok"
     if (($bad+$warn+$ok) -gt 0) {
         $score=[Math]::Max(0,100-$bad*10-$warn*3); $lblHealth.Text = "$score"; $lblHealthSub.Text='体检完成'
-        $lblHealth.ForeColor = if ($score -lt 50) { [System.Drawing.Color]::FromArgb(185,28,28) } else { $script:C_TEXT }
+        if ($score -lt 50) { $lblHealth.ForeColor = [System.Drawing.Color]::FromArgb(185,28,28) } else { $lblHealth.ForeColor = $script:C_TEXT }
         $lblHealthTrend.Text = ''
-        $script:StatLabels['Bad'].ForeColor = if ($bad -gt 0) { [System.Drawing.Color]::FromArgb(185,28,28) } else { $script:C_TEXT }
+        if ($bad -gt 0) { $script:StatLabels['Bad'].ForeColor = [System.Drawing.Color]::FromArgb(185,28,28) } else { $script:StatLabels['Bad'].ForeColor = $script:C_TEXT }
         $script:StatTrends['Bad'].Text = if ($bad -gt 0) { '去系统修复页处理' } else { '' }
         $script:StatTrends['Warn'].Text = ''
         $script:StatTrends['Ok'].Text = "共检测 $($bad+$warn+$ok) 项"
         if ($script:HealthRing) { $script:HealthRing.Invalidate() }
     }
+  } catch { try { Write-Log ("Update-StatCards 异常已兜底: " + $_.Exception.ToString()) } catch { } }
 }
 $btnSystemCheck = New-Button '一键体检' $pgHome 28 260 200 40 'primary'
 $btnOneClick = New-Button '清理安全垃圾' $pgHome 240 260 200 40
@@ -1171,6 +1181,7 @@ $btnSystemCheck2 = New-Button '全面检测' $script:Pages['Repair'] 28 128 200 
 $btnRepair = New-Button '修复已勾选异常' $script:Pages['Repair'] 240 128 200 40 'repair'
 $btnRestore = New-Button '创建还原点' $script:Pages['Repair'] 452 128 200 40
 $btnReport = New-Button '导出报告' $script:Pages['Repair'] 664 128 200 40 'ghost'
+$btnOneClickRepair = New-Button '一键勾选修复' $script:Pages['Repair'] 876 128 200 40 'repair'
 # v72 Legion Zone 式分类页签: 全部+游戏异常/DLL/运行库/系统优化/卡慢优化/电脑声音
 $script:SysScanCat = 'All'
 $script:RepairTabButtons = @()
@@ -1179,7 +1190,7 @@ function Set-RepairTab([string]$cat) {
     foreach ($tb2 in $script:RepairTabButtons) {
         $tst = $script:BtnState[$tb2]
         if ($tst) { $tst.Selected = ($tb2.Tag -eq $cat) }
-        $tb2.Font = New-Object System.Drawing.Font('Microsoft YaHei UI',11,$(if ($tb2.Tag -eq $cat) { [System.Drawing.FontStyle]::Bold } else { [System.Drawing.FontStyle]::Regular }))
+        $tb2.Font = New-Object System.Drawing.Font('Microsoft YaHei UI',([float]11),$(if ($tb2.Tag -eq $cat) { [System.Drawing.FontStyle]::Bold } else { [System.Drawing.FontStyle]::Regular }))
         $tb2.Invalidate()
     }
 }
@@ -1244,7 +1255,7 @@ $btnUpdate.Anchor='Top,Right'
 $script:CancelScan = $false
 $script:SeenRows = @{}
 function Set-ScanButtons([bool]$enabled) {
-    foreach ($b in @($btnOneClick,$btnScanAll,$btnClean,$btnClean2,$btnClean3,$btnClean4,$btnAll,$btnNone,$btnCache,$btnResidue,$btnDeep,$btnCleanMgr,$btnReport,$btnIgnore,$btnRestore,$btnEmptyQ,$btnQuarantine,$btnAdmin,$btnSystemCheck,$btnSystemCheck2,$btnUpdate,$btnRepair,$btnRepair2,$btnRepair3,$btnRepair4,$btnRepair5,$btnStartup,$btnPrivacy,$btnBigFiles,$btnSoftware,$btnDup,$btnEmpty,$btnDiskMap,$btnMem,$btnBattery,$btnCtxMenu,$btnTasks,$btnPrivacyHard,$btnComponents,$btnDriverPkg,$btnAppx,$btnHosts,$btnPower,$btnDiskClean,$btnGameMove,$btnSoftMove,$btnCleanDisk,$btnFragment,$btnBigDup,$btnWeQq,$btnRepairDisk,$btnDiskAll,$btnHardware,$btnDriverBak,$btnGameBoost,$btnDefender,$btnNetwork,$btnBsod,$btnEye,$btnFirmware,$btnRepairMon)) {
+    foreach ($b in @($btnOneClick,$btnScanAll,$btnClean,$btnClean2,$btnClean3,$btnClean4,$btnAll,$btnNone,$btnCache,$btnResidue,$btnDeep,$btnCleanMgr,$btnReport,$btnIgnore,$btnRestore,$btnEmptyQ,$btnQuarantine,$btnAdmin,$btnSystemCheck,$btnSystemCheck2,$btnUpdate,$btnRepair,$btnOneClickRepair,$btnRepair2,$btnRepair3,$btnRepair4,$btnRepair5,$btnStartup,$btnPrivacy,$btnBigFiles,$btnSoftware,$btnDup,$btnEmpty,$btnDiskMap,$btnMem,$btnBattery,$btnCtxMenu,$btnTasks,$btnPrivacyHard,$btnComponents,$btnDriverPkg,$btnAppx,$btnHosts,$btnPower,$btnDiskClean,$btnGameMove,$btnSoftMove,$btnCleanDisk,$btnFragment,$btnBigDup,$btnWeQq,$btnRepairDisk,$btnDiskAll,$btnHardware,$btnDriverBak,$btnGameBoost,$btnDefender,$btnNetwork,$btnBsod,$btnEye,$btnFirmware,$btnRepairMon)) {
         if ($b) { $b.Enabled = $enabled }
     }
     foreach ($tb3 in @($script:RepairTabButtons)) { if ($tb3) { $tb3.Enabled = $enabled } }
@@ -1429,34 +1440,66 @@ function Get-Consequence([string]$type, [string]$name, [string]$action) {
     }
 }
 function Sort-Rows {
-    if ($list.Items.Count -lt 2) { return }
-    # v68: 泛型List收集(不用数组+=反复复制), ListViewItem字符串数组构造一次建齐子项, AddRange整批加入
-    $rows = New-Object System.Collections.Generic.List[object]
-    foreach ($i in $list.Items) {
-        $rows.Add(@{ Texts = [string[]]@($i.SubItems | ForEach-Object { $_.Text }); Checked = $i.Checked;
-                    Tag = $i.Tag; Fore = $i.ForeColor; ToolTip = $i.ToolTipText; SubFore = @($i.SubItems | ForEach-Object { $_.ForeColor }); SubFont = @($i.SubItems | ForEach-Object { $_.Font }) })
-    }
-    $sorted = @($rows | Sort-Object @{ Expression = { $_.Tag.Rank } }, @{ Expression = { $_.Tag.Level } }, @{ Expression = { -[long]$_.Tag.Size } })  # v66 Rank优先: 异常0/注意1/正常2, 正常沉底
-    $items = New-Object 'System.Collections.Generic.List[System.Windows.Forms.ListViewItem]'
-    $rowIdx = 0
-    foreach ($r in $sorted) {
-        $item = [System.Windows.Forms.ListViewItem]::new([string[]]$r.Texts)
-        $item.ToolTipText = $r.ToolTip  # v68 修旧版误用未定义$note导致排序后悬停说明丢失
-        $item.UseItemStyleForSubItems = $false
-        $item.Checked = $r.Checked
-        $item.Tag = $r.Tag
-        $item.BackColor = if (($rowIdx % 2) -eq 0) { $script:C_CARD } else { $script:C_CARD2 }; $rowIdx++  # v62 排序后重刷隔行色
-        $item.ForeColor = $r.Fore
-        for ($k = 0; $k -lt [Math]::Min($r.SubFore.Count, $item.SubItems.Count); $k++) { $item.SubItems[$k].ForeColor = $r.SubFore[$k]; if ($r.SubFont[$k]) { $item.SubItems[$k].Font = $r.SubFont[$k] } }
-        $items.Add($item)
-    }
-    $list.BeginUpdate()
+    if (-not $list -or $list.Items.Count -lt 2) { return }
+    $original = @($list.Items | ForEach-Object { $_ })
     try {
-        $list.Items.Clear()
-        $list.Items.AddRange($items.ToArray())
-    } finally { $list.EndUpdate() }
-    $script:LastSortAt = [DateTime]::UtcNow
-    $script:SortPending = $false
+        # v79 排序键先规范化成 int/long 再排: Tag 里混入字符串/空值时旧版 Sort-Object 比较会报 Argument types do not match
+        $rows = New-Object System.Collections.Generic.List[object]
+        foreach ($i in $list.Items) {
+            $tag = $i.Tag
+            $rankKey = 1; $levelKey = 1; [long]$sizeKey = 0
+            if ($tag -is [hashtable]) {
+                try { if ($null -ne $tag.Rank) { $rankKey = [int]$tag.Rank } } catch { $rankKey = 1 }
+                try { if ($null -ne $tag.Level) { $levelKey = [int]$tag.Level } } catch { $levelKey = 1 }
+                try { if ($null -ne $tag.Size) { $sizeKey = [long]$tag.Size } } catch { $sizeKey = 0 }
+                $tag.Rank = $rankKey; $tag.Level = $levelKey; $tag.Size = $sizeKey
+            }
+            $texts = [string[]]@($i.SubItems | ForEach-Object { if ($null -eq $_.Text) { '' } else { [string]$_.Text } })
+            while ($texts.Count -lt 5) { $texts = [string[]]($texts + '') }
+            $subFore = @($i.SubItems | ForEach-Object { if ($_.ForeColor -is [System.Drawing.Color]) { $_.ForeColor } else { $script:C_SUB } })
+            $subFont = @($i.SubItems | ForEach-Object { if ($_.Font -is [System.Drawing.Font]) { $_.Font } else { $null } })
+            $fore = $script:C_TEXT
+            if ($i.ForeColor -is [System.Drawing.Color]) { $fore = $i.ForeColor }
+            $rows.Add(@{ Texts = $texts; Checked = [bool]$i.Checked; Tag = $tag; Fore = $fore;
+                        ToolTip = [string]$i.ToolTipText; SubFore = $subFore; SubFont = $subFont;
+                        RankKey = $rankKey; LevelKey = $levelKey; SizeKey = $sizeKey })
+        }
+        $sorted = @($rows | Sort-Object @{ Expression = { $_.RankKey } }, @{ Expression = { $_.LevelKey } }, @{ Expression = { $_.SizeKey }; Descending = $true })
+        $items = New-Object 'System.Collections.Generic.List[System.Windows.Forms.ListViewItem]'
+        $rowIdx = 0
+        foreach ($r in $sorted) {
+            $item = [System.Windows.Forms.ListViewItem]::new([string[]]$r.Texts)
+            $item.ToolTipText = [string]$r.ToolTip
+            $item.UseItemStyleForSubItems = $false
+            $item.Checked = [bool]$r.Checked
+            $item.Tag = $r.Tag
+            if (($rowIdx % 2) -eq 0) { $item.BackColor = $script:C_CARD } else { $item.BackColor = $script:C_CARD2 }
+            $rowIdx++
+            if ($r.Fore -is [System.Drawing.Color]) { $item.ForeColor = $r.Fore }
+            for ($k = 0; $k -lt [Math]::Min($r.SubFore.Count, $item.SubItems.Count); $k++) {
+                if ($r.SubFore[$k] -is [System.Drawing.Color]) { $item.SubItems[$k].ForeColor = $r.SubFore[$k] }
+                if ($r.SubFont[$k] -is [System.Drawing.Font]) { $item.SubItems[$k].Font = $r.SubFont[$k] }
+            }
+            $items.Add($item)
+        }
+        $list.BeginUpdate()
+        try {
+            $list.Items.Clear()
+            $list.Items.AddRange($items.ToArray())
+        } finally { $list.EndUpdate() }
+        $script:LastSortAt = [DateTime]::UtcNow
+        $script:SortPending = $false
+    } catch {
+        try { Write-Log ("Sort-Rows 异常已兜底: " + $_.Exception.ToString()) } catch { }
+        try {
+            if ($list.Items.Count -eq 0 -and $original.Count -gt 0) {
+                $list.BeginUpdate()
+                try { $list.Items.AddRange([System.Windows.Forms.ListViewItem[]]$original) } finally { $list.EndUpdate() }
+            }
+        } catch { }
+        $script:SortPending = $false
+        try { Set-Status '排序时有个小错误，已跳过排序，列表内容没丢。' } catch { }
+    }
 }
 function Add-Row([string]$type, [string]$name, [string]$path, [long]$size,
                  [string]$note, [bool]$checked, [string]$action, [string]$extra) {
@@ -1486,7 +1529,7 @@ function Add-Row([string]$type, [string]$name, [string]$path, [long]$size,
     $item.SubItems[3].ForeColor = $script:C_SUB
     $item.SubItems[4].ForeColor = $script:C_SUB
     $rank = if ($note -match '【异常】') { 0 } elseif ($note -match '【注意】') { 1 } elseif ($note -match '【正常】') { 2 } elseif ($note -match '置信度高') { 0 } elseif ($note -match '置信度中') { 1 } elseif ($note -match '置信度低') { 2 } else { 1 }
-    $item.Tag = @{ Type = $type; Path = $path; Size = $size; Action = $action; Extra = $extra; Level = $rec.Level; Rank = $rank; HighRisk = (Test-HighRiskRow $type $name $path $note $action) }
+    $item.Tag = @{ Type = $type; Path = $path; Size = [long]$size; Action = $action; Extra = $extra; Level = [int]$rec.Level; Rank = [int]$rank; HighRisk = (Test-HighRiskRow $type $name $path $note $action) }
     [void]$list.Items.Add($item)
 }
 
@@ -3590,7 +3633,7 @@ function Clean-Selected {
                 Checkpoint-Computer -Description 'XiaoyuCleaner 清理前' -RestorePointType MODIFY_SETTINGS -Confirm:$false -ErrorAction Stop
                 Set-Status '还原点创建完成，开始清理……'
             } catch {
-                $rpc = [System.Windows.Forms.MessageBox]::Show("还原点创建失败：$($_.Exception.Message)`n`n没有还原点兜底，还继续清理吗？", '还原点失败', 'YesNo', 'Warning', 'Button2')
+                $rpc = [System.Windows.Forms.MessageBox]::Show("还原点创建失败：$($_.Exception.Message)`n`n没有还原点兜底，还继续清理吗？", '还原点失败', [System.Windows.Forms.MessageBoxButtons]::YesNo, [System.Windows.Forms.MessageBoxIcon]::Warning, [System.Windows.Forms.MessageBoxDefaultButton]::Button2)
                 if ($rpc -ne 'Yes') { Set-Status '已取消清理。'; return }
             }
         }
@@ -3598,7 +3641,7 @@ function Clean-Selected {
     $itemLines = @($checked | Select-Object -First 20 | ForEach-Object { '· ' + $_.SubItems[2].Text })
     $msg += "`n`n待处理项目（前 $($itemLines.Count) 项）：`n" + ($itemLines -join "`n")
     if ($checked.Count -gt 20) { $msg += "`n……共 $($checked.Count) 项" }
-    $r = [System.Windows.Forms.MessageBox]::Show($msg, '确认清理', 'YesNo', 'Warning', 'Button2')
+    $r = [System.Windows.Forms.MessageBox]::Show($msg, '确认清理', [System.Windows.Forms.MessageBoxButtons]::YesNo, [System.Windows.Forms.MessageBoxIcon]::Warning, [System.Windows.Forms.MessageBoxDefaultButton]::Button2)
     if ($r -ne 'Yes') { return }
     if (-not (Test-QuarantineSafe)) { [void][System.Windows.Forms.MessageBox]::Show('隔离区根目录是链接或不可信，已拒绝清理（防残留/备份落到别处）。请先手动检查 ' + $script:QuarantineRoot, '隔离区异常'); return }
     $script:CancelScan = $false; $script:SharedState.Cancel = $false
@@ -4003,6 +4046,7 @@ $script:AfterScan = $null
 $script:ScanRunspace = $null
 $script:ScanPowerShell = $null
 $script:ScanTimer.Add_Tick({
+  try {
     $msgs = New-Object System.Collections.Generic.List[object]
     $msg = $null
     while ($msgs.Count -lt 2000 -and $script:RowQueue.TryDequeue([ref]$msg)) {
@@ -4086,6 +4130,14 @@ $script:ScanTimer.Add_Tick({
         }
         $script:DoneState = $null
     }
+  } catch {
+    if ($_.Exception.Message -ne 'XIAOYU_USER_CANCEL') {
+        try { Write-Log ("ScanTimer 异常已兜底: " + $_.Exception.ToString()) } catch { }
+        try { $lblStatus.Text = '扫描收尾时有个小错误，已记日志，列表结果还在。' } catch { }
+    }
+    try { $script:ScanTimer.Stop() } catch { }
+    try { Set-ScanButtons $true } catch { }
+  }
 })
 
 function Start-BackgroundScan([string]$call, [scriptblock]$after) {
@@ -4528,7 +4580,7 @@ function Scan-PowerPlans {
 function Invoke-ComponentCleanup {
     $r = [System.Windows.Forms.MessageBox]::Show(
         'WinSxS 组件清理会删除被新补丁替代的旧组件，释放 C 盘空间，但之后不能卸载已装的更新。可能跑十几分钟。确定继续吗？',
-        '组件清理', 'YesNo', 'Warning', 'Button2')
+        '组件清理', [System.Windows.Forms.MessageBoxButtons]::YesNo, [System.Windows.Forms.MessageBoxIcon]::Warning, [System.Windows.Forms.MessageBoxDefaultButton]::Button2)
     if ($r -ne 'Yes') { return }
     if (-not (Test-IsAdmin)) {
         [void][System.Windows.Forms.MessageBox]::Show('组件清理需要管理员权限，请先点「管理员重启」。', '组件清理')
@@ -5492,7 +5544,7 @@ function Invoke-OneFix([string]$code) {
         }
         '^UninstallApp:(.+)$' {
             $cmd = ConvertFrom-B64 $Matches[1]
-            $uc = [System.Windows.Forms.MessageBox]::Show("将以当前权限运行注册表里的卸载命令：`n`n$cmd`n`n不是这个软件的官方卸载程序就点「否」。继续吗？", '确认卸载命令', 'YesNo', 'Warning', 'Button2')
+            $uc = [System.Windows.Forms.MessageBox]::Show("将以当前权限运行注册表里的卸载命令：`n`n$cmd`n`n不是这个软件的官方卸载程序就点「否」。继续吗？", '确认卸载命令', [System.Windows.Forms.MessageBoxButtons]::YesNo, [System.Windows.Forms.MessageBoxIcon]::Warning, [System.Windows.Forms.MessageBoxDefaultButton]::Button2)
             if ($uc -ne 'Yes') { throw '已取消卸载' }
             Start-Process -FilePath (Join-Path $env:SystemRoot 'System32\cmd.exe') -ArgumentList '/c', $cmd
             return '已调起官方卸载程序，按它的窗口走完；卸完点「只扫卸载残留」清理残留'
@@ -5617,7 +5669,7 @@ function Invoke-OneFix([string]$code) {
             if (Test-Path -LiteralPath $destPath) { $destPath = $destPath + '-' + $stamp }
             if ($destPath.StartsWith($srcPath + '\', [StringComparison]::OrdinalIgnoreCase)) { throw '目标在源目录里面，已拒绝' }
             $confirm = [System.Windows.Forms.MessageBox]::Show(
-                "确定搬家吗？`n`n从：$srcPath`n到：$destPath`n大小约 $(Format-Size ([long]$srcStats.Size))，共 $($srcStats.Count) 个文件。`n`n先复制并校验，校验通过才把原位置换成联接，软件照常打开。备份记录写到 XiaoyuCleaner-move-backup.txt，可回滚。搬前确认对应软件已关。", '确认搬家', 'YesNo', 'Warning', 'Button2')
+                "确定搬家吗？`n`n从：$srcPath`n到：$destPath`n大小约 $(Format-Size ([long]$srcStats.Size))，共 $($srcStats.Count) 个文件。`n`n先复制并校验，校验通过才把原位置换成联接，软件照常打开。备份记录写到 XiaoyuCleaner-move-backup.txt，可回滚。搬前确认对应软件已关。", '确认搬家', [System.Windows.Forms.MessageBoxButtons]::YesNo, [System.Windows.Forms.MessageBoxIcon]::Warning, [System.Windows.Forms.MessageBoxDefaultButton]::Button2)
             if ($confirm -ne 'Yes') { throw '已取消搬家' }
             if (-not (Test-Path -LiteralPath $destParent)) { New-Item -ItemType Directory -Path $destParent -Force | Out-Null }
             if (Test-AncestorReparse $destParent) { throw '目标父目录是联接，已拒绝保平安' }
@@ -5663,7 +5715,7 @@ function Invoke-OneFix([string]$code) {
             $destFile = Join-Path $destParent $fileInfo.Name
             if (Test-Path -LiteralPath $destFile) { $destFile = Join-Path $destParent ($fileInfo.BaseName + '-' + (Get-Date -Format 'yyyyMMdd-HHmmss') + $fileInfo.Extension) }
             $confirm = [System.Windows.Forms.MessageBox]::Show(
-                "确定搬这个大文件吗？`n`n从：$srcFile`n到：$destFile`n大小 $(Format-Size ([long]$fileInfo.Length))。复制并哈希校验通过才删源文件。", '确认搬家', 'YesNo', 'Warning', 'Button2')
+                "确定搬这个大文件吗？`n`n从：$srcFile`n到：$destFile`n大小 $(Format-Size ([long]$fileInfo.Length))。复制并哈希校验通过才删源文件。", '确认搬家', [System.Windows.Forms.MessageBoxButtons]::YesNo, [System.Windows.Forms.MessageBoxIcon]::Warning, [System.Windows.Forms.MessageBoxDefaultButton]::Button2)
             if ($confirm -ne 'Yes') { throw '已取消搬家' }
             if (-not (Test-Path -LiteralPath $destParent)) { New-Item -ItemType Directory -Path $destParent -Force | Out-Null }
             if (Test-AncestorReparse $destParent) { throw '目标父目录是联接，已拒绝保平安' }
@@ -5718,7 +5770,7 @@ function Invoke-OneFix([string]$code) {
             if (-not (Test-Path -LiteralPath $srcDir)) { throw '备份目录不存在了' }
             if (-not (Test-IsAdmin)) { throw '回滚驱动要管理员权限，请先点「管理员重启」' }
             $confirm = [System.Windows.Forms.MessageBox]::Show(
-                "确定装回这批备份驱动吗？`n`n$srcDir`n`n会覆盖当前驱动，装错可能黑屏/没声音。先确认这是这台机器的备份。", '确认回滚驱动', 'YesNo', 'Warning', 'Button2')
+                "确定装回这批备份驱动吗？`n`n$srcDir`n`n会覆盖当前驱动，装错可能黑屏/没声音。先确认这是这台机器的备份。", '确认回滚驱动', [System.Windows.Forms.MessageBoxButtons]::YesNo, [System.Windows.Forms.MessageBoxIcon]::Warning, [System.Windows.Forms.MessageBoxDefaultButton]::Button2)
             if ($confirm -ne 'Yes') { throw '已取消回滚' }
             $log = Join-Path $env:TEMP ('XiaoyuCleaner-driverrestore-' + (Get-Date -Format 'yyyyMMdd-HHmmss') + '.log')
             $code = Invoke-ProcessWithProgress (Join-Path $env:SystemRoot 'System32\pnputil.exe') @('/add-driver',(Join-Path $srcDir '*.inf'),'/subdirs','/install') '回滚驱动' $log '' 1800 'Auto'
@@ -5864,7 +5916,27 @@ try {
     return $results
 }
 
+function Invoke-OneClickRepair {
+    # v79 一键勾选修复: 勾选全部可修复的系统检测项(异常+注意, Action=SysFix 且有修复代码),
+    # 其余行取消勾选防误修; 之后走 Invoke-SysRepair 原流程(确认弹窗列项+还原点+逐项修复+复检)
+    try {
+        $fixable = @($list.Items | Where-Object { $_.Tag -and $_.Tag.Type -eq '系统检测' -and $_.Tag.Action -eq 'SysFix' -and $_.Tag.Extra })
+        if ($fixable.Count -eq 0) { Set-Status '没有可一键修复的异常项，先点全面检测。'; return }
+        $list.BeginUpdate()
+        try {
+            foreach ($i in $list.Items) { $i.Checked = $false }
+            foreach ($i in $fixable) { $i.Checked = $true }
+        } finally { $list.EndUpdate() }
+        Set-Status "已一键勾选 $($fixable.Count) 项可修复异常，确认后开始修复。"
+        Invoke-SysRepair
+    } catch {
+        try { Write-Log ("一键勾选修复异常已兜底: " + $_.Exception.ToString()) } catch { }
+        try { Set-Status '一键勾选修复时有个小错误，已记日志，没有开始修复。' } catch { }
+    }
+}
+
 function Invoke-SysRepair {
+  try {
     $checkedAll = @($list.CheckedItems | Where-Object { $_.Tag.Action -eq 'SysFix' -and $_.Tag.Extra })
     $seenFix = @{}; $checkedList = New-Object System.Collections.Generic.List[object]
     foreach ($ci in $checkedAll) { if (-not $seenFix.ContainsKey($ci.Tag.Extra)) { $seenFix[$ci.Tag.Extra] = $true; $checkedList.Add($ci) } }  # v66 同一修复只跑一次(如多行DNS/运行库)
@@ -5876,7 +5948,7 @@ function Invoke-SysRepair {
     $lines = @($checked | ForEach-Object { '· ' + $_.SubItems[2].Text + '：' + (Get-FixDescription $_.Tag.Extra) })
     $r = [System.Windows.Forms.MessageBox]::Show(
         ("确定修复已勾选的 $($checked.Count) 项吗？`n`n" + ($lines -join "`n") + "`n`n修复前会先尝试创建系统还原点。"),
-        '确认修复', 'YesNo', 'Question', 'Button2')
+        '确认修复', [System.Windows.Forms.MessageBoxButtons]::YesNo, [System.Windows.Forms.MessageBoxIcon]::Question, [System.Windows.Forms.MessageBoxDefaultButton]::Button2)
     if ($r -ne 'Yes') { return }
     $mutating = @($checked | Where-Object { $_.Tag.Extra -notmatch '^(OpenUrl:|OpenDeviceMgr|OpenCleanMgr|OpenTaskMgr|FixEventLog)' })
     if ($mutating.Count -gt 0) {
@@ -5889,13 +5961,13 @@ function Invoke-SysRepair {
             } catch {
                 $r2 = [System.Windows.Forms.MessageBox]::Show(
                     "还原点创建失败：$($_.Exception.Message)`n`n没有还原点兜底，还继续修复吗？",
-                    '还原点失败', 'YesNo', 'Warning', 'Button2')
+                    '还原点失败', [System.Windows.Forms.MessageBoxButtons]::YesNo, [System.Windows.Forms.MessageBoxIcon]::Warning, [System.Windows.Forms.MessageBoxDefaultButton]::Button2)
                 if ($r2 -ne 'Yes') { Set-Status '已取消修复。'; return }
             }
         } else {
             $r3 = [System.Windows.Forms.MessageBox]::Show(
                 '当前不是管理员模式，建不了还原点，部分修复（服务/系统开关）也会失败。建议先管理员重启。`n`n点「是」照样修，点「否」取消。',
-                '不是管理员模式', 'YesNo', 'Warning', 'Button2')
+                '不是管理员模式', [System.Windows.Forms.MessageBoxButtons]::YesNo, [System.Windows.Forms.MessageBoxIcon]::Warning, [System.Windows.Forms.MessageBoxDefaultButton]::Button2)
             if ($r3 -ne 'Yes') { Set-Status '已取消修复。'; return }
         }
     }
@@ -5967,6 +6039,12 @@ function Invoke-SysRepair {
     } else {
         Set-Status '修复完成。重新扫描对应页面可看最新状态。'  # v62 非检测修复不跳页
     }
+  } catch {
+    try { Write-Log ("Invoke-SysRepair 异常已兜底: " + $_.Exception.ToString()) } catch { }
+    $script:BusyDestructive = $false
+    try { Set-ScanButtons $true } catch { }
+    try { Set-Status '修复时有个小错误，已记日志，勾选项还在，可重试或逐项勾选修复。' } catch { }
+  }
 }
 
 
@@ -6054,6 +6132,7 @@ $btnResidue.Add_Click({ Start-BackgroundScan 'Scan-Residue' $null })
 $btnSystemCheck.Add_Click({ Set-RepairTab 'All'; Start-BackgroundScan "Scan-System 'All'" $null })
 $btnClean.Add_Click({ Clean-Selected })
 $btnRepair.Add_Click({ Invoke-SysRepair })
+$btnOneClickRepair.Add_Click({ Invoke-OneClickRepair })
 foreach ($rb2 in @($btnRepair2,$btnRepair3,$btnRepair4,$btnRepair5)) { $rb2.Add_Click({ Invoke-SysRepair }) }
 foreach ($cb2 in @($btnClean2,$btnClean3,$btnClean4)) { $cb2.Add_Click({ Clean-Selected }) }
 $btnSystemCheck2.Add_Click({ Set-RepairTab 'All'; Start-BackgroundScan "Scan-System 'All'" $null })
@@ -6120,7 +6199,7 @@ $btnEmptyQ.Add_Click({
     if (-not (Test-QuarantineSafe)) { [void][System.Windows.Forms.MessageBox]::Show('隔离区根目录是链接或不可信，已拒绝清空（防删到链接指向的资料）。请手动检查 ' + $script:QuarantineRoot, '隔离区异常'); return }
     $r = [System.Windows.Forms.MessageBox]::Show(
         "隔离区：$script:QuarantineRoot`n里面有约 $(Format-Size $qSize) 已隔离的残留。`n`n彻底删除后不可恢复，空间才会真正释放。确定电脑用着没问题再删。`n`n确定彻底删除吗？",
-        '彻底删除隔离区', 'YesNo', 'Warning', 'Button2')
+        '彻底删除隔离区', [System.Windows.Forms.MessageBoxButtons]::YesNo, [System.Windows.Forms.MessageBoxIcon]::Warning, [System.Windows.Forms.MessageBoxDefaultButton]::Button2)
     if ($r -ne 'Yes') { return }
     $script:CancelScan = $false; $script:SharedState.Cancel = $false; $script:BusyDestructive = $true; Set-ScanButtons $false
     Set-Status '正在彻底删除隔离区……'
@@ -6415,7 +6494,7 @@ Write-Log '程序启动'
 if (-not (Test-IsAdmin)) {
     $ar = [System.Windows.Forms.MessageBox]::Show(
         "建议先用普通模式扫一遍、看报告，确认要清系统缓存/服务残留时再管理员重启。管理员模式误判时破坏面更大。`n`n点「是」以管理员身份重新打开，点「否」普通模式继续（推荐先普通）。",
-        '小鱼电脑清理', 'YesNo', 'Question', 'Button2')
+        '小鱼电脑清理', [System.Windows.Forms.MessageBoxButtons]::YesNo, [System.Windows.Forms.MessageBoxIcon]::Question, [System.Windows.Forms.MessageBoxDefaultButton]::Button2)
     if ($ar -eq 'Yes') {
         try {
         if ($env:XIAOYU_BAT -and (Test-Path -LiteralPath $env:XIAOYU_BAT)) {
@@ -6431,7 +6510,7 @@ if (-not (Test-IsAdmin)) {
 $form.Add_FormClosing({
     param($s2,$e)
     if ($script:BusyDestructive) {
-        $cr = [System.Windows.Forms.MessageBox]::Show('正在清理/修复，中途关窗可能留下半成品。确定要关吗？', '正在忙', 'YesNo', 'Warning', 'Button2')
+        $cr = [System.Windows.Forms.MessageBox]::Show('正在清理/修复，中途关窗可能留下半成品。确定要关吗？', '正在忙', [System.Windows.Forms.MessageBoxButtons]::YesNo, [System.Windows.Forms.MessageBoxIcon]::Warning, [System.Windows.Forms.MessageBoxDefaultButton]::Button2)
         if ($cr -ne 'Yes') { $e.Cancel = $true }
     } elseif ($script:ScanPowerShell) {
         $script:SharedState.Cancel = $true
