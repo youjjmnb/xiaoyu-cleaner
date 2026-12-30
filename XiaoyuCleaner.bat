@@ -1,6 +1,6 @@
 ﻿@echo off
 chcp 65001 >nul
-title 小鱼电脑清理 v80
+title 小鱼电脑清理 v81
 if not defined XIAOYU_HIDDEN (set "XIAOYU_HIDDEN=1" & start "" /min "%~f0" & exit /b)
 set "XIAOYU_BAT=%~f0"
 echo 正在打开小鱼电脑清理，请稍等一下...
@@ -12,6 +12,7 @@ pause
 :done
 exit /b
 #__PS_START__
+# 小鱼电脑清理 v81（修一键勾选修复整批中断: Invoke-SysRepair 先把勾选项快照成纯数据(名称/代码/类型)再修, 不再依赖修复过程中可能被扫描重建的列表行; 逐项隔离——单项描述/状态/修复/汇总/取消勾选/写日志任一出错只记这一项失败, 不中断整批; 并行轻修复整池出错自动退回串行逐项修, 并行池内单项启动失败只记该项; 汇总弹窗与自动复检各自兜底, 复检启动失败只提示手动全面检测不再误报修复小错误; 外层异常状态栏带阶段与真实错误信息方便定位; 响应式布局: 窗口缩小/小屏时各页按钮按可用宽度等比收窄重排(一键勾选修复不再被截断), 页签字号随宽度收, 首页健康卡与工具箱分组标签同步缩放, 列表五列按列表宽度等比分配说明列不再挤出, 最小窗口降到920x620; 其余功能防线同v80）
 # 小鱼电脑清理 v80（更新不用VPN: 更新源直连失败自动依次切国内镜像加速 gh-proxy/tvv/ghproxy.imciel/fastgit/github.ednovas/xsadwsd + jsDelivr CDN 兜底, 版本检查与bat下载都走同一套源顺序, 某个源读到旧版本号不误报最新、继续找更高版本, 找到新版即停; 校验不变: 大小/启动标记/版本号/语法解析/CRLF 全过才替换, 镜像给错文件校验不过自动换下一个源; 其余功能防线同v79）
 # 小鱼电脑清理 v79（修全面检测完成/点修复后弹 Unhandled exception Argument types do not match: Sort-Rows 排序键预先规范化为 int/long、Tag 类型写回、Texts 空值兜底、ForeColor/Font 类型校验后才赋值、列表重建失败恢复原行; Update-StatCards 颜色改显式分支赋值并守卫 Tag/SubItems; 字体字号显式 float; MessageBox 按钮/图标/默认按钮改显式枚举不再靠字符串转换; ScanTimer Tick 与 Invoke-SysRepair 外层 try/catch 记录日志+状态栏提示; 全局 ThreadException/UnhandledException 兜底不弹窗; 新增系统修复页一键勾选修复按钮: 一键勾选全部可修复的系统检测异常/注意项并走原确认弹窗+还原点流程; 其余功能防线同v78）
 # 小鱼电脑清理 v78（界面重建,去AI味: 删页标题下解释文字/删彩色左边框与徽章装饰/删紫色渐变与三等宽统计卡/删问候语与趋势文案, 文案平实; 参考火绒/微软电脑管家: 白底灰边框/单一蓝色主按钮/左导航灰底选中/工具栏式按钮行/首页一行数据汇总; 列表整行可点(FullRowSelect), 建议列只真异常标红其余灰字; 功能与防线同v77, 界面层重写）
@@ -65,7 +66,7 @@ $ConfirmPreference = 'None'
 $script:QuarantineRoot = Join-Path $env:USERPROFILE 'XiaoyuCleanerQuarantine'
 $script:LogFile = Join-Path $env:USERPROFILE 'XiaoyuCleaner.log'
 # v54 版本号单一变量: 以后升级只改这一处, 标题/窗口/更新比对都引用它
-$script:Version = 80
+$script:Version = 81
 # v54 更新源(可配置): 主人 GitHub 仓 raw 地址, 仓里放 XiaoyuCleaner.bat + version.txt(纯数字版本号)
 $script:UpdateBatUrl = 'https://raw.githubusercontent.com/youjjmnb/xiaoyu-cleaner/main/XiaoyuCleaner.bat'
 $script:UpdateVersionUrl = 'https://raw.githubusercontent.com/youjjmnb/xiaoyu-cleaner/main/version.txt'
@@ -739,7 +740,7 @@ function Style-Card($ctl,$accent=$null) {
 $form = New-Object System.Windows.Forms.Form
 $form.Text = "小鱼电脑清理 v$($script:Version)"
 $form.Size = New-Object System.Drawing.Size(1400, 880)
-$form.MinimumSize = New-Object System.Drawing.Size(1280, 800)
+$form.MinimumSize = New-Object System.Drawing.Size(920, 620)  # v81 响应式: 小屏可缩, 按钮/列表随宽自适应不截断
 $form.AutoScaleMode = 'None'  # v62: 固定布局, 防150%缩放字体放大错位截断(系统位图缩放保布局)
 $form.StartPosition = 'CenterScreen'
 $form.Font = New-Object System.Drawing.Font('Microsoft YaHei UI', 10.5)
@@ -993,6 +994,8 @@ function Register-Pill($b,[string]$style) {
     $b.Add_Resize({ Set-PillRegion $this; $this.Invalidate() })
     $b.Add_HandleCreated({ Set-PillRegion $this; $this.Invalidate() })
 }
+$script:ResponsiveButtons = New-Object System.Collections.Generic.List[object]
+$script:ResponsiveFontSize = [float]11
 function New-Button([string]$text, $parent, [int]$x, [int]$y, [int]$w, [int]$h, [string]$style='normal') {
     $b = New-Object System.Windows.Forms.Button
     $b.Text = $text
@@ -1022,6 +1025,17 @@ function New-Button([string]$text, $parent, [int]$x, [int]$y, [int]$w, [int]$h, 
     $b.ForeColor = $script:C_TEXT
     Register-Pill $b $style
     $parent.Controls.Add($b)
+    # v81 响应式登记: 内容页按钮记原始坐标, 窗口变窄时按可用宽度等比收窄
+    try {
+        if ($script:Pages) {
+            foreach ($pgv in $script:Pages.Values) {
+                if ([object]::ReferenceEquals($parent, $pgv)) {
+                    $script:ResponsiveButtons.Add(@{ Btn = $b; X = $x; Y = $y; W = $w; H = $h; FontSize = [float]11 })
+                    break
+                }
+            }
+        }
+    } catch { }
     Set-PillRegion $b
     return $b
 }
@@ -1061,6 +1075,7 @@ function Show-Page([string]$name) {
         $script:NavButtons[$k].Invalidate()
     }
     $script:CurrentPage = $name
+    try { Layout-Responsive } catch { }
     # v59: 列表卡片常驻窗体, 切页绝不换父容器(换父+锚定会把尺寸压没)
     if ($script:ListCard) {
         $script:ListCard.Visible = ($name -ne 'Home')
@@ -1204,7 +1219,7 @@ function Set-RepairTab([string]$cat) {
     foreach ($tb2 in $script:RepairTabButtons) {
         $tst = $script:BtnState[$tb2]
         if ($tst) { $tst.Selected = ($tb2.Tag -eq $cat) }
-        $tb2.Font = New-Object System.Drawing.Font('Microsoft YaHei UI',([float]11),$(if ($tb2.Tag -eq $cat) { [System.Drawing.FontStyle]::Bold } else { [System.Drawing.FontStyle]::Regular }))
+        $tb2.Font = New-Object System.Drawing.Font('Microsoft YaHei UI',([float]$script:ResponsiveFontSize),$(if ($tb2.Tag -eq $cat) { [System.Drawing.FontStyle]::Bold } else { [System.Drawing.FontStyle]::Regular }))
         $tb2.Invalidate()
     }
 }
@@ -1344,11 +1359,81 @@ function Layout-ListCard {
         $h = [Math]::Max(140, $form.ClientSize.Height - $top - 104)  # v75 底部留104: 进度条+状态栏+间距, 列表不压状态栏
         $script:ListCard.Bounds = New-Object System.Drawing.Rectangle($x, $top, $w, $h); Set-Rounded $script:ListCard 16
         $list.Bounds = New-Object System.Drawing.Rectangle(10, 10, [Math]::Max(300,$w-20), [Math]::Max(140,$h-20))
-        try { if ($list.Columns.Count -ge 5) { $list.Columns[4].Width = [Math]::Max(240, $list.Width - 96 - 84 - 330 - 64 - 24) } } catch { }  # v62 说明列随窗宽伸缩
+        try {
+            if ($list.Columns.Count -ge 5) {
+                # v81 五列按列表实际宽度等比分配, 小屏说明列不被挤出截断
+                $lw = [Math]::Max(420, $list.Width - 24)
+                if ($lw -ge 1008) {
+                    $list.Columns[0].Width = 96; $list.Columns[1].Width = 84; $list.Columns[2].Width = 330; $list.Columns[3].Width = 64
+                    $list.Columns[4].Width = $lw - 96 - 84 - 330 - 64
+                } else {
+                    $cs = $lw / 1008.0
+                    $list.Columns[0].Width = [Math]::Max(64, [int][Math]::Round(96 * $cs))
+                    $list.Columns[1].Width = [Math]::Max(56, [int][Math]::Round(84 * $cs))
+                    $list.Columns[2].Width = [Math]::Max(170, [int][Math]::Round(330 * $cs))
+                    $list.Columns[3].Width = [Math]::Max(48, [int][Math]::Round(64 * $cs))
+                    $list.Columns[4].Width = [Math]::Max(120, $lw - $list.Columns[0].Width - $list.Columns[1].Width - $list.Columns[2].Width - $list.Columns[3].Width)
+                }
+            }
+        } catch { }
         if ($script:EmptyHint) { $script:EmptyHint.Bounds = New-Object System.Drawing.Rectangle(10, 60, [Math]::Max(300,$w-20), 60) }
     } catch { }
 }
-$form.Add_Resize({ Layout-ListCard })
+function Layout-Responsive {
+    # v81 响应式: 内容区可用宽不足设计宽1048时, 各页按钮/页签等比收窄(位置+宽度), 字号小收一档;
+    # 首页健康卡、工具箱分组标签同步缩放; 列表由 Layout-ListCard 按实际宽度排。放大回设计宽自动还原。
+    try {
+        if (-not $form) { return }
+        $contentW = [Math]::Max(520, $form.ClientSize.Width - 176)
+        $avail = [Math]::Max(464, $contentW - 56)
+        $scale = [Math]::Min(1.0, $avail / 1048.0)
+        $script:ResponsiveFontSize = if ($scale -ge 0.85) { [float]11 } elseif ($scale -ge 0.72) { [float]10.5 } else { [float]10 }
+        foreach ($e in $script:ResponsiveButtons) {
+            try {
+                $b = $e.Btn
+                $nx = [int][Math]::Round(28 + ($e.X - 28) * $scale)
+                $nw = [Math]::Max(72, [int][Math]::Round($e.W * $scale))
+                if ($b.Location.X -ne $nx -or $b.Location.Y -ne $e.Y) { $b.Location = New-Object System.Drawing.Point($nx, $e.Y) }
+                if ($b.Width -ne $nw -or $b.Height -ne $e.H) { $b.Size = New-Object System.Drawing.Size($nw, $e.H) }
+                if ([Math]::Abs([double]$e.FontSize - [double]$script:ResponsiveFontSize) -gt 0.01) {
+                    $e.FontSize = $script:ResponsiveFontSize
+                    $bst = $script:BtnState[$b]
+                    $isBold = ($bst -and $bst.Selected)
+                    $oldFont = $b.Font
+                    $b.Font = New-Object System.Drawing.Font('Microsoft YaHei UI', [float]$script:ResponsiveFontSize, $(if ($isBold) { [System.Drawing.FontStyle]::Bold } else { [System.Drawing.FontStyle]::Regular }))
+                    try { if ($oldFont) { $oldFont.Dispose() } } catch { }
+                }
+            } catch { }
+        }
+        if ($cardHealth) {
+            try {
+                $cardHealth.Width = $avail
+                foreach ($c in $cardHealth.Controls) {
+                    try {
+                        if (-not ($c.Tag -is [hashtable]) -or -not $c.Tag.ContainsKey('OrigX')) {
+                            $c.Tag = @{ OrigX = $c.Location.X; OrigW = $c.Width }
+                        }
+                        $c.Location = New-Object System.Drawing.Point([int][Math]::Round($c.Tag.OrigX * $scale), $c.Location.Y)
+                        if (-not $c.AutoSize) { $c.Width = [Math]::Max(56, [int][Math]::Round($c.Tag.OrigW * $scale)) }
+                    } catch { }
+                }
+            } catch { }
+        }
+        if ($script:Pages -and $script:Pages['Toolbox']) {
+            foreach ($c in $script:Pages['Toolbox'].Controls) {
+                if ($c -is [System.Windows.Forms.Label]) {
+                    try {
+                        if (-not ($c.Tag -is [hashtable]) -or -not $c.Tag.ContainsKey('OrigX')) { $c.Tag = @{ OrigX = $c.Location.X } }
+                        $c.Location = New-Object System.Drawing.Point([int][Math]::Round(28 + ($c.Tag.OrigX - 28) * $scale), $c.Location.Y)
+                    } catch { }
+                }
+            }
+        }
+        if ($lblAdmin) { $lblAdmin.Visible = ($form.ClientSize.Width -ge 1020) }
+        Layout-ListCard
+    } catch { }
+}
+$form.Add_Resize({ Layout-Responsive })
 # v54 双击看完整说明(检测行说明长, 列宽装不下时双击弹窗看全)
 $list.Add_DoubleClick({
     if ($list.SelectedItems.Count -gt 0) {
@@ -5864,6 +5949,8 @@ $script:LogFile = Join-Path $env:USERPROFILE 'XiaoyuCleaner.log'
 $script:StartupBackupFile = Join-Path $env:USERPROFILE 'XiaoyuCleaner-startup-backup.txt'
 function Set-Status([string]$m) { }
 function Pump-UI { }
+function Write-Log([string]$m) { }
+function Test-IsAdmin { return $false }
 try {
     . ([scriptblock]::Create($fixText))
     $msg = Invoke-OneFix $code
@@ -5879,19 +5966,24 @@ try {
         $pool.Open()
     } catch { return $null }
     $pending = New-Object System.Collections.Generic.List[object]
-    for ($i = 0; $i -lt $codes.Count; $i++) {
-        $ps = [powershell]::Create()
-        $ps.RunspacePool = $pool
-        [void]$ps.AddScript($worker).AddArgument([string]$codes[$i]).AddArgument($fixText)
-        $pending.Add(@{ Index = $i; PS = $ps; Handle = $ps.BeginInvoke() })
-    }
     $results = @{}
+    for ($i = 0; $i -lt $codes.Count; $i++) {
+        # v81 单项启动失败只记这一项, 不中断整池
+        try {
+            $ps = [powershell]::Create()
+            $ps.RunspacePool = $pool
+            [void]$ps.AddScript($worker).AddArgument([string]$codes[$i]).AddArgument($fixText)
+            $pending.Add(@{ Index = $i; PS = $ps; Handle = $ps.BeginInvoke() })
+        } catch {
+            $results[$i] = @{ Ok = $false; Msg = ('并行修复启动失败：' + [string]$_.Exception.Message) }
+        }
+    }
     $startedAt = [DateTime]::UtcNow
     $deadline = $startedAt.AddSeconds(90)
     $lastReport = [DateTime]::MinValue
     $timedOutAny = $false
     while ($pending.Count -gt 0) {
-        Pump-UI
+        try { Pump-UI } catch { }
         $now = [DateTime]::UtcNow
         for ($i = $pending.Count - 1; $i -ge 0; $i--) {
             $p = $pending[$i]
@@ -5919,7 +6011,7 @@ try {
                 $lastReport = $now
                 $elapsed = $now - $startedAt
                 $elapsedText = '{0:00}:{1:00}' -f [int]$elapsed.TotalMinutes, $elapsed.Seconds
-                Set-Status "并行修复轻修复中：已完成 $($codes.Count - $pending.Count)/$($codes.Count) 项 · 已用 $elapsedText（服务/开关/DNS类互不依赖，重修复随后逐项串行）……"
+                try { Set-Status "并行修复轻修复中：已完成 $($codes.Count - $pending.Count)/$($codes.Count) 项 · 已用 $elapsedText（服务/开关/DNS类互不依赖，重修复随后逐项串行）……" } catch { }
             }
             Start-Sleep -Milliseconds 50
         }
@@ -5934,12 +6026,14 @@ function Invoke-OneClickRepair {
     # v79 一键勾选修复: 勾选全部可修复的系统检测项(异常+注意, Action=SysFix 且有修复代码),
     # 其余行取消勾选防误修; 之后走 Invoke-SysRepair 原流程(确认弹窗列项+还原点+逐项修复+复检)
     try {
-        $fixable = @($list.Items | Where-Object { $_.Tag -and $_.Tag.Type -eq '系统检测' -and $_.Tag.Action -eq 'SysFix' -and $_.Tag.Extra })
+        $fixable = @($list.Items | Where-Object {
+            try { $_.Tag -and $_.Tag.Type -eq '系统检测' -and $_.Tag.Action -eq 'SysFix' -and $_.Tag.Extra } catch { $false }
+        })
         if ($fixable.Count -eq 0) { Set-Status '没有可一键修复的异常项，先点全面检测。'; return }
         $list.BeginUpdate()
         try {
-            foreach ($i in $list.Items) { $i.Checked = $false }
-            foreach ($i in $fixable) { $i.Checked = $true }
+            foreach ($i in $list.Items) { try { $i.Checked = $false } catch { } }
+            foreach ($i in $fixable) { try { $i.Checked = $true } catch { } }
         } finally { $list.EndUpdate() }
         Set-Status "已一键勾选 $($fixable.Count) 项可修复异常，确认后开始修复。"
         Invoke-SysRepair
@@ -5950,114 +6044,172 @@ function Invoke-OneClickRepair {
 }
 
 function Invoke-SysRepair {
+  # v81 逐项隔离: 先快照成纯数据再修; 单项任何环节出错只记该项, 整批继续;
+  # 汇总弹窗/自动复检各自兜底, 不再因批后环节误报"修复时有个小错误"把整批吞掉。
+  $stage = '读取勾选项'
   try {
-    $checkedAll = @($list.CheckedItems | Where-Object { $_.Tag.Action -eq 'SysFix' -and $_.Tag.Extra })
-    $seenFix = @{}; $checkedList = New-Object System.Collections.Generic.List[object]
-    foreach ($ci in $checkedAll) { if (-not $seenFix.ContainsKey($ci.Tag.Extra)) { $seenFix[$ci.Tag.Extra] = $true; $checkedList.Add($ci) } }  # v66 同一修复只跑一次(如多行DNS/运行库)
-    $checked = @($checkedList)
+    $entries = New-Object System.Collections.Generic.List[object]
+    $seenFix = @{}
+    foreach ($ci in @($list.CheckedItems)) {
+        try {
+            if (-not $ci.Tag -or $ci.Tag.Action -ne 'SysFix' -or -not $ci.Tag.Extra) { continue }
+            $code = [string]$ci.Tag.Extra
+            if ($seenFix.ContainsKey($code)) { continue }  # v66 同一修复只跑一次(如多行DNS/运行库)
+            $seenFix[$code] = $true
+            $nm = $code
+            try { if ($ci.SubItems.Count -gt 2 -and $ci.SubItems[2].Text) { $nm = [string]$ci.SubItems[2].Text } } catch { }
+            $entries.Add(@{ Item = $ci; Name = $nm; Code = $code; Type = [string]$ci.Tag.Type })
+        } catch {
+            try { Write-Log ("读取勾选项时跳过一行异常行: " + $_.Exception.Message) } catch { }
+        }
+    }
+    $checked = @($entries)
     if ($checked.Count -eq 0) {
-        [void][System.Windows.Forms.MessageBox]::Show('先在检测/开机加速/软件卸载等列表里勾选要修复的项，再点这个按钮。', '修复已勾选异常')
+        try { [void][System.Windows.Forms.MessageBox]::Show('先在检测/开机加速/软件卸载等列表里勾选要修复的项，再点这个按钮。', '修复已勾选异常') } catch { }
         return
     }
-    $lines = @($checked | ForEach-Object { '· ' + $_.SubItems[2].Text + '：' + (Get-FixDescription $_.Tag.Extra) })
+    $stage = '生成确认清单'
+    $lines = @($checked | ForEach-Object {
+        $desc = $_.Code
+        try { $desc = Get-FixDescription $_.Code } catch { }
+        '· ' + $_.Name + '：' + $desc
+    })
     $r = [System.Windows.Forms.MessageBox]::Show(
         ("确定修复已勾选的 $($checked.Count) 项吗？`n`n" + ($lines -join "`n") + "`n`n修复前会先尝试创建系统还原点。"),
         '确认修复', [System.Windows.Forms.MessageBoxButtons]::YesNo, [System.Windows.Forms.MessageBoxIcon]::Question, [System.Windows.Forms.MessageBoxDefaultButton]::Button2)
     if ($r -ne 'Yes') { return }
-    $mutating = @($checked | Where-Object { $_.Tag.Extra -notmatch '^(OpenUrl:|OpenDeviceMgr|OpenCleanMgr|OpenTaskMgr|FixEventLog)' })
+    $stage = '创建还原点'
+    $mutating = @($checked | Where-Object { $_.Code -notmatch '^(OpenUrl:|OpenDeviceMgr|OpenCleanMgr|OpenTaskMgr|FixEventLog)' })
     if ($mutating.Count -gt 0) {
         if (Test-IsAdmin) {
-            Set-Status '修复前正在创建系统还原点……'; Pump-UI
+            try { Set-Status '修复前正在创建系统还原点……'; Pump-UI } catch { }
             try {
                 Enable-ComputerRestore -Drive $env:SystemDrive -Confirm:$false -ErrorAction SilentlyContinue
                 Checkpoint-Computer -Description 'XiaoyuCleaner 修复前' -RestorePointType MODIFY_SETTINGS -Confirm:$false -ErrorAction Stop
-                Write-Log '修复前还原点创建完成'
+                try { Write-Log '修复前还原点创建完成' } catch { }
             } catch {
                 $r2 = [System.Windows.Forms.MessageBox]::Show(
                     "还原点创建失败：$($_.Exception.Message)`n`n没有还原点兜底，还继续修复吗？",
                     '还原点失败', [System.Windows.Forms.MessageBoxButtons]::YesNo, [System.Windows.Forms.MessageBoxIcon]::Warning, [System.Windows.Forms.MessageBoxDefaultButton]::Button2)
-                if ($r2 -ne 'Yes') { Set-Status '已取消修复。'; return }
+                if ($r2 -ne 'Yes') { try { Set-Status '已取消修复。' } catch { }; return }
             }
         } else {
             $r3 = [System.Windows.Forms.MessageBox]::Show(
                 '当前不是管理员模式，建不了还原点，部分修复（服务/系统开关）也会失败。建议先管理员重启。`n`n点「是」照样修，点「否」取消。',
                 '不是管理员模式', [System.Windows.Forms.MessageBoxButtons]::YesNo, [System.Windows.Forms.MessageBoxIcon]::Warning, [System.Windows.Forms.MessageBoxDefaultButton]::Button2)
-            if ($r3 -ne 'Yes') { Set-Status '已取消修复。'; return }
+            if ($r3 -ne 'Yes') { try { Set-Status '已取消修复。' } catch { }; return }
         }
     }
+    $stage = '逐项修复'
     $script:CancelScan = $false; $script:SharedState.Cancel = $false; $script:BusyDestructive = $true
-    Set-ScanButtons $false
-    try {
-    # v68: 轻修复(服务/DNS/开关类)并行, 重修复(SFC/DISM/winget/还原点/MMCSS/摄像头等)保持串行;
-    # 结果按勾选原顺序逐项汇总, 与旧版一致。确认+还原点防线在上面已走完, 这里不改变。
+    try { Set-ScanButtons $false } catch { }
     $resultByIndex = @{}
-    $lightPattern = '^(FixService:|FixDnsFlush$|FixStorageSense$|FixGameMode$|FixHags$|FixFastBoot$|FixAutoUpdate$|FixMic$|FixPageAuto$|FixIconCache$|FixRunHistory$|TaskDisable:|TaskEnable:|PowerPlan:)'
-    $lightIdx = New-Object System.Collections.Generic.List[int]
-    $serialIdx = New-Object System.Collections.Generic.List[int]
-    for ($ci2 = 0; $ci2 -lt $checked.Count; $ci2++) {
-        if ($checked[$ci2].Tag.Extra -match $lightPattern) { $lightIdx.Add($ci2) } else { $serialIdx.Add($ci2) }
-    }
-    if ($lightIdx.Count -ge 2) {
-        Set-Status "正在并行修复 $($lightIdx.Count) 项互不依赖的轻修复（服务/开关/DNS类），重修复随后逐项串行……"; Pump-UI
-        $lightCodes = @($lightIdx | ForEach-Object { $checked[$_].Tag.Extra })
-        $parResults = Invoke-LightFixesParallel $lightCodes
-        if ($null -ne $parResults) {
-            for ($lj = 0; $lj -lt $lightIdx.Count; $lj++) { $resultByIndex[$lightIdx[$lj]] = $parResults[$lj] }
-        } else {
-            # 并行池建不起来就退回串行, 一项不丢
-            foreach ($li in $lightIdx) { $serialIdx.Insert(0, $li) }
+    try {
+        # v68: 轻修复(服务/DNS/开关类)并行, 重修复(SFC/DISM/winget/还原点/MMCSS/摄像头等)保持串行
+        $lightPattern = '^(FixService:|FixDnsFlush$|FixStorageSense$|FixGameMode$|FixHags$|FixFastBoot$|FixAutoUpdate$|FixMic$|FixPageAuto$|FixIconCache$|FixRunHistory$|TaskDisable:|TaskEnable:|PowerPlan:)'
+        $lightIdx = New-Object System.Collections.Generic.List[int]
+        $serialIdx = New-Object System.Collections.Generic.List[int]
+        for ($ci2 = 0; $ci2 -lt $checked.Count; $ci2++) {
+            if ($checked[$ci2].Code -match $lightPattern) { $lightIdx.Add($ci2) } else { $serialIdx.Add($ci2) }
+        }
+        if ($lightIdx.Count -ge 2) {
+            try { Set-Status "正在并行修复 $($lightIdx.Count) 项互不依赖的轻修复（服务/开关/DNS类），重修复随后逐项串行……"; Pump-UI } catch { }
+            $parResults = $null
+            try {
+                $lightCodes = @($lightIdx | ForEach-Object { $checked[$_].Code })
+                $parResults = Invoke-LightFixesParallel $lightCodes
+            } catch {
+                # v81 并行整池出错不中断整批: 退回串行逐项修
+                try { Write-Log ("并行轻修复整池异常, 退回串行: " + $_.Exception.ToString()) } catch { }
+                $parResults = $null
+            }
+            if ($null -ne $parResults) {
+                for ($lj = 0; $lj -lt $lightIdx.Count; $lj++) {
+                    if ($parResults.ContainsKey($lj) -and $parResults[$lj]) {
+                        $resultByIndex[$lightIdx[$lj]] = $parResults[$lj]
+                    } else {
+                        $serialIdx.Add($lightIdx[$lj])  # 没拿到结果的退回串行补修, 一项不丢
+                    }
+                }
+            } else {
+                foreach ($li in $lightIdx) { $serialIdx.Add($li) }
+            }
+            $serialIdx.Sort()
+        } elseif ($lightIdx.Count -eq 1) {
+            $serialIdx.Add($lightIdx[0])
             $serialIdx.Sort()
         }
-    } elseif ($lightIdx.Count -eq 1) {
-        $serialIdx.Add($lightIdx[0])
-        $serialIdx.Sort()
-    }
-    foreach ($si in $serialIdx) {
-        if ($script:CancelScan -or $script:SharedState.Cancel) { $resultByIndex[$si] = @{ Ok = $false; Msg = '已按停止要求中断，剩余修复未执行' }; continue }
-        $item = $checked[$si]
-        Set-Status "正在修复：$($item.SubItems[2].Text)……"; Pump-UI
-        try {
-            $msg = Invoke-OneFix $item.Tag.Extra
-            $resultByIndex[$si] = @{ Ok = $true; Msg = [string]$msg }
-        } catch {
-            $resultByIndex[$si] = @{ Ok = $false; Msg = [string]$_.Exception.Message }
+        foreach ($si in $serialIdx) {
+            if ($resultByIndex.ContainsKey($si)) { continue }
+            if ($script:CancelScan -or $script:SharedState.Cancel) { $resultByIndex[$si] = @{ Ok = $false; Msg = '已按停止要求中断，剩余修复未执行' }; continue }
+            $entry = $checked[$si]
+            try { Set-Status "正在修复：$($entry.Name)……"; Pump-UI } catch { }
+            try {
+                $msg = Invoke-OneFix $entry.Code
+                $resultByIndex[$si] = @{ Ok = $true; Msg = [string]$msg }
+            } catch {
+                # v81 单项失败只记这一项, 后面的继续修
+                $resultByIndex[$si] = @{ Ok = $false; Msg = [string]$_.Exception.Message }
+                try { Write-Log ("修复单项失败 $($entry.Name) [$($entry.Code)]: " + $_.Exception.ToString()) } catch { }
+            }
         }
+    } catch {
+        # 批处理层意外: 已有结果保留, 没结果的逐项记失败, 不整批吞掉
+        try { Write-Log ("Invoke-SysRepair 批处理层异常(已逐项兜底): " + $_.Exception.ToString()) } catch { }
+        for ($fi = 0; $fi -lt $checked.Count; $fi++) {
+            if (-not $resultByIndex.ContainsKey($fi)) {
+                $resultByIndex[$fi] = @{ Ok = $false; Msg = ('修复流程中断：' + [string]$_.Exception.Message) }
+            }
+        }
+    } finally {
+        $script:BusyDestructive = $false; $script:CancelScan = $false; $script:SharedState.Cancel = $false
+        try { Set-ScanButtons $true } catch { }
     }
+    $stage = '汇总结果'
+    try { Clear-SharedCache } catch { }  # v68 修复改变了状态, 清共享缓存让复检读最新
     $okList = New-Object System.Collections.Generic.List[string]
     $failList = New-Object System.Collections.Generic.List[string]
     for ($ri = 0; $ri -lt $checked.Count; $ri++) {
-        $item = $checked[$ri]
-        $res = $resultByIndex[$ri]
+        $entry = $checked[$ri]
+        $res = $null
+        try { if ($resultByIndex.ContainsKey($ri)) { $res = $resultByIndex[$ri] } } catch { }
         if ($res -and $res.Ok) {
-            $okList.Add("$($item.SubItems[2].Text)：$($res.Msg)")
-            Write-Log "修复成功 $($item.SubItems[2].Text) - $($res.Msg)"
-            $item.Checked = $false
+            $okList.Add("$($entry.Name)：$($res.Msg)")
+            try { Write-Log "修复成功 $($entry.Name) - $($res.Msg)" } catch { }
+            try { $entry.Item.Checked = $false } catch { }
         } else {
-            $failMsg = if ($res) { $res.Msg } else { '没有返回结果，请复检确认状态。' }
-            $failList.Add("$($item.SubItems[2].Text)：$failMsg")
-            Write-Log "修复失败 $($item.SubItems[2].Text) - $failMsg"
+            $failMsg = if ($res -and $res.Msg) { [string]$res.Msg } else { '没有返回结果，请复检确认状态。' }
+            $failList.Add("$($entry.Name)：$failMsg")
+            try { Write-Log "修复失败 $($entry.Name) - $failMsg" } catch { }
         }
     }
-    } finally { $script:BusyDestructive = $false; $script:CancelScan = $false; $script:SharedState.Cancel = $false; Set-ScanButtons $true }  # v70 忙锁finally
-    Clear-SharedCache  # v68 修复改变了服务/软件/任务状态, 清共享缓存让复检和后续扫描读最新
-    $script:BusyDestructive = $false; $script:CancelScan = $false; $script:SharedState.Cancel = $false
-    Set-ScanButtons $true
     $summary = "修复完成：成功 $($okList.Count) 项，失败 $($failList.Count) 项。"
     if ($okList.Count -gt 0) { $summary += "`n`n成功：`n" + ($okList -join "`n") }
     if ($failList.Count -gt 0) { $summary += "`n`n失败：`n" + ($failList -join "`n") }
-    [void][System.Windows.Forms.MessageBox]::Show($summary, '修复结果')
-    if (@($checked | Where-Object { $_.Tag.Type -eq '系统检测' }).Count -gt 0) {
-        Set-Status '修复完成，正在复检刷新状态……'
-        $recheckCat = if ($script:SysScanCat) { $script:SysScanCat } else { 'All' }
-        Start-BackgroundScan "Scan-System '$recheckCat'" $null
-    } else {
-        Set-Status '修复完成。重新扫描对应页面可看最新状态。'  # v62 非检测修复不跳页
+    try { Set-Status "修复完成：成功 $($okList.Count) 项，失败 $($failList.Count) 项。" } catch { }
+    try { [void][System.Windows.Forms.MessageBox]::Show($summary, '修复结果') }
+    catch { try { Write-Log ("修复结果弹窗失败(结果已记日志): " + $_.Exception.Message) } catch { } }
+    $stage = '自动复检'
+    try {
+        if (@($checked | Where-Object { $_.Type -eq '系统检测' }).Count -gt 0) {
+            try { Set-Status '修复完成，正在复检刷新状态……' } catch { }
+            $recheckCat = if ($script:SysScanCat) { $script:SysScanCat } else { 'All' }
+            Start-BackgroundScan "Scan-System '$recheckCat'" $null
+        } else {
+            try { Set-Status '修复完成。重新扫描对应页面可看最新状态。' } catch { }  # v62 非检测修复不跳页
+        }
+    } catch {
+        # v81 复检启动失败不误报修复失败
+        try { Write-Log ("修复后自动复检启动失败: " + $_.Exception.ToString()) } catch { }
+        try { Set-Status '修复完成。自动复检没启动，手动点全面检测看最新状态。' } catch { }
     }
   } catch {
-    try { Write-Log ("Invoke-SysRepair 异常已兜底: " + $_.Exception.ToString()) } catch { }
+    try { Write-Log ("Invoke-SysRepair 异常已兜底(阶段=$stage): " + $_.Exception.ToString()) } catch { }
     $script:BusyDestructive = $false
     try { Set-ScanButtons $true } catch { }
-    try { Set-Status '修复时有个小错误，已记日志，勾选项还在，可重试或逐项勾选修复。' } catch { }
+    $shortMsg = [string]$_.Exception.Message
+    if ($shortMsg.Length -gt 120) { $shortMsg = $shortMsg.Substring(0, 120) }
+    try { Set-Status "修复在「$stage」时出错：$shortMsg（已记日志，勾选项还在，可重试）" } catch { }
   }
 }
 
@@ -6548,7 +6700,8 @@ try {
     $wa = [System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea
     if ($form.Width -gt $wa.Width) { $form.Width = $wa.Width }
     if ($form.Height -gt $wa.Height) { $form.Height = $wa.Height }
-    if ($form.MinimumSize.Width -gt $wa.Width -or $form.MinimumSize.Height -gt $wa.Height) { $form.MinimumSize = New-Object System.Drawing.Size([Math]::Min(1280,$wa.Width), [Math]::Min(800,$wa.Height)) }
+    if ($form.MinimumSize.Width -gt $wa.Width -or $form.MinimumSize.Height -gt $wa.Height) { $form.MinimumSize = New-Object System.Drawing.Size([Math]::Min(920,$wa.Width), [Math]::Min(620,$wa.Height)) }
 } catch { }
+try { Layout-Responsive } catch { }
 Show-Page 'Home'
 [void]$form.ShowDialog()
