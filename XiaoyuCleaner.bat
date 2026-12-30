@@ -1,6 +1,6 @@
 ﻿@echo off
 chcp 65001 >nul
-title 小鱼电脑清理 v71
+title 小鱼电脑清理 v72
 if not defined XIAOYU_HIDDEN (set "XIAOYU_HIDDEN=1" & start "" /min "%~f0" & exit /b)
 set "XIAOYU_BAT=%~f0"
 echo 正在打开小鱼电脑清理，请稍等一下...
@@ -12,6 +12,7 @@ pause
 :done
 exit /b
 #__PS_START__
+# 小鱼电脑清理 v72（照 Legion Zone 系统修复分类: 异常修复页加页签 全部/游戏异常修复/DLL修复/运行库修复/系统优化/电脑卡慢优化/电脑声音, 点哪类只查哪类(预取按类裁剪, 分类扫描不冒充全面体检健康分); 行名带分类前缀; 声音专项: 声卡驱动厂商/版本/日期/错误码检测+微软通用驱动提示+RPC依赖+一键声音修复(重启音频服务链/重扫设备, 驱动仍异常引导Windows可选更新与联想官网, 不乱下驱动不下单个DLL); DLL专项: 系统核心DLL/UCRT/媒体基础DLL缺失分组检测, 缺核心走SFC+DISM; 游戏补GameDVR后台录制/游戏服务/显卡驱动新旧; 运行库补.NET桌面运行时; 卡慢补最近开机耗时; 优化补系统版本/视觉效果现状; 其余功能防线同v71）
 # 小鱼电脑清理 v71（更新机制优化: raw破缓存时间戳+no-cache头/主备双地址/失败自动重试/点一下直接下载校验替换并自动重启新版不再二次确认/静默检查按钮变一键升级/按钮显示当前版本/原地替换失败落同目录新版文件自动打开; 其余功能防线同v70）
 # 小鱼电脑清理 v70（合并版: v68提速全套[并行检测/共享缓存/轻修复并行/DISM-SFC实时进度/不中途杀DISM/异常实时排前] + v69安全加固[路径规范化+祖先链接拦截/注册表字面删除/隔离区链接检查/System32硬保护/驱动先备份/杀进程验身份/确认默认否/取消看门狗/更新验语法CRLF原子替换/winget指定源/签名收紧/忙锁finally/关窗拦截]; 界面保留浅色, 不采用深炭侧栏）
 # 小鱼电脑清理 v68（提速版:检测慢查询RunspacePool并行预取+每项8秒限时超时降级报注意/共享缓存扩到进程服务卸载计划任务Appx/Get-PathSize用.NET枚举少建对象Pump降频/列表Timer排水提速+Sort节流800ms或异常到达才排+AddRange批量/轻修复并行重修复串行/静默更新延后到窗口显示后3秒/长修复实时进度百分比+已用时间+当前步骤DISM按块解析; 防线不变。v66/v67:运行库软件内静默修复:winget/微软官方包不跳浏览器; 检测提速:异常设备服务端过滤/去掉签名驱动全量枚举/事件日志单查/网关ping限时/状态实时计数; 排序修:异常注意排最前正常沉底且检测中实时排; 修复去重; v65删副标题小字防叠糊; 首页彻底隐藏列表卡/空状态灰框; 健康分未体检显示--; v64修文字糊叠: 去渐变自绘背景改纯色底, 透明标签改实底防旧字残留, 导航/按钮图标换雅黑可显字形, 自绘文字AntiAlias+先清背景; v63质感升级:质感升级:隐藏黑窗/健康分圆环/统计卡图标趋势/导航圆角图标/背景微渐变/按钮图标; 新增MMCSS与Camera Frame Server/DCOM检测修复; 保留 v61异常可自行修复+界面美化+同类功能，保留 v54 检测做全/自动升级，保留 v53 残留漏检修复/界面、v52 注册表防线与 v43 真机假死修复整套）
@@ -50,7 +51,7 @@ $ConfirmPreference = 'None'
 $script:QuarantineRoot = Join-Path $env:USERPROFILE 'XiaoyuCleanerQuarantine'
 $script:LogFile = Join-Path $env:USERPROFILE 'XiaoyuCleaner.log'
 # v54 版本号单一变量: 以后升级只改这一处, 标题/窗口/更新比对都引用它
-$script:Version = 71
+$script:Version = 72
 # v54 更新源(可配置): 主人 GitHub 仓 raw 地址, 仓里放 XiaoyuCleaner.bat + version.txt(纯数字版本号)
 $script:UpdateBatUrl = 'https://raw.githubusercontent.com/youjjmnb/xiaoyu-cleaner/main/XiaoyuCleaner.bat'
 $script:UpdateVersionUrl = 'https://raw.githubusercontent.com/youjjmnb/xiaoyu-cleaner/main/version.txt'
@@ -1063,11 +1064,35 @@ $btnClean2 = New-Button '删除已勾选' $script:Pages['Residue'] 284 104 200 5
 $btnQuarantine = New-Button '打开隔离区' $script:Pages['Residue'] 500 104 200 52
 $btnIgnore = New-Button '忽略已勾选' $script:Pages['Residue'] 716 104 200 52 'ghost'
 
-New-PageTitle $script:Pages['Repair'] '异常修复' '勾哪项修哪项，修前先建还原点；运行库在软件内静默装，不跳浏览器。'
+New-PageTitle $script:Pages['Repair'] '系统修复' '照 Legion Zone 分六类：点页签只查这一类，勾哪项修哪项，修前先建还原点；不乱下驱动和单个 DLL。'
 $btnSystemCheck2 = New-Button '全面检测' $script:Pages['Repair'] 28 104 220 52 'primary'
 $btnRepair = New-Button '修复已勾选异常' $script:Pages['Repair'] 264 104 260 52 'repair'
 $btnRestore = New-Button '创建还原点' $script:Pages['Repair'] 540 104 200 52
 $btnReport = New-Button '导出报告' $script:Pages['Repair'] 756 104 180 52 'ghost'
+# v72 Legion Zone 式分类页签: 全部+游戏异常/DLL/运行库/系统优化/卡慢优化/电脑声音
+$script:SysScanCat = 'All'
+$script:RepairTabButtons = @()
+function Set-RepairTab([string]$cat) {
+    $script:SysScanCat = $cat
+    foreach ($tb2 in $script:RepairTabButtons) {
+        if ($tb2.Tag -eq $cat) { $tb2.BackColor = $script:C_ACCENT; $tb2.ForeColor = [System.Drawing.Color]::White }
+        else { $tb2.BackColor = [System.Drawing.Color]::Transparent; $tb2.ForeColor = $script:C_SUB }
+        $tb2.Invalidate()
+    }
+}
+$tabDefs = @(@('All','全部'),@('Game','游戏异常修复'),@('Dll','DLL修复'),@('Runtime','运行库修复'),@('Optimize','系统优化'),@('Slow','电脑卡慢优化'),@('Sound','电脑声音'))
+$tabX = 28
+foreach ($td in $tabDefs) {
+    $tabBtn = New-Button $td[1] $script:Pages['Repair'] $tabX 168 144 44 'nav'
+    $tabBtn.Tag = $td[0]
+    $tabBtn.Add_Click({
+        Set-RepairTab $this.Tag
+        Start-BackgroundScan ("Scan-System '" + $this.Tag + "'") $null
+    })
+    $script:RepairTabButtons += $tabBtn
+    $tabX += 152
+}
+Set-RepairTab 'All'
 
 New-PageTitle $script:Pages['Startup'] '开机加速' '启动项禁用前备份，可恢复；杀毒和驱动类别乱关。'
 $btnStartup = New-Button '扫描启动项' $script:Pages['Startup'] 28 104 240 52 'primary'
@@ -1119,6 +1144,7 @@ function Set-ScanButtons([bool]$enabled) {
     foreach ($b in @($btnOneClick,$btnScanAll,$btnClean,$btnClean2,$btnClean3,$btnClean4,$btnAll,$btnNone,$btnCache,$btnResidue,$btnDeep,$btnCleanMgr,$btnReport,$btnIgnore,$btnRestore,$btnEmptyQ,$btnQuarantine,$btnAdmin,$btnSystemCheck,$btnSystemCheck2,$btnUpdate,$btnRepair,$btnRepair2,$btnRepair3,$btnRepair4,$btnRepair5,$btnStartup,$btnPrivacy,$btnBigFiles,$btnSoftware,$btnDup,$btnEmpty,$btnDiskMap,$btnMem,$btnBattery,$btnCtxMenu,$btnTasks,$btnPrivacyHard,$btnComponents,$btnDriverPkg,$btnAppx,$btnHosts,$btnPower)) {
         if ($b) { $b.Enabled = $enabled }
     }
+    foreach ($tb3 in @($script:RepairTabButtons)) { if ($tb3) { $tb3.Enabled = $enabled } }
     $btnCancel.Enabled = -not $enabled
     if ($script:BusyDestructive) {
         foreach ($k in @($script:NavButtons.Keys)) { $script:NavButtons[$k].Enabled = $enabled }
@@ -2579,14 +2605,21 @@ function Scan-Residue {
 # ---------- 电脑异常修复检测(v54): 学联想电脑管家异常修复的覆盖面自研实现 ----------
 # 只检测+给大白话建议, 绝不自动改系统; 行 Action=None 永不预勾、一键不碰。
 # 提速: 服务/卸载清单/进程只查一次批量分发, CIM 只取需要的字段, 不逐项全量查询。
-function Scan-System {
+function Scan-System([string]$cat = 'All') {
+    # v72 分类扫描: All=全面体检; Game/Dll/Runtime/Optimize/Slow/Sound 只出该类行
+    $catNames = @{ All='全面检测'; Game='游戏异常修复'; Dll='DLL修复'; Runtime='运行库修复'; Optimize='系统优化'; Slow='电脑卡慢优化'; Sound='电脑声音' }
+    if (-not $catNames.ContainsKey($cat)) { $cat = 'All' }
+    $script:SysCatKey = 'Optimize'; $script:SysCatName = '系统优化'
     Set-ScanButtons $false
     $script:CancelScan = $false
     Remove-RowsByType @('系统检测')
     $sys32 = Join-Path $env:SystemRoot 'System32'
     $syswow = Join-Path $env:SystemRoot 'SysWOW64'
     $script:SysTotal = 0; $script:SysBad = 0; $script:SysWarn = 0; $script:SysOk = 0
+    function Set-SysCat([string]$k, [string]$n) { $script:SysCatKey = $k; $script:SysCatName = $n }
     function Add-Sys([string]$name, [string]$mark, [string]$note, [string]$fix = '') {
+        if ($cat -ne 'All' -and $script:SysCatKey -ne $cat) { return }  # v72 分类扫描只出本类
+        $name = "【$($script:SysCatName)】$name"
         $script:SysTotal++
         if ($mark -eq '异常') { $script:SysBad++ } elseif ($mark -eq '注意') { $script:SysWarn++ } else { $script:SysOk++ }
         $fixNote = if ($fix) { ' 勾选后点紫色「修复已勾选异常」在软件内处理。' } else { '' }
@@ -2617,7 +2650,20 @@ foreach ($k in @('HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*','
 '@ },
         @{ Key = 'SoundDevices'; Script = @'
 $list = New-Object System.Collections.Generic.List[object]
-foreach ($d in (Get-CimInstance Win32_SoundDevice -Property Name,Status -ErrorAction SilentlyContinue)) { $list.Add(@{ Name = [string]$d.Name; Status = [string]$d.Status }) }
+foreach ($d in (Get-CimInstance Win32_PnPEntity -Filter "PNPClass='MEDIA'" -Property Name,Status,ConfigManagerErrorCode,PNPDeviceID,Manufacturer -ErrorAction SilentlyContinue)) {
+    $drvVer = ''; $drvProv = ''; $drvDate = ''
+    try {
+        foreach ($prop in (Get-PnpDeviceProperty -InstanceId $d.PNPDeviceID -ErrorAction Stop)) {
+            if ($prop.KeyName -eq 'DEVPKEY_Device_DriverVersion') { $drvVer = [string]$prop.Data }
+            elseif ($prop.KeyName -eq 'DEVPKEY_Device_DriverProvider') { $drvProv = [string]$prop.Data }
+            elseif ($prop.KeyName -eq 'DEVPKEY_Device_DriverDate' -and $prop.Data) { try { $drvDate = ([DateTime]$prop.Data).ToString('yyyy-MM-dd') } catch { $drvDate = [string]$prop.Data } }
+        }
+    } catch { }
+    $list.Add(@{ Name = [string]$d.Name; Status = [string]$d.Status; ErrorCode = [int]$d.ConfigManagerErrorCode; Manufacturer = [string]$d.Manufacturer; DriverVersion = $drvVer; DriverProvider = $drvProv; DriverDateText = $drvDate })
+}
+if ($list.Count -eq 0) {
+    foreach ($d in (Get-CimInstance Win32_SoundDevice -Property Name,Status -ErrorAction SilentlyContinue)) { $list.Add(@{ Name = [string]$d.Name; Status = [string]$d.Status; ErrorCode = 0; Manufacturer = ''; DriverVersion = ''; DriverProvider = ''; DriverDateText = '' }) }
+}
 @($list)
 '@ },
         @{ Key = 'AudioEndpoints'; Script = @'
@@ -2704,7 +2750,19 @@ foreach ($bd in (Get-CimInstance Win32_PnPEntity -Filter 'ConfigManagerErrorCode
 @($list)
 '@ }
     )
-    $prefetch = Invoke-ParallelPrefetch $prefetchJobs 8 6 '电脑异常修复检测(1/9)'
+    if ($cat -ne 'All') {
+        $catKeys = @{
+            Game = @('Services','UninstallApps','Gpus','XboxApp')
+            Dll = @('Services','WinEvents','BadDevices')
+            Runtime = @('UninstallApps')
+            Optimize = @('Services','Printers','NetAdapters','Gateways','DnsServers','PowerPlan','PageAuto','RestorePoints')
+            Slow = @('LogicalDisks','PhysicalDisks','OsMemory','Processes','CpuLoad')
+            Sound = @('Services','SoundDevices','AudioEndpoints','BadDevices')
+        }
+        $wantKeys = $catKeys[$cat]
+        if ($wantKeys) { $prefetchJobs = @($prefetchJobs | Where-Object { $wantKeys -contains $_.Key }) }
+    }
+    $prefetch = Invoke-ParallelPrefetch $prefetchJobs 8 6 "系统修复检测·$($catNames[$cat])（并行预取）"
     function Prefetch-Data([string]$key) {
         $e = $prefetch[$key]
         if (-not $e -or $e.State -ne 'Ok') { return $null }
@@ -2743,6 +2801,7 @@ foreach ($bd in (Get-CimInstance Win32_PnPEntity -Filter 'ConfigManagerErrorCode
     }
 
     # ---- 1. 运行库 / DLL ----
+    Set-SysCat 'Runtime' '运行库修复'
     try {
         Set-Status '电脑异常修复检测(2/9)：运行库和 DLL……'; Pump-UI
         $vcTable = @(
@@ -2785,6 +2844,7 @@ foreach ($bd in (Get-CimInstance Win32_PnPEntity -Filter 'ConfigManagerErrorCode
         $dotnetDirs = @(Get-ChildItem -LiteralPath (Join-Path $env:ProgramFiles 'dotnet\shared\Microsoft.NETCore.App') -Directory -ErrorAction SilentlyContinue | ForEach-Object { $_.Name })
         if ($dotnetDirs.Count -gt 0) { Add-Sys '.NET Runtime（新版）' '正常' "已装版本：$($dotnetDirs -join '、')。" }
         else { Add-Sys '.NET Runtime（新版）' '注意' '没查到。新软件提示要 .NET 时勾选，软件内 winget 静默装 .NET 8 Runtime，不跳浏览器。' 'FixWinget:Microsoft.DotNet.Runtime.8:.NET 8 Runtime' }
+        Set-SysCat 'Dll' 'DLL修复'
         $dxTable = @(
             @{ N = 'DirectX 11 核心（d3d11/dxgi）'; Dlls = @('d3d11.dll','dxgi.dll'); Must = $true },
             @{ N = 'DirectX 9 老游戏组件（d3dx9_43）'; Dlls = @('d3dx9_43.dll'); Must = $false },
@@ -2798,6 +2858,18 @@ foreach ($bd in (Get-CimInstance Win32_PnPEntity -Filter 'ConfigManagerErrorCode
             elseif ($dx.Must) { Add-Sys $dx.N '异常' "缺 $($missing -join '、')，这是系统核心组件，缺了多半系统文件损坏。可勾选跑系统文件检查修复，不要下载单个 DLL。" 'FixSfc' }
             else { Add-Sys $dx.N '注意' "缺 $($missing -join '、')。老游戏报缺 DLL 时勾选，软件内 winget 静默装微软 DirectX（2010）补齐，不要下载单个 DLL。" 'FixWinget:Microsoft.DirectX:DirectX End-User Runtime' }
         }
+        # v72 DLL专项: 核心/UCRT/媒体基础分组查缺, 缺了走官方修复不下单个DLL
+        $coreDlls = @('kernel32.dll','user32.dll','gdi32.dll','advapi32.dll','shell32.dll','ole32.dll','combase.dll','rpcrt4.dll','sechost.dll','msvcrt.dll')
+        $coreMissing = @($coreDlls | Where-Object { -not (Test-Path -LiteralPath (Join-Path $sys32 $_)) })
+        if ($coreMissing.Count -eq 0) { Add-Sys '系统核心 DLL' '正常' "核心文件都在（$($coreDlls -join '、')）。" }
+        else { Add-Sys '系统核心 DLL' '异常' "缺 $($coreMissing -join '、')，这是 Windows 本体文件，缺了多半系统损坏。勾选跑官方 sfc+DISM 补回，补不回就装齐更新重启、再不行用微软官方镜像修复安装；不要网上下载单个 DLL。" 'FixSfc' }
+        $ucrtMissing = @(@('ucrtbase.dll','api-ms-win-crt-runtime-l1-1-0.dll') | Where-Object { -not (Has-Dll $_) })
+        if ($ucrtMissing.Count -eq 0) { Add-Sys 'UCRT 通用运行库 DLL' '正常' 'ucrtbase 在，新版软件/游戏能跑。' }
+        else { Add-Sys 'UCRT 通用运行库 DLL' '异常' "缺 $($ucrtMissing -join '、')，报 api-ms-win-crt 缺失就是它。勾选软件内静默重装 VC++ 2015-2022 x64 补齐，不要下载单个 DLL。" 'FixVcRedist:2015-2022:x64' }
+        $mfMissing = @(@('mfplat.dll','mf.dll','mfreadwrite.dll') | Where-Object { -not (Has-Dll $_) })
+        if ($mfMissing.Count -eq 0) { Add-Sys '媒体基础 DLL（音视频播放）' '正常' 'mfplat 等都在，浏览器/播放器解码正常。' }
+        else { Add-Sys '媒体基础 DLL（音视频播放）' '注意' "缺 $($mfMissing -join '、')，视频没声音/播放器报错可能卡在这。勾选软件内 DISM 启用媒体播放功能补齐，不要下载单个 DLL。" 'FixMediaFeature' }
+        Set-SysCat 'Game' '游戏异常修复'
         if (Has-Dll 'OpenAL32.dll') { Add-Sys 'OpenAL 游戏音频' '正常' '已装。' }
         else { Add-Sys 'OpenAL 游戏音频' '注意' '未装。部分老游戏没声音/报缺 OpenAL32.dll 时勾选软件内 winget 静默装 OpenAL。' 'FixWinget:OpenAL.OpenAL:OpenAL' }
         $xna = $null -ne (Get-ChildItem -LiteralPath (Join-Path $env:SystemRoot 'Microsoft.NET\assembly\GAC_32') -Directory -Filter 'Microsoft.Xna.Framework*' -ErrorAction SilentlyContinue | Select-Object -First 1)
@@ -2807,33 +2879,53 @@ foreach ($bd in (Get-CimInstance Win32_PnPEntity -Filter 'ConfigManagerErrorCode
         if ($physx.Count -gt 0 -or (Has-Dll 'PhysXLoader.dll')) { Add-Sys 'NVIDIA PhysX 物理引擎' '正常' "已装$(if ($physx.Count -gt 0) { '：' + $physx[0] })。" }
         elseif ($uninstallTimeout) { Add-Sys 'NVIDIA PhysX 物理引擎' '注意' '已装软件清单查询超时，装没装没判断，重跑检测再看。' }
         else { Add-Sys 'NVIDIA PhysX 物理引擎' '注意' '没查到。老游戏报缺 PhysX 时勾选软件内 winget 静默装 PhysX。' 'FixWinget:Nvidia.PhysX:NVIDIA PhysX System Software' }
+        Set-SysCat 'Runtime' '运行库修复'
+        $desktopDirs = @(Get-ChildItem -LiteralPath (Join-Path $env:ProgramFiles 'dotnet\shared\Microsoft.WindowsDesktop.App') -Directory -ErrorAction SilentlyContinue | ForEach-Object { $_.Name })
+        if ($desktopDirs.Count -gt 0) { Add-Sys '.NET 桌面运行时' '正常' "已装版本：$($desktopDirs -join '、')，WPF/WinForms 新软件能跑。" }
+        else { Add-Sys '.NET 桌面运行时' '注意' '没查到。新版桌面软件提示要 .NET Desktop Runtime 时勾选，软件内 winget 静默装 .NET 8 桌面运行时。' 'FixWinget:Microsoft.DotNet.DesktopRuntime.8:.NET 8 桌面运行时' }
         $java = @(Find-App '^Java|Java\(TM\)|JDK|JRE')
         if ($java.Count -gt 0) { Add-Sys 'Java 运行环境' '正常' "已装：$($java[0])。不用 Java 的软件可不管它，装了记得保持更新。" }
         else { Add-Sys 'Java 运行环境' '正常' '未装。没软件需要就不用装，少一个攻击面。' }
     } catch { Add-Sys '运行库检测' '注意' "这一类没查完：$($_.Exception.Message)，不影响其它检测。" }
 
     # ---- 2. 电脑声音 ----
+    Set-SysCat 'Sound' '电脑声音'
     try {
         Set-Status '电脑异常修复检测(3/9)：声音和打印机……'; Pump-UI
-        [void](Svc-Row 'Audiosrv' 'Windows 音频' '没声音先到 services.msc 把它设为自动并启动。')
-        [void](Svc-Row 'AudioEndpointBuilder' '音频端点' '它停了输出设备列表会空，到 services.msc 设为自动并启动。')
+        $soundBad = 0
+        if (-not (Svc-Row 'RpcSs' '远程过程调用 RPC（音频依赖）' '它停了音频服务也起不来，先启动它。')) { $soundBad++ }
+        if (-not (Svc-Row 'AudioEndpointBuilder' '音频端点' '它停了输出设备列表会空。')) { $soundBad++ }
+        if (-not (Svc-Row 'Audiosrv' 'Windows 音频' '没声音先看它是不是停了。')) { $soundBad++ }
         $soundDevs = @(); $sdData = Prefetch-Data 'SoundDevices'; if ($null -ne $sdData) { $soundDevs = @($sdData) }
-        if (Prefetch-TimedOut 'SoundDevices') { Add-Sys '声卡设备' '注意' '声卡查询超过8秒未返回，已跳过（不代表声卡坏了），其它检测继续。没声音去设备管理器看黄色感叹号。' 'OpenDeviceMgr' }
-        elseif ($soundDevs.Count -eq 0) { Add-Sys '声卡设备' '异常' '没查到任何声卡。去联想官网重装声卡驱动，或看设备管理器里有没有黄色感叹号。' 'OpenDeviceMgr' }
+        if (Prefetch-TimedOut 'SoundDevices') { Add-Sys '声卡设备' '注意' '声卡查询超过8秒未返回，已跳过（不代表声卡坏了），其它检测继续。没声音去设备管理器看黄色感叹号。' 'FixAudioDriver' }
+        elseif ($soundDevs.Count -eq 0) { $soundBad++; Add-Sys '声卡设备' '异常' '没查到任何声卡。勾选一键声音修复会重启音频服务并重扫设备；仍没有就去联想官网按机型重装声卡驱动。' 'FixAudioAll' }
         foreach ($d in $soundDevs) {
-            if ($d.Status -eq 'OK') { Add-Sys "声卡：$($d.Name)" '正常' '设备状态正常。' }
-            else { Add-Sys "声卡：$($d.Name)" '异常' "设备状态 $($d.Status)。重装声卡驱动（联想官网按机型下），别用驱动精灵类软件。" 'OpenDeviceMgr' }
+            $drvText = ''
+            if ($d.DriverVersion) { $drvText = "驱动 $($d.DriverVersion)" }
+            if ($d.DriverProvider) { $drvText += "（$($d.DriverProvider)$(if ($d.DriverDateText) { '，' + $d.DriverDateText })）" }
+            if (-not $drvText) { $drvText = '驱动版本没读到' }
+            if ([int]$d.ErrorCode -ne 0 -or $d.Status -ne 'OK') {
+                $soundBad++
+                Add-Sys "声卡驱动：$($d.Name)" '异常' "设备状态 $($d.Status)，错误代码 $($d.ErrorCode)，$drvText。勾选修复会重启音频服务链+重扫设备；驱动仍异常会打开 Windows 可选更新引导装官方驱动，也可去联想官网按机型下 Realtek/Nahimic。别用驱动精灵，别下单个 DLL。" 'FixAudioDriver'
+            } elseif ($d.DriverProvider -match 'Microsoft' -and $d.Name -match 'Realtek') {
+                Add-Sys "声卡驱动：$($d.Name)" '注意' "现在用的是微软通用驱动（$drvText），能出声但音效/耳机识别可能不全。勾选修复会引导去 Windows 可选更新/联想官网装原厂驱动，不乱下。" 'FixAudioDriver'
+            } else {
+                Add-Sys "声卡驱动：$($d.Name)" '正常' "设备状态正常，$drvText。没声音先确认右下角喇叭输出设备选对、没静音。"
+            }
         }
         $endpoints = @(); $epData = Prefetch-Data 'AudioEndpoints'; if ($null -ne $epData) { $endpoints = @($epData) }
         if (Prefetch-TimedOut 'AudioEndpoints') { Add-Sys '播放/录制设备' '注意' '音频设备查询超过8秒未返回，已跳过（不代表没声音），其它检测继续。' 'OpenDeviceMgr' }
         elseif ($endpoints.Count -gt 0) { Add-Sys '播放/录制设备' '正常' "可用设备 $($endpoints.Count) 个：$($endpoints -join '、')。没声音先在右下角喇叭里确认输出设备选对。" }
-        else { Add-Sys '播放/录制设备' '注意' '没列出可用播放/录制设备。插上耳机/音箱再看，或查声卡驱动。' 'OpenDeviceMgr' }
+        else { $soundBad++; Add-Sys '播放/录制设备' '异常' '没列出可用播放/录制设备，多半音频服务或声卡驱动异常。勾选一键声音修复重启音频服务链并重扫设备。' 'FixAudioAll' }
         $micConsent = (Get-ItemProperty -Path 'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\microphone' -ErrorAction SilentlyContinue).Value
         if ($micConsent -eq 'Deny') { Add-Sys '麦克风权限' '注意' '系统麦克风总开关是关的，通话/录音会没声音。' 'FixMic' }
         else { Add-Sys '麦克风权限' '正常' '系统麦克风权限开着，通话没声音再查单个应用的权限。' }
+        if ($soundBad -gt 0) { Add-Sys '电脑声音一键修复' '异常' "声音类发现 $soundBad 项异常。勾选这一项一次修：按顺序重启音频服务链（RPC→音频端点→Windows 音频）、重扫声卡设备；驱动仍报错就打开 Windows 可选更新引导装官方驱动。修前会建还原点。" 'FixAudioAll' }
+        else { Add-Sys '电脑声音一键修复' '正常' '声音类没发现异常。偶发没声音/设备消失时勾选这一项，重启音频服务链并重扫设备，一般就回来。' 'FixAudioRestart' }
     } catch { Add-Sys '声音检测' '注意' "这一类没查完：$($_.Exception.Message)。" }
 
     # ---- 3. 打印机 ----
+    Set-SysCat 'Optimize' '系统优化'
     try {
         [void](Svc-Row 'Spooler' '打印后台处理' '打不了印先到 services.msc 把它设为自动并启动。')
         $printers = @(); $prData = Prefetch-Data 'Printers'; if ($null -ne $prData) { $printers = @($prData) }
@@ -2854,6 +2946,7 @@ foreach ($bd in (Get-CimInstance Win32_PnPEntity -Filter 'ConfigManagerErrorCode
     } catch { Add-Sys '打印机检测' '注意' "这一类没查完：$($_.Exception.Message)。" }
 
     # ---- 4. 网络异常 ----
+    Set-SysCat 'Optimize' '系统优化'
     try {
         Set-Status '电脑异常修复检测(4/9)：网络……'; Pump-UI
         $adapters = @(); $naData = Prefetch-Data 'NetAdapters'; if ($null -ne $naData) { $adapters = @($naData) }
@@ -2884,6 +2977,7 @@ foreach ($bd in (Get-CimInstance Win32_PnPEntity -Filter 'ConfigManagerErrorCode
     } catch { Add-Sys '网络检测' '注意' "这一类没查完：$($_.Exception.Message)。" }
 
     # ---- 5. 游戏必备 ----
+    Set-SysCat 'Game' '游戏异常修复'
     try {
         Set-Status '电脑异常修复检测(5/9)：游戏组件和显卡……'; Pump-UI
         $gpus = @(); $gpuData = Prefetch-Data 'Gpus'; if ($null -ne $gpuData) { $gpus = @($gpuData) }
@@ -2902,6 +2996,20 @@ foreach ($bd in (Get-CimInstance Win32_PnPEntity -Filter 'ConfigManagerErrorCode
         if ($gameMode -eq 1) { Add-Sys 'Windows 游戏模式' '正常' '开着，玩游戏时系统会优先给游戏资源。' }
         elseif ($gameMode -eq 0) { Add-Sys 'Windows 游戏模式' '注意' '关着。打开游戏模式帧数更稳。' 'FixGameMode' }
         else { Add-Sys 'Windows 游戏模式' '正常' '默认状态（没手动改过），一般不用管。' }
+        foreach ($g2 in $gpus) {
+            $drvAgeDays = $null
+            try { if ($g2.DriverDateText) { $drvAgeDays = [int]((Get-Date) - [DateTime]::ParseExact($g2.DriverDateText, 'yyyy-MM-dd', $null)).TotalDays } } catch { $drvAgeDays = $null }
+            if ($null -ne $drvAgeDays -and $drvAgeDays -gt 365 -and $g2.Name -match 'NVIDIA|RTX|GTX') {
+                Add-Sys "显卡驱动新旧：$($g2.Name)" '注意' "驱动日期 $($g2.DriverDateText)，一年多没更新了，新游戏可能掉帧/报错。去 NVIDIA 官网或联想官网更新，别用驱动精灵。勾选打开设备管理器核对。" 'OpenDeviceMgr'
+            }
+        }
+        $gameSvc = $svcMap['GamingServices']
+        if ($gameSvc) { Add-Sys '游戏服务 GamingServices' '正常' "服务在（$($gameSvc.Status)/$($gameSvc.StartType)），不用游戏时停着是正常的。" }
+        else { Add-Sys '游戏服务 GamingServices' '注意' '没查到游戏服务，Xbox/PC Game Pass 游戏可能装不上。装 Xbox 应用会自动带上它。' }
+        $dvrOn = (Get-ItemProperty -Path 'HKCU:\System\GameConfigStore' -ErrorAction SilentlyContinue).GameDVR_Enabled
+        $capOn = (Get-ItemProperty -Path 'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\GameDVR' -ErrorAction SilentlyContinue).AppCaptureEnabled
+        if ($dvrOn -eq 1 -or $capOn -eq 1) { Add-Sys '后台游戏录制 GameDVR' '注意' '后台录制开着，会吃一点帧数。不用录屏就勾选关掉，帧数更稳（可在设置-游戏里开回）。' 'FixGameDvr' }
+        else { Add-Sys '后台游戏录制 GameDVR' '正常' '后台录制关着，不抢游戏性能。' }
         $hags = (Get-ItemProperty -Path 'HKLM:\SYSTEM\CurrentControlSet\Control\GraphicsDrivers' -ErrorAction SilentlyContinue).HwSchMode
         if ($hags -eq 2) { Add-Sys '硬件加速 GPU 调度' '正常' '开着，RTX 4060 能吃到这份性能。' }
         elseif ($hags -eq 1) { Add-Sys '硬件加速 GPU 调度' '注意' '关着。打开后重启生效。' 'FixHags' }
@@ -2909,6 +3017,7 @@ foreach ($bd in (Get-CimInstance Win32_PnPEntity -Filter 'ConfigManagerErrorCode
     } catch { Add-Sys '游戏组件检测' '注意' "这一类没查完：$($_.Exception.Message)。" }
 
     # ---- 6. 电脑卡慢 ----
+    Set-SysCat 'Slow' '电脑卡慢优化'
     try {
         Set-Status '电脑异常修复检测(6/9)：卡慢因素……'; Pump-UI
         $disks = @(); $diskData = Prefetch-Data 'LogicalDisks'; if ($null -ne $diskData) { $disks = @($diskData) }
@@ -2975,13 +3084,30 @@ foreach ($bd in (Get-CimInstance Win32_PnPEntity -Filter 'ConfigManagerErrorCode
             $latest = if ($dumps.Count -gt 0) { ($dumps | Sort-Object LastWriteTime -Descending | Select-Object -First 1).LastWriteTime.ToString('yyyy-MM-dd') } else { '无小转储' }
             Add-Sys '蓝屏记录' '注意' "蓝屏小转储 $($dumps.Count) 个（最近 $latest）$(if ($bigDump) { '，还有大转储 MEMORY.DMP ' + (Format-Size $bigDump.Length) })。偶尔一次不用慌，频繁蓝屏查显卡驱动和内存。"
         } else { Add-Sys '蓝屏记录' '正常' '没有蓝屏转储，系统稳。' }
+        if ($cat -eq 'All' -or $cat -eq 'Slow') { try {
+            $bootEv = Get-WinEvent -LogName 'Microsoft-Windows-Diagnostics-Performance/Operational' -FilterXPath '*[System[(EventID=100)]]' -MaxEvents 1 -ErrorAction Stop
+            $bootMs = $null
+            if ($bootEv.Message -match '(?:Boot Duration|启动持续时间)[^0-9]*([0-9]+)\s*ms') { $bootMs = [int]$Matches[1] }
+            if ($bootMs) {
+                $bootSec = [Math]::Round($bootMs / 1000, 0)
+                if ($bootSec -gt 120) { Add-Sys '最近开机耗时' '注意' "上次开机约 $bootSec 秒偏慢。先看上面开机启动项，再点「开机加速」逐项禁用（可恢复）。" 'OpenUrl:ms-settings:startupapps' }
+                else { Add-Sys '最近开机耗时' '正常' "上次开机约 $bootSec 秒，正常。" }
+            }
+        } catch { } }
         $rebootPending = (Test-Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Component Based Servicing\RebootPending') -or (Test-Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update\RebootRequired')
         if ($rebootPending) { Add-Sys '待重启更新' '注意' '有更新等重启。重启一次能解决不少卡慢和异常，找个空闲时间重启；勾选可打开 Windows 更新页。' 'OpenUrl:ms-settings:windowsupdate' }
         else { Add-Sys '待重启更新' '正常' '没有等重启的更新。' }
     } catch { Add-Sys '卡慢检测' '注意' "这一类没查完：$($_.Exception.Message)。" }
 
     # ---- 7. 系统优化现状 ----
+    Set-SysCat 'Optimize' '系统优化'
     try {
+        $winVer = Get-ItemProperty -Path 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion' -ErrorAction SilentlyContinue
+        if ($winVer) { Add-Sys '系统版本' '正常' "$($winVer.ProductName) $($winVer.DisplayVersion)（内部版本 $($winVer.CurrentBuild).$($winVer.UBR)）。系统文件老报错先装齐 Windows 更新再跑 DLL 修复。" }
+        $vfx = (Get-ItemProperty -Path 'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\VisualEffects' -ErrorAction SilentlyContinue).VisualFXSetting
+        if ($vfx -eq 2) { Add-Sys '视觉效果' '正常' '已调为性能优先，动画最少、最跟手。' }
+        elseif ($vfx -eq 3) { Add-Sys '视觉效果' '正常' '自定义视觉效果，按你现在的设置走，不动它。' }
+        else { Add-Sys '视觉效果' '正常' '默认外观优先，好看。觉得窗口动画拖沓可在设置-辅助功能-视觉效果里关动画，本工具不自动改外观。' }
         Set-Status '电脑异常修复检测(7/9)：系统优化现状……'; Pump-UI
         $hiber = Get-Item -LiteralPath (Join-Path $env:SystemDrive 'hiberfil.sys') -Force -ErrorAction SilentlyContinue
         if ($hiber) { Add-Sys '休眠文件' '正常' "休眠开着，休眠文件 $(Format-Size $hiber.Length)。不用休眠可管理员运行 powercfg /h off 省空间，本工具不自动改。" }
@@ -3014,6 +3140,7 @@ foreach ($bd in (Get-CimInstance Win32_PnPEntity -Filter 'ConfigManagerErrorCode
     } catch { Add-Sys '优化现状检测' '注意' "这一类没查完：$($_.Exception.Message)。" }
 
     # ---- 8. 系统异常: 关键服务 / 驱动异常设备 / 事件日志 ----
+    Set-SysCat 'Optimize' '系统优化'
     try {
         Set-Status '电脑异常修复检测(8/9)：关键服务和异常设备……'; Pump-UI
         [void](Svc-Row 'WinDefend' 'Windows Defender 防毒' '防毒服务停了很危险。装了火绒等第三方杀毒时它会自动让位，那种情况不用管。')
@@ -3028,6 +3155,7 @@ foreach ($bd in (Get-CimInstance Win32_PnPEntity -Filter 'ConfigManagerErrorCode
         $evCount = if ($evData) { [int]$evData.Count } else { 0 }
         $evMmcssCount = if ($evData) { [int]$evData.MmcssCount } else { 0 }
         $evDcomCount = if ($evData) { [int]$evData.DcomCount } else { 0 }
+        Set-SysCat 'Dll' 'DLL修复'
         # v63: 事件日志两项专项检测(MMCSS文件找不到 / Camera Frame Server DCOM报错)
         try {
             $mmDll = Join-Path $sys32 'mmcss.dll'
@@ -3085,6 +3213,7 @@ foreach ($bd in (Get-CimInstance Win32_PnPEntity -Filter 'ConfigManagerErrorCode
     } catch { Add-Sys '系统异常检测' '注意' "这一类没查完：$($_.Exception.Message)。" }
 
     # ---- 9. 常用软件抽查 ----
+    Set-SysCat 'Optimize' '系统优化'
     try {
         Set-Status '电脑异常修复检测(9/9)：常用软件抽查……'; Pump-UI
         $browserProg = (Get-ItemProperty -Path 'HKCU:\SOFTWARE\Microsoft\Windows\Shell\Associations\UrlAssociations\http\UserChoice' -ErrorAction SilentlyContinue).ProgId
@@ -3095,14 +3224,16 @@ foreach ($bd in (Get-CimInstance Win32_PnPEntity -Filter 'ConfigManagerErrorCode
         $office = @(Find-App 'Microsoft (Office|365)|Office 家庭|Office 专业')
         if ($office.Count -gt 0) { Add-Sys 'Office 办公软件' '正常' "已装：$($office[0])。" }
         else { Add-Sys 'Office 办公软件' '正常' '没查到 Office。不用就不用装，要用去微软官网/联想应用商店装正版。' }
+        Set-SysCat 'Game' '游戏异常修复'
         $steam = @(Find-App '^Steam$')
         if ($steam.Count -gt 0) { Add-Sys 'Steam' '正常' '已装。游戏报缺 DLL 先装上面运行库，再在 Steam 里验证游戏文件完整性。' }
+        Set-SysCat 'Optimize' '系统优化'
         $wechat = @(Find-App '微信|WeChat')
         if ($wechat.Count -gt 0) { Add-Sys '微信电脑版' '正常' "已装：$($wechat[0])。微信卡顿时清它的缓存（本工具只扫缓存里有），别删聊天记录目录。" }
     } catch { Add-Sys '常用软件检测' '注意' "这一类没查完：$($_.Exception.Message)。" }
 
     Set-ScanButtons $true
-    Set-Status "电脑异常修复检测完成：共 $($script:SysTotal) 项，异常 $($script:SysBad) 项、注意 $($script:SysWarn) 项、正常 $($script:SysOk) 项。异常排在最前，双击任意一行看完整说明。异常/注意行勾选后点紫色「修复已勾选异常」可自行修复。"
+    Set-Status "系统修复·$($catNames[$cat])检测完成：共 $($script:SysTotal) 项，异常 $($script:SysBad) 项、注意 $($script:SysWarn) 项、正常 $($script:SysOk) 项。异常排最前，勾选后点「修复已勾选异常」；双击一行看完整说明。$(if ($cat -ne 'All') { '这是分类检测，健康分以全面检测为准。' })"
 }
 
 # ---------- 深度扫描: 递归挖到底 ----------
@@ -3768,7 +3899,7 @@ $script:ScanTimer.Add_Tick({
             $script:LastScanActivity = Get-Date
         }
         # v68 Sort节流的收尾: 没有新行但攒着没排的, 到800ms就排一次, 不等下一批
-        if ($script:SortPending -and $script:LastScanCall -eq 'Scan-System' -and (([DateTime]::UtcNow - $script:LastSortAt).TotalMilliseconds -ge 800)) {
+        if ($script:SortPending -and $script:LastScanCall -like 'Scan-System*' -and (([DateTime]::UtcNow - $script:LastSortAt).TotalMilliseconds -ge 800)) {
             Sort-Rows
             try { if ($list.Items.Count -gt 0) { $list.TopItem = $list.Items[0] } } catch { }
         }
@@ -3801,7 +3932,7 @@ $script:ScanTimer.Add_Tick({
                 }
             }
         } finally { $list.EndUpdate() }
-        if ($script:LastScanCall -eq 'Scan-System') {
+        if ($script:LastScanCall -like 'Scan-System*') {
             # v68 Sort节流: 不再每批(60ms)全量重建排序; 有异常行到达立即排(异常实时到最前),
             # 否则距上次排序满800ms才排, 其余先记 SortPending 由空转 Tick 或 Done 收尾排序
             $sinceSort = ([DateTime]::UtcNow - $script:LastSortAt).TotalMilliseconds
@@ -3813,15 +3944,15 @@ $script:ScanTimer.Add_Tick({
             }
         }
         Update-EmptyHint
-        if ($script:LastScanCall -ne 'Scan-System' -and $topIndex -ge 0 -and $topIndex -lt $list.Items.Count) {
+        if ($script:LastScanCall -notlike 'Scan-System*' -and $topIndex -ge 0 -and $topIndex -lt $list.Items.Count) {
             try { $list.TopItem = $list.Items[$topIndex] } catch { if ($_.Exception.Message -eq 'XIAOYU_USER_CANCEL') { throw } }
         }
     }
     if ($doneMsg) {
         Sort-Rows
-        Update-StatCards
+        if ($script:LastScanCall -notlike 'Scan-System*' -or -not $script:SysScanCat -or $script:SysScanCat -eq 'All') { Update-StatCards }  # v72 分类检测不冒充全面体检健康分
         Update-EmptyHint
-        if ($script:LastScanCall -eq 'Scan-System') {
+        if ($script:LastScanCall -like 'Scan-System*') {
             Show-Page 'Repair'
             try { if ($list.Items.Count -gt 0) { $list.TopItem = $list.Items[0]; $list.EnsureVisible(0) } } catch { }
         } elseif ($script:ListCard -and $script:ListCard.Visible) {
@@ -4328,6 +4459,11 @@ function Get-FixDescription([string]$code) {
         '^FixPageAuto$' { return '虚拟内存改回系统自动管理（重启生效）' }
         '^FixAutoUpdate$' { return '恢复 Windows 自动更新' }
         '^FixMic$' { return '打开系统麦克风权限' }
+        '^FixAudioRestart$' { return '按顺序重启音频服务链（音频端点→Windows 音频）并重扫声卡设备（声音会断几秒）' }
+        '^FixAudioDriver$' { return '重启音频服务链+重扫声卡；驱动仍异常打开 Windows 可选更新引导装官方声卡驱动（不乱下驱动、不下单个 DLL）' }
+        '^FixAudioAll$' { return '电脑声音一键修复：重启音频服务链+重扫声卡设备，驱动仍异常引导官方驱动（声音会断几秒）' }
+        '^FixMediaFeature$' { return '软件内 DISM 启用媒体播放功能，补齐 mfplat 等媒体基础 DLL（可能联网下组件）' }
+        '^FixGameDvr$' { return '关闭后台游戏录制 GameDVR（可在设置-游戏里开回）' }
         '^FixIconCache$' { return '重建图标/缩略图缓存（桌面闪一下）' }
         '^FixEventLog$' { return '导出近7天系统错误到桌面文本（只导出不改系统）' }
         '^FixSfc$' { return '运行系统文件检查 sfc + DISM（可能十几分钟，输出存日志，不要关机）' }
@@ -4582,6 +4718,50 @@ function Invoke-OneFix([string]$code) {
             }
             if ($started.Count -eq 0) { throw "没查到 FrameServer 服务，没硬改。官方步骤：装齐 Windows 更新并重启，联想官网重装摄像头驱动，仍不行跑 DISM/sfc。备份在 $backupDir。" }
             return "摄像头帧服务已重启（$($started -join '、')），$aclNote，备份在 $backupDir"
+        }
+        '^FixGameDvr$' {
+            if (-not (Test-Path 'HKCU:\System\GameConfigStore')) { New-Item -Path 'HKCU:\System\GameConfigStore' -Force | Out-Null }
+            Set-ItemProperty -Path 'HKCU:\System\GameConfigStore' -Name 'GameDVR_Enabled' -Value 0 -ErrorAction Stop
+            $dvrKey = 'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\GameDVR'
+            if (-not (Test-Path $dvrKey)) { New-Item -Path $dvrKey -Force | Out-Null }
+            Set-ItemProperty -Path $dvrKey -Name 'AppCaptureEnabled' -Value 0 -ErrorAction Stop
+            return '后台游戏录制已关闭，帧数更稳（设置-游戏里可开回）'
+        }
+        '^FixMediaFeature$' {
+            if (-not (Test-IsAdmin)) { throw '启用媒体播放功能需要管理员权限，请先点「管理员重启」' }
+            Set-Status '正在软件内启用媒体播放功能（DISM 补 mfplat 等 DLL，可能联网下组件）……'; Pump-UI
+            $mfLog = Join-Path $env:TEMP ('XiaoyuCleaner-media-' + (Get-Date -Format 'yyyyMMdd-HHmmss') + '.log')
+            $mfCode = Invoke-ProcessWithProgress (Join-Path $env:SystemRoot 'System32\DISM.exe') @('/Online','/Enable-Feature','/FeatureName:MediaPlayback','/All','/NoRestart') 'DISM 启用媒体播放功能' $mfLog '' 0 'Auto'
+            if ($mfCode -eq 0 -or $mfCode -eq 3010) { return "媒体播放功能已启用，媒体基础 DLL 已补齐$(if ($mfCode -eq 3010) { '（重启后完全生效）' })" }
+            throw "启用媒体播放功能失败（退出码 $mfCode），多半是 Windows 更新源被代理/策略挡了。日志在 $mfLog。"
+        }
+        '^FixAudioRestart$' {
+            if (-not (Test-IsAdmin)) { throw '重启音频服务需要管理员权限，请先点「管理员重启」' }
+            Set-Status '正在重启音频服务链（声音会断几秒）……'; Pump-UI
+            foreach ($sn in @('AudioEndpointBuilder','Audiosrv')) {
+                try { Set-Service -Name $sn -StartupType Automatic -ErrorAction Stop } catch { }
+            }
+            try { Stop-Service -Name 'Audiosrv' -Force -Confirm:$false -ErrorAction Stop } catch { }
+            try { Stop-Service -Name 'AudioEndpointBuilder' -Force -Confirm:$false -ErrorAction Stop } catch { }
+            Start-Service -Name 'AudioEndpointBuilder' -ErrorAction Stop
+            Start-Service -Name 'Audiosrv' -ErrorAction Stop
+            $auNow = Get-Service -Name 'Audiosrv' -ErrorAction SilentlyContinue
+            if (-not $auNow -or $auNow.Status -ne 'Running') { throw "Windows 音频服务还是 $($auNow.Status)。官方步骤：services.msc 里确认 RPC/音频端点/Windows 音频都是自动并已启动；装齐 Windows 更新后重启；仍不行去联想官网重装声卡驱动。" }
+            try { & (Join-Path $env:SystemRoot 'System32\pnputil.exe') /scan-devices | Out-Null } catch { }
+            return '音频服务链已重启并重扫声卡设备，看右下角喇叭输出设备选对没'
+        }
+        '^(FixAudioDriver|FixAudioAll)$' {
+            [void](Invoke-OneFix 'FixAudioRestart')
+            Start-Sleep -Seconds 2
+            $badAudio = @(Get-CimInstance Win32_PnPEntity -Filter "PNPClass='MEDIA' AND ConfigManagerErrorCode <> 0" -Property Name,ConfigManagerErrorCode -ErrorAction SilentlyContinue)
+            $endpointsNow = @()
+            try { $endpointsNow = @(Get-PnpDevice -Class AudioEndpoint -Status OK -ErrorAction Stop) } catch { $endpointsNow = @() }
+            if ($badAudio.Count -eq 0 -and $endpointsNow.Count -gt 0) {
+                return "声音已恢复：音频服务在跑，可用播放/录制设备 $($endpointsNow.Count) 个，声卡驱动无报错"
+            }
+            try { Start-Process 'ms-settings:windowsupdate-optionalupdates' } catch { try { Start-Process 'devmgmt.msc' } catch { } }
+            $badText = if ($badAudio.Count -gt 0) { ($badAudio | ForEach-Object { "$($_.Name)（错误代码 $($_.ConfigManagerErrorCode)）" }) -join '、' } else { '声卡无报错但没列出播放设备' }
+            throw "音频服务已重启、设备已重扫，但驱动仍异常：$badText。已打开 Windows 可选更新，在里面装声卡/Realtek 官方驱动；没有就去联想官网按机型下声卡驱动（Realtek/Nahimic 一套装），装完重启再复检。不要用驱动精灵，不要下载单个 DLL。"
         }
         '^RestartAdapter:(.+)$' {
             $adapterName = $Matches[1]
@@ -4892,7 +5072,8 @@ function Invoke-SysRepair {
     [void][System.Windows.Forms.MessageBox]::Show($summary, '修复结果')
     if (@($checked | Where-Object { $_.Tag.Type -eq '系统检测' }).Count -gt 0) {
         Set-Status '修复完成，正在复检刷新状态……'
-        Start-BackgroundScan 'Scan-System' $null
+        $recheckCat = if ($script:SysScanCat) { $script:SysScanCat } else { 'All' }
+        Start-BackgroundScan "Scan-System '$recheckCat'" $null
     } else {
         Set-Status '修复完成。重新扫描对应页面可看最新状态。'  # v62 非检测修复不跳页
     }
@@ -4980,12 +5161,12 @@ $btnRestore.Add_Click({
 })
 $btnCache.Add_Click({ Start-BackgroundScan 'Scan-Cache' $null })
 $btnResidue.Add_Click({ Start-BackgroundScan 'Scan-Residue' $null })
-$btnSystemCheck.Add_Click({ Start-BackgroundScan 'Scan-System' $null })
+$btnSystemCheck.Add_Click({ Set-RepairTab 'All'; Start-BackgroundScan "Scan-System 'All'" $null })
 $btnClean.Add_Click({ Clean-Selected })
 $btnRepair.Add_Click({ Invoke-SysRepair })
 foreach ($rb2 in @($btnRepair2,$btnRepair3,$btnRepair4,$btnRepair5)) { $rb2.Add_Click({ Invoke-SysRepair }) }
 foreach ($cb2 in @($btnClean2,$btnClean3,$btnClean4)) { $cb2.Add_Click({ Clean-Selected }) }
-$btnSystemCheck2.Add_Click({ Start-BackgroundScan 'Scan-System' $null })
+$btnSystemCheck2.Add_Click({ Set-RepairTab 'All'; Start-BackgroundScan "Scan-System 'All'" $null })
 $btnStartup.Add_Click({ Start-BackgroundScan 'Scan-Startup' $null })
 $btnPrivacy.Add_Click({ Start-BackgroundScan 'Scan-Privacy' $null })
 $btnBigFiles.Add_Click({ Start-BackgroundScan 'Scan-BigFiles' $null })
