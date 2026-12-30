@@ -1,6 +1,6 @@
 ﻿@echo off
 chcp 65001 >nul
-title 小鱼电脑清理 v66
+title 小鱼电脑清理 v68
 if not defined XIAOYU_HIDDEN (set "XIAOYU_HIDDEN=1" & start "" /min "%~f0" & exit /b)
 set "XIAOYU_BAT=%~f0"
 echo 正在打开小鱼电脑清理，请稍等一下...
@@ -12,7 +12,7 @@ pause
 :done
 exit /b
 #__PS_START__
-# 小鱼电脑清理 v66（运行库软件内静默修复:winget/微软官方包不跳浏览器; 检测提速:异常设备服务端过滤/去掉签名驱动全量枚举/事件日志单查/网关ping限时/状态实时计数; 排序修:异常注意排最前正常沉底且检测中实时排; 修复去重; v65删副标题小字防叠糊; 首页彻底隐藏列表卡/空状态灰框; 健康分未体检显示--; v64修文字糊叠: 去渐变自绘背景改纯色底, 透明标签改实底防旧字残留, 导航/按钮图标换雅黑可显字形, 自绘文字AntiAlias+先清背景; v63质感升级:质感升级:隐藏黑窗/健康分圆环/统计卡图标趋势/导航圆角图标/背景微渐变/按钮图标; 新增MMCSS与Camera Frame Server/DCOM检测修复; 保留 v61异常可自行修复+界面美化+同类功能，保留 v54 检测做全/自动升级，保留 v53 残留漏检修复/界面、v52 注册表防线与 v43 真机假死修复整套）
+# 小鱼电脑清理 v68（提速版:检测慢查询RunspacePool并行预取+每项8秒限时超时降级报注意/共享缓存扩到进程服务卸载计划任务Appx/Get-PathSize用.NET枚举少建对象Pump降频/列表Timer排水提速+Sort节流800ms或异常到达才排+AddRange批量/轻修复并行重修复串行/静默更新延后到窗口显示后3秒/长修复实时进度百分比+已用时间+当前步骤DISM按块解析; 防线不变。v66/v67:运行库软件内静默修复:winget/微软官方包不跳浏览器; 检测提速:异常设备服务端过滤/去掉签名驱动全量枚举/事件日志单查/网关ping限时/状态实时计数; 排序修:异常注意排最前正常沉底且检测中实时排; 修复去重; v65删副标题小字防叠糊; 首页彻底隐藏列表卡/空状态灰框; 健康分未体检显示--; v64修文字糊叠: 去渐变自绘背景改纯色底, 透明标签改实底防旧字残留, 导航/按钮图标换雅黑可显字形, 自绘文字AntiAlias+先清背景; v63质感升级:质感升级:隐藏黑窗/健康分圆环/统计卡图标趋势/导航圆角图标/背景微渐变/按钮图标; 新增MMCSS与Camera Frame Server/DCOM检测修复; 保留 v61异常可自行修复+界面美化+同类功能，保留 v54 检测做全/自动升级，保留 v53 残留漏检修复/界面、v52 注册表防线与 v43 真机假死修复整套）
 # v61: 按钮全部胶囊圆角自绘(Region+Paint渐变/纯色+try/catch兜底): 主按钮蓝紫渐变白字16粗高52+微阴影/次按钮#EEF2FF蓝紫字无边框/危险浅红底深红字/导航胶囊; 间距16/文字居中/悬停变深按下更深; 功能防线不变。
 # v60: 换浅色主题(主人嫌纯黑)——背景#F5F7FA/卡片纯白圆角16细边框微阴影/导航白底选中蓝紫胶囊/文字深灰/表格白底隔行#F8FAFC/状态徽章深绿黄红,删深色光晕; 布局功能防线不变。
 # v59: 修列表不显示——共享 ListView 不再切页换父容器(换父+四边锚定在150%缩放下尺寸被压没,检测91项列表全空); 列表卡片常驻窗体右侧,切页只调显隐/位置,Resize显式算Bounds; 检测完自动切异常修复页滚顶; 界面质感:径向光晕/导航亮条/分隔线/按钮阴影/状态细条。
@@ -47,19 +47,28 @@ $ConfirmPreference = 'None'
 $script:QuarantineRoot = Join-Path $env:USERPROFILE 'XiaoyuCleanerQuarantine'
 $script:LogFile = Join-Path $env:USERPROFILE 'XiaoyuCleaner.log'
 # v54 版本号单一变量: 以后升级只改这一处, 标题/窗口/更新比对都引用它
-$script:Version = 67
+$script:Version = 68
 # v54 更新源(可配置): 主人 GitHub 仓 raw 地址, 仓里放 XiaoyuCleaner.bat + version.txt(纯数字版本号)
 $script:UpdateBatUrl = 'https://raw.githubusercontent.com/youjjmnb/xiaoyu-cleaner/main/XiaoyuCleaner.bat'
 $script:UpdateVersionUrl = 'https://raw.githubusercontent.com/youjjmnb/xiaoyu-cleaner/main/version.txt'
 
 function Write-Log([string]$msg) {
-    try {
-        if ((Test-Path -LiteralPath $script:LogFile) -and (Get-Item -LiteralPath $script:LogFile).Length -gt 2MB) {
-            Move-Item -LiteralPath $script:LogFile -Destination ($script:LogFile + '.old') -Force -Confirm:$false -ErrorAction SilentlyContinue
-        }
-    } catch { if ($_.Exception.Message -eq 'XIAOYU_USER_CANCEL') { throw } }
-    $line = "[{0}] {1}" -f (Get-Date -Format 'yyyy-MM-dd HH:mm:ss'), $msg
-    Add-Content -LiteralPath $script:LogFile -Value $line -Encoding UTF8 -ErrorAction SilentlyContinue
+    # v68: 轮转检查降频(每50条查一次大小), AppendAllText 直写代替 Add-Content 管线, 不阻塞界面
+    if ($null -eq $script:LogCounter) { $script:LogCounter = 0 }
+    $script:LogCounter++
+    if (($script:LogCounter % 50) -eq 1) {
+        try {
+            if ((Test-Path -LiteralPath $script:LogFile) -and (Get-Item -LiteralPath $script:LogFile).Length -gt 2MB) {
+                Move-Item -LiteralPath $script:LogFile -Destination ($script:LogFile + '.old') -Force -Confirm:$false -ErrorAction SilentlyContinue
+            }
+        } catch { if ($_.Exception.Message -eq 'XIAOYU_USER_CANCEL') { throw } }
+    }
+    $line = "[{0}] {1}`r`n" -f (Get-Date -Format 'yyyy-MM-dd HH:mm:ss'), $msg
+    try { [IO.File]::AppendAllText($script:LogFile, $line, [Text.Encoding]::UTF8) }
+    catch {
+        # 后台扫描与界面同时写日志撞车时等一下重试一次, 仍失败就丢这一条不卡界面
+        try { Start-Sleep -Milliseconds 30; [IO.File]::AppendAllText($script:LogFile, $line, [Text.Encoding]::UTF8) } catch { }
+    }
 }
 
 function Format-Size([long]$bytes) {
@@ -73,7 +82,7 @@ $script:SizeCache = @{}
 $script:LastPump = [DateTime]::MinValue
 function Pump-UI {
     $now = [DateTime]::UtcNow
-    if (($now - $script:LastPump).TotalMilliseconds -ge 80) {
+    if (($now - $script:LastPump).TotalMilliseconds -ge 120) {  # v68 Pump降频, 扫描循环少打断界面消息泵
         $script:LastPump = $now
         [System.Windows.Forms.Application]::DoEvents()
     }
@@ -84,38 +93,374 @@ function Get-PathSize([string]$path, [string]$filter, [switch]$NoCache) {
     if (-not $NoCache -and $script:SizeCache.ContainsKey($cacheKey)) { return [long]$script:SizeCache[$cacheKey] }
     [long]$sum = 0
     try {
-        if ($filter) {
-            foreach ($f in (Get-ChildItem -LiteralPath $path -Filter $filter -File -Force -ErrorAction SilentlyContinue)) {
-                $sum += [long]$f.Length
-            }
-        } elseif (Test-Path -LiteralPath $path -PathType Leaf) {
-            $sum = [long](Get-Item -LiteralPath $path -Force).Length
-        } else {
+        # v68: .NET 枚举代替 Get-ChildItem 管线; DirectoryInfo.EnumerateFiles 直接给带长度的 FileInfo,
+        # 不再逐文件 New-Object FileInfo/逐目录 GetAttributes; Pump/取消检查降频到每50个目录或2000个文件
+        if ([IO.Directory]::Exists($path)) {
             $stack = New-Object System.Collections.Generic.Stack[string]
             $stack.Push($path)
-            $dirSeen = 0
+            $dirSeen = 0; $fileSeen = 0
             while ($stack.Count -gt 0) {
-            Pump-UI; if ($script:CancelScan) { throw 'XIAOYU_USER_CANCEL' }
                 $cur = $stack.Pop()
                 $dirSeen++
-                if ($dirSeen % 30 -eq 0) { Pump-UI }
+                if (($dirSeen % 50) -eq 0) { Pump-UI; if ($script:CancelScan) { throw 'XIAOYU_USER_CANCEL' } }
                 try {
-                    foreach ($file in [IO.Directory]::GetFiles($cur)) {
-                        try { $sum += [long](New-Object IO.FileInfo($file)).Length } catch { if ($_.Exception.Message -eq 'XIAOYU_USER_CANCEL') { throw } }
-                    }
-                    foreach ($sub in [IO.Directory]::GetDirectories($cur)) {
-                        try {
-                            $attr = [IO.File]::GetAttributes($sub)
-                            if ($attr -band [IO.FileAttributes]::ReparsePoint) { continue }
-                        } catch { continue }
-                        $stack.Push($sub)
+                    $di = New-Object IO.DirectoryInfo($cur)
+                    if ($filter) {
+                        foreach ($fi in $di.EnumerateFiles($filter)) {
+                            try { $sum += [long]$fi.Length } catch { }
+                            $fileSeen++
+                            if (($fileSeen % 2000) -eq 0) { Pump-UI; if ($script:CancelScan) { throw 'XIAOYU_USER_CANCEL' } }
+                        }
+                    } else {
+                        foreach ($fi in $di.EnumerateFiles()) {
+                            try { $sum += [long]$fi.Length } catch { }
+                            $fileSeen++
+                            if (($fileSeen % 2000) -eq 0) { Pump-UI; if ($script:CancelScan) { throw 'XIAOYU_USER_CANCEL' } }
+                        }
+                        foreach ($sub in $di.EnumerateDirectories()) {
+                            try {
+                                if ($sub.Attributes -band [IO.FileAttributes]::ReparsePoint) { continue }
+                            } catch { continue }
+                            $stack.Push($sub.FullName)
+                        }
                     }
                 } catch { if ($_.Exception.Message -eq 'XIAOYU_USER_CANCEL') { throw } }
+            }
+        } elseif ([IO.File]::Exists($path)) {
+            if (-not $filter -or ([IO.Path]::GetFileName($path) -like $filter)) {
+                $sum = [long](New-Object IO.FileInfo($path)).Length
             }
         }
     } catch { if ($_.Exception.Message -eq 'XIAOYU_USER_CANCEL') { throw } }
     if (-not $NoCache) { $script:SizeCache[$cacheKey] = $sum }
     return $sum
+}
+
+
+# ---------- v68 共享缓存: 进程/服务/卸载清单/计划任务/Appx 跨扫描共用(带TTL, 修复后清空) ----------
+# 界面与后台扫描 runspace 共用同一份同步哈希表(Start-BackgroundScan 按引用传入)。
+# 只缓存只读清单; 删除/修复前的安全复查仍实时查, 绝不用缓存代替。数据一律转成普通哈希表, 跨 runspace 安全。
+$script:SharedCache = [hashtable]::Synchronized(@{})
+function Get-SharedCacheEntry([string]$key, [int]$ttlSec) {
+    try {
+        if ($script:SharedCache -and $script:SharedCache.ContainsKey($key)) {
+            $e = $script:SharedCache[$key]
+            if ($e -and (([DateTime]::UtcNow - $e.At).TotalSeconds -lt $ttlSec)) { return $e.Data }
+        }
+    } catch { }
+    return $null
+}
+function Set-SharedCacheEntry([string]$key, $data) {
+    try {
+        if (-not $script:SharedCache) { $script:SharedCache = [hashtable]::Synchronized(@{}) }
+        $script:SharedCache[$key] = @{ At = [DateTime]::UtcNow; Data = $data }
+    } catch { }
+}
+function Clear-SharedCache {
+    try { if ($script:SharedCache) { $script:SharedCache.Clear() } } catch { }
+}
+function Get-CachedProcesses([int]$ttlSec = 20) {
+    $c = Get-SharedCacheEntry 'Processes' $ttlSec
+    if ($null -ne $c) { return $c }
+    $list = New-Object System.Collections.Generic.List[object]
+    foreach ($p in (Get-Process -ErrorAction SilentlyContinue)) {
+        try { $list.Add(@{ Id = [int]$p.Id; ProcessName = [string]$p.ProcessName; WorkingSet64 = [long]$p.WorkingSet64 }) } catch { }
+    }
+    $arr = @($list)
+    Set-SharedCacheEntry 'Processes' $arr
+    return $arr
+}
+function Get-CachedServices([int]$ttlSec = 45) {
+    $c = Get-SharedCacheEntry 'Services' $ttlSec
+    if ($null -ne $c) { return $c }
+    $list = New-Object System.Collections.Generic.List[object]
+    foreach ($s in (Get-Service -ErrorAction SilentlyContinue)) {
+        $list.Add(@{ Name = [string]$s.Name; DisplayName = [string]$s.DisplayName; Status = [string]$s.Status; StartType = [string]$s.StartType })
+    }
+    $arr = @($list)
+    Set-SharedCacheEntry 'Services' $arr
+    return $arr
+}
+function Get-CachedUninstallApps([int]$ttlSec = 30) {
+    $c = Get-SharedCacheEntry 'UninstallApps' $ttlSec
+    if ($null -ne $c) { return $c }
+    $list = New-Object System.Collections.Generic.List[object]
+    foreach ($k in @('HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*','HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*','HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*')) {
+        foreach ($app in (Get-ItemProperty -Path $k -ErrorAction SilentlyContinue)) {
+            $list.Add(@{ DisplayName = [string]$app.DisplayName; DisplayVersion = [string]$app.DisplayVersion; Publisher = [string]$app.Publisher; EstimatedSize = $app.EstimatedSize; UninstallString = [string]$app.UninstallString; InstallLocation = [string]$app.InstallLocation; DisplayIcon = [string]$app.DisplayIcon })
+        }
+    }
+    $arr = @($list)
+    Set-SharedCacheEntry 'UninstallApps' $arr
+    return $arr
+}
+function Get-CachedScheduledTasks([int]$ttlSec = 45) {
+    $c = Get-SharedCacheEntry 'ScheduledTasks' $ttlSec
+    if ($null -ne $c) { return $c }
+    $list = New-Object System.Collections.Generic.List[object]
+    try {
+        foreach ($task in (Get-ScheduledTask -ErrorAction SilentlyContinue)) {
+            $execs = New-Object System.Collections.Generic.List[string]
+            foreach ($act in $task.Actions) { if ($act.Execute) { $execs.Add([string]$act.Execute) } }
+            $list.Add(@{ TaskName = [string]$task.TaskName; TaskPath = [string]$task.TaskPath; State = [string]$task.State; Execute = @($execs) })
+        }
+    } catch { if ($_.Exception.Message -eq 'XIAOYU_USER_CANCEL') { throw } }
+    $arr = @($list)
+    Set-SharedCacheEntry 'ScheduledTasks' $arr
+    return $arr
+}
+function Get-CachedAppx([int]$ttlSec = 60) {
+    $c = Get-SharedCacheEntry 'AppxPackages' $ttlSec
+    if ($null -ne $c) { return $c }
+    $list = New-Object System.Collections.Generic.List[object]
+    try {
+        foreach ($app in (Get-AppxPackage -ErrorAction SilentlyContinue)) {
+            $list.Add(@{ Name = [string]$app.Name; Version = [string]$app.Version; PackageFullName = [string]$app.PackageFullName; PackageFamilyName = [string]$app.PackageFamilyName; PublisherDisplayName = [string]$app.PublisherDisplayName; IsFramework = [bool]$app.IsFramework })
+        }
+    } catch { if ($_.Exception.Message -eq 'XIAOYU_USER_CANCEL') { throw } }
+    $arr = @($list)
+    Set-SharedCacheEntry 'AppxPackages' $arr
+    return $arr
+}
+
+# ---------- v68 并行预取: 慢查询 RunspacePool 并行跑, 每项限时, 超时降级不卡死 ----------
+# $jobs = @(@{ Key='Sound'; Script='...只返回普通数据(哈希表/数组/字符串/数字)...' }, ...)
+# 返回哈希表 Key -> @{ State='Ok'|'Error'|'Timeout'; Data=...; Error='...' }
+# 全部任务同时启动, 统一截止时间 = 启动 + timeoutSec, 即每项最多等 timeoutSec 秒。
+# 超时任务只请求 BeginStop 且不 Dispose 池(Dispose 会等卡住的查询, 反而卡死), 池随进程回收。
+function Invoke-ParallelPrefetch($jobs, [int]$timeoutSec = 8, [int]$maxThreads = 6, [string]$label = '并行预取') {
+    $result = @{}
+    if (-not $jobs -or $jobs.Count -eq 0) { return $result }
+    $wrapper = @'
+param($jobScript)
+try {
+    $d = & ([scriptblock]::Create($jobScript))
+    @{ Ok = $true; Data = $d }
+} catch {
+    @{ Ok = $false; Error = [string]$_.Exception.Message }
+}
+'@
+    $pool = $null
+    try {
+        $pool = [runspacefactory]::CreateRunspacePool(1, [Math]::Max(1, [Math]::Min($maxThreads, $jobs.Count)))
+        $pool.ApartmentState = 'MTA'
+        $pool.Open()
+    } catch { $pool = $null }
+    if (-not $pool) {
+        # 池建不起来就退回串行直查(功能不丢, 只是慢), 不让检测整体失败
+        foreach ($job in $jobs) {
+            try {
+                $d = & ([scriptblock]::Create([string]$job.Script))
+                $result[$job.Key] = @{ State = 'Ok'; Data = $d }
+            } catch {
+                if ($_.Exception.Message -eq 'XIAOYU_USER_CANCEL') { throw }
+                $result[$job.Key] = @{ State = 'Error'; Data = $null; Error = [string]$_.Exception.Message }
+            }
+        }
+        return $result
+    }
+    $pending = New-Object System.Collections.Generic.List[object]
+    foreach ($job in $jobs) {
+        $ps = [powershell]::Create()
+        $ps.RunspacePool = $pool
+        [void]$ps.AddScript($wrapper).AddArgument([string]$job.Script)
+        $handle = $ps.BeginInvoke()
+        $pending.Add(@{ Key = [string]$job.Key; PS = $ps; Handle = $handle })
+    }
+    $deadline = [DateTime]::UtcNow.AddSeconds($timeoutSec)
+    $lastReport = [DateTime]::MinValue
+    $timedOutAny = $false
+    while ($pending.Count -gt 0) {
+        Pump-UI
+        if ($script:CancelScan) {
+            foreach ($p in $pending) { try { [void]$p.PS.BeginStop($null, $null) } catch { } }
+            throw 'XIAOYU_USER_CANCEL'
+        }
+        $now = [DateTime]::UtcNow
+        for ($i = $pending.Count - 1; $i -ge 0; $i--) {
+            $p = $pending[$i]
+            if ($p.Handle.IsCompleted) {
+                try {
+                    $out = @($p.PS.EndInvoke($p.Handle))
+                    $r = if ($out.Count -gt 0) { $out[0] } else { $null }
+                    if ($r -and $r.PSObject -and $r.PSObject.BaseObject -is [hashtable]) { $r = $r.PSObject.BaseObject }
+                    if ($r -and $r.Ok) { $result[$p.Key] = @{ State = 'Ok'; Data = $r.Data } }
+                    else { $result[$p.Key] = @{ State = 'Error'; Data = $null; Error = [string]$r.Error } }
+                } catch {
+                    $result[$p.Key] = @{ State = 'Error'; Data = $null; Error = [string]$_.Exception.Message }
+                }
+                try { $p.PS.Dispose() } catch { }
+                $pending.RemoveAt($i)
+            } elseif ($now -ge $deadline) {
+                $result[$p.Key] = @{ State = 'Timeout'; Data = $null; Error = "查询超过 $timeoutSec 秒未返回" }
+                $timedOutAny = $true
+                try { [void]$p.PS.BeginStop($null, $null) } catch { }
+                $pending.RemoveAt($i)
+            }
+        }
+        if ($pending.Count -gt 0) {
+            if (($now - $lastReport).TotalMilliseconds -ge 1000) {
+                $lastReport = $now
+                $doneCount = $jobs.Count - $pending.Count
+                $leftSec = [Math]::Max(0, [int]($deadline - $now).TotalSeconds)
+                Set-Status "$label：慢查询并行跑，已完成 $doneCount/$($jobs.Count) 项，最多再等 $leftSec 秒（超时的项会标注意跳过，不卡死）……"
+            }
+            Start-Sleep -Milliseconds 40
+        }
+    }
+    if (-not $timedOutAny) {
+        try { $pool.Close(); $pool.Dispose() } catch { }
+    }
+    return $result
+}
+
+# ---------- v68 长修复实时进度: 异步按块读 stdout/stderr, 解析百分比/已用时间/当前步骤 ----------
+# DISM/SFC 进度行用回车(\r)刷新不换行, 逐行读会卡住不更新, 所以按字节块 ReadAsync + 正则提取最后百分比。
+# 编码自适应: BOM/空字节判 UTF-16(SFC 重定向常见), 否则系统 ANSI(中文 Windows 为 GBK); winget/官方包传 UTF8。
+# 超时只 Kill 自己启动的这一个进程对象, 绝不按进程名杀; timeoutSec=0 表示不设超时(SFC/DISM 不中途杀)。
+function Invoke-ProcessWithProgress([string]$file, [string[]]$argList, [string]$stepLabel, [string]$logFile, [string]$errLogFile = '', [int]$timeoutSec = 0, [string]$encodingName = 'Auto') {
+    $psi = New-Object System.Diagnostics.ProcessStartInfo
+    $psi.FileName = $file
+    $quoted = foreach ($a in $argList) {
+        if ($a -match '[\s"]') { '"' + ($a -replace '"', '\"') + '"' } else { $a }
+    }
+    $psi.Arguments = ($quoted -join ' ')
+    $psi.UseShellExecute = $false
+    $psi.RedirectStandardOutput = $true
+    $psi.RedirectStandardError = $true
+    $psi.CreateNoWindow = $true
+    $psi.WindowStyle = 'Hidden'
+    $proc = New-Object System.Diagnostics.Process
+    $proc.StartInfo = $psi
+    $logWriter = $null; $errWriter = $null
+    if ($logFile) {
+        try { $logWriter = New-Object IO.StreamWriter($logFile, $true, [Text.Encoding]::UTF8); $logWriter.AutoFlush = $true } catch { $logWriter = $null }
+    }
+    if ($errLogFile) {
+        try { $errWriter = New-Object IO.StreamWriter($errLogFile, $true, [Text.Encoding]::UTF8); $errWriter.AutoFlush = $true } catch { $errWriter = $null }
+    }
+    $startedAt = [DateTime]::UtcNow
+    try {
+        [void]$proc.Start()
+    } catch {
+        if ($logWriter) { $logWriter.Dispose() }
+        if ($errWriter) { $errWriter.Dispose() }
+        throw
+    }
+    $ownPid = $proc.Id
+    $streams = @(
+        @{ Stream = $proc.StandardOutput.BaseStream; Buf = [Array]::CreateInstance([byte], 4096); Task = $null; Decoder = $null; EncName = $encodingName; Writer = $logWriter; Done = $false },
+        @{ Stream = $proc.StandardError.BaseStream; Buf = [Array]::CreateInstance([byte], 4096); Task = $null; Decoder = $null; EncName = $encodingName; Writer = $(if ($errWriter) { $errWriter } else { $logWriter }); Done = $false }
+    )
+    foreach ($st in $streams) {
+        try { $st.Task = $st.Stream.ReadAsync($st.Buf, 0, $st.Buf.Length) } catch { $st.Done = $true }
+    }
+    $textTail = ''
+    $lastPct = $null
+    $lastLine = ''
+    $lastUi = [DateTime]::MinValue
+    $timedOut = $false
+    $exitedAt = $null
+    try {
+        while ($true) {
+            $anyData = $false
+            foreach ($st in $streams) {
+                if ($st.Done -or -not $st.Task) { continue }
+                if (-not $st.Task.IsCompleted) { continue }
+                $count = 0
+                try { $count = [int]$st.Task.Result } catch { $count = 0 }
+                if ($count -le 0) { $st.Done = $true; $st.Task = $null; continue }
+                $anyData = $true
+                if (-not $st.Decoder) {
+                    $enc = $null
+                    if ($st.EncName -eq 'UTF8') { $enc = [Text.Encoding]::UTF8 }
+                    elseif ($count -ge 2 -and $st.Buf[0] -eq 0xFF -and $st.Buf[1] -eq 0xFE) { $enc = [Text.Encoding]::Unicode }
+                    elseif ($count -ge 2 -and $st.Buf[0] -eq 0xFE -and $st.Buf[1] -eq 0xFF) { $enc = [Text.Encoding]::BigEndianUnicode }
+                    elseif ($count -ge 3 -and $st.Buf[0] -eq 0xEF -and $st.Buf[1] -eq 0xBB -and $st.Buf[2] -eq 0xBF) { $enc = [Text.Encoding]::UTF8 }
+                    else {
+                        $nullOdd = 0; $check = [Math]::Min($count, 200)
+                        for ($bi = 1; $bi -lt $check; $bi += 2) { if ($st.Buf[$bi] -eq 0) { $nullOdd++ } }
+                        if ($check -ge 10 -and $nullOdd -gt ($check / 4)) { $enc = [Text.Encoding]::Unicode }
+                        else { $enc = [Text.Encoding]::Default }
+                    }
+                    $st.Decoder = $enc.GetDecoder()
+                }
+                $chars = [Array]::CreateInstance([char], ($count * 2 + 16))
+                $charCount = 0
+                try { $charCount = $st.Decoder.GetChars($st.Buf, 0, $count, $chars, 0, $false) } catch { $charCount = 0 }
+                if ($charCount -gt 0) {
+                    $chunk = [string]::new($chars, 0, $charCount)
+                    $chunk = $chunk -replace "`0", ''
+                    if ($st.Writer) { try { $st.Writer.Write($chunk) } catch { } }
+                    $textTail += $chunk
+                    if ($textTail.Length -gt 8000) { $textTail = $textTail.Substring($textTail.Length - 4000) }
+                    $pctMatches = [regex]::Matches($textTail, '(\d+(?:\.\d+)?)\s*%')
+                    if ($pctMatches.Count -gt 0) {
+                        $v = 0.0
+                        if ([double]::TryParse($pctMatches[$pctMatches.Count - 1].Groups[1].Value, [Globalization.NumberStyles]::Float, [Globalization.CultureInfo]::InvariantCulture, [ref]$v)) {
+                            if ($v -ge 0 -and $v -le 100) { $lastPct = $v }
+                        }
+                    }
+                    foreach ($seg in ($chunk -split "[`r`n]+")) {
+                        $segT = ($seg -replace '[\x00-\x08\x0B\x0C\x0E-\x1F]', '').Trim()
+                        if ($segT) { $lastLine = $segT }
+                    }
+                }
+                try { $st.Task = $st.Stream.ReadAsync($st.Buf, 0, $st.Buf.Length) } catch { $st.Done = $true; $st.Task = $null }
+            }
+            $elapsed = [DateTime]::UtcNow - $startedAt
+            $nowUi = [DateTime]::UtcNow
+            if (($nowUi - $lastUi).TotalMilliseconds -ge 250) {
+                $lastUi = $nowUi
+                $elapsedText = if ($elapsed.TotalHours -ge 1) { '{0:00}:{1:00}:{2:00}' -f [int]$elapsed.TotalHours, $elapsed.Minutes, $elapsed.Seconds } else { '{0:00}:{1:00}' -f [int]$elapsed.TotalMinutes, $elapsed.Seconds }
+                $lineText = $lastLine
+                if ($lineText.Length -gt 80) { $lineText = $lineText.Substring(0, 80) + '…' }
+                if ($null -ne $lastPct) {
+                    $pctText = if ($lastPct -eq [Math]::Floor($lastPct)) { '{0:0}%' -f $lastPct } else { '{0:0.0}%' -f $lastPct }
+                    Set-Status "$stepLabel：$pctText · 已用 $elapsedText$(if ($lineText) { ' · ' + $lineText })（别关窗口）"
+                    try {
+                        if ($progress) {
+                            $progress.Visible = $true
+                            $progress.Style = 'Continuous'
+                            $progress.Minimum = 0; $progress.Maximum = 100
+                            $progress.Value = [Math]::Max(0, [Math]::Min(100, [int][Math]::Round($lastPct)))
+                        }
+                    } catch { }
+                } else {
+                    Set-Status "$stepLabel：已用 $elapsedText$(if ($lineText) { ' · ' + $lineText } else { ' · 等待输出' })（可能几分钟，别关窗口）"
+                    try {
+                        if ($progress -and $progress.Style -ne 'Marquee') { $progress.Style = 'Marquee'; $progress.Visible = $true }
+                    } catch { }
+                }
+            }
+            Pump-UI
+            if ($proc.HasExited) {
+                if (-not $exitedAt) { $exitedAt = [DateTime]::UtcNow }
+                if ($streams[0].Done -and $streams[1].Done) { break }
+                # 子进程占着管道时读任务可能迟迟不完成: 退出后最多再收 3 秒尾, 不卡死
+                if (([DateTime]::UtcNow - $exitedAt).TotalSeconds -ge 3) { break }
+            }
+            if ($timeoutSec -gt 0 -and $elapsed.TotalSeconds -ge $timeoutSec -and -not $proc.HasExited) {
+                $timedOut = $true
+                try { if (-not $proc.HasExited -and $proc.Id -eq $ownPid) { $proc.Kill() } } catch { }
+                try { [void]$proc.WaitForExit(5000) } catch { }
+                break
+            }
+            Start-Sleep -Milliseconds 50
+        }
+    } finally {
+        try { if (-not $proc.HasExited) { [void]$proc.WaitForExit(3000) } } catch { }
+        if ($logWriter) { try { $logWriter.Dispose() } catch { } }
+        if ($errWriter) { try { $errWriter.Dispose() } catch { } }
+        try {
+            if ($progress) { $progress.Style = 'Marquee' }
+        } catch { }
+    }
+    if ($timedOut) { throw "$stepLabel 超过 $timeoutSec 秒还没完成，已停止这一个进程（PID $ownPid），没动其它进程。日志在 $logFile，换个网络或重启后再试。" }
+    $exitCode = 0
+    try { $exitCode = $proc.ExitCode } catch { $exitCode = -1 }
+    try { $proc.Dispose() } catch { }
+    return $exitCode
 }
 
 function Normalize-Text([string]$s) {
@@ -868,29 +1213,33 @@ function Get-Consequence([string]$type, [string]$name, [string]$action) {
 }
 function Sort-Rows {
     if ($list.Items.Count -lt 2) { return }
-    $rows = @()
+    # v68: 泛型List收集(不用数组+=反复复制), ListViewItem字符串数组构造一次建齐子项, AddRange整批加入
+    $rows = New-Object System.Collections.Generic.List[object]
     foreach ($i in $list.Items) {
-        $rows += @{ Texts = @($i.SubItems | ForEach-Object { $_.Text }); Checked = $i.Checked;
-                    Tag = $i.Tag; Back = $i.BackColor; Fore = $i.ForeColor; SubFore = @($i.SubItems | ForEach-Object { $_.ForeColor }); SubFont = @($i.SubItems | ForEach-Object { $_.Font }) }
+        $rows.Add(@{ Texts = [string[]]@($i.SubItems | ForEach-Object { $_.Text }); Checked = $i.Checked;
+                    Tag = $i.Tag; Fore = $i.ForeColor; ToolTip = $i.ToolTipText; SubFore = @($i.SubItems | ForEach-Object { $_.ForeColor }); SubFont = @($i.SubItems | ForEach-Object { $_.Font }) })
     }
-    $sorted = $rows | Sort-Object @{ Expression = { $_.Tag.Rank } }, @{ Expression = { $_.Tag.Level } }, @{ Expression = { -[long]$_.Tag.Size } }  # v66 Rank优先: 异常0/注意1/正常2, 正常沉底(旧版Level升序把正常顶最前)
+    $sorted = @($rows | Sort-Object @{ Expression = { $_.Tag.Rank } }, @{ Expression = { $_.Tag.Level } }, @{ Expression = { -[long]$_.Tag.Size } })  # v66 Rank优先: 异常0/注意1/正常2, 正常沉底
+    $items = New-Object 'System.Collections.Generic.List[System.Windows.Forms.ListViewItem]'
+    $rowIdx = 0
+    foreach ($r in $sorted) {
+        $item = [System.Windows.Forms.ListViewItem]::new([string[]]$r.Texts)
+        $item.ToolTipText = $r.ToolTip  # v68 修旧版误用未定义$note导致排序后悬停说明丢失
+        $item.UseItemStyleForSubItems = $false  # v57: 重建行也要设, 否则排序后徽章色失效
+        $item.Checked = $r.Checked
+        $item.Tag = $r.Tag
+        $item.BackColor = if (($rowIdx % 2) -eq 0) { $script:C_CARD } else { $script:C_CARD2 }; $rowIdx++  # v62 排序后重刷隔行色
+        $item.ForeColor = $r.Fore
+        for ($k = 0; $k -lt [Math]::Min($r.SubFore.Count, $item.SubItems.Count); $k++) { $item.SubItems[$k].ForeColor = $r.SubFore[$k]; if ($r.SubFont[$k]) { $item.SubItems[$k].Font = $r.SubFont[$k] } }  # v62 保留徽章粗体
+        $items.Add($item)
+    }
     $list.BeginUpdate()
     try {
         $list.Items.Clear()
-        $rowIdx = 0
-        foreach ($r in $sorted) {
-            $item = New-Object System.Windows.Forms.ListViewItem($r.Texts[0])
-            for ($k = 1; $k -lt $r.Texts.Count; $k++) { [void]$item.SubItems.Add($r.Texts[$k]) }
-            $item.ToolTipText = $note
-    $item.UseItemStyleForSubItems = $false  # v57: 重建行也要设, 否则排序后徽章色失效
-            $item.Checked = $r.Checked
-            $item.Tag = $r.Tag
-            $item.BackColor = if (($rowIdx % 2) -eq 0) { $script:C_CARD } else { $script:C_CARD2 }; $rowIdx++  # v62 排序后重刷隔行色
-            $item.ForeColor = $r.Fore
-            for ($k = 0; $k -lt [Math]::Min($r.SubFore.Count, $item.SubItems.Count); $k++) { $item.SubItems[$k].ForeColor = $r.SubFore[$k]; if ($r.SubFont[$k]) { $item.SubItems[$k].Font = $r.SubFont[$k] } }  # v62 保留徽章粗体
-            [void]$list.Items.Add($item)
-        }
+        $list.Items.AddRange($items.ToArray())
     } finally { $list.EndUpdate() }
+    $script:LastSortAt = [DateTime]::UtcNow
+    $script:SortPending = $false
 }
 function Add-Row([string]$type, [string]$name, [string]$path, [long]$size,
                  [string]$note, [bool]$checked, [string]$action, [string]$extra) {
@@ -925,15 +1274,19 @@ function Add-Row([string]$type, [string]$name, [string]$path, [long]$size,
 }
 
 function Remove-RowsByType([string[]]$types) {
-    for ($i = $list.Items.Count - 1; $i -ge 0; $i--) {
-        if ($types -contains $list.Items[$i].Tag.Type) {
-            $tag = $list.Items[$i].Tag
-            if ($tag.Path) {
-                $script:SeenRows.Remove(($tag.Path + '|' + $tag.Action + '|' + $tag.Extra).ToLowerInvariant())
+    # v68: BeginUpdate整批删, 大列表不逐行重绘
+    $list.BeginUpdate()
+    try {
+        for ($i = $list.Items.Count - 1; $i -ge 0; $i--) {
+            if ($types -contains $list.Items[$i].Tag.Type) {
+                $tag = $list.Items[$i].Tag
+                if ($tag.Path) {
+                    $script:SeenRows.Remove(($tag.Path + '|' + $tag.Action + '|' + $tag.Extra).ToLowerInvariant())
+                }
+                $list.Items.RemoveAt($i)
             }
-            $list.Items.RemoveAt($i)
         }
-    }
+    } finally { $list.EndUpdate() }
 }
 
 # ---------- 缓存扫描 ----------
@@ -1497,12 +1850,13 @@ function Get-InstalledTokens {
 function Get-WeakTokens {
     if ($script:CachedWeakTokens) { return $script:CachedWeakTokens }
     $tokens = New-Object System.Collections.Generic.List[string]
-    try { foreach ($proc in (Get-Process -ErrorAction SilentlyContinue)) { Add-Token $tokens $proc.ProcessName } } catch { if ($_.Exception.Message -eq 'XIAOYU_USER_CANCEL') { throw } }
-    try { foreach ($svc in (Get-CimInstance Win32_Service -ErrorAction SilentlyContinue)) { Add-Token $tokens $svc.Name; Add-Token $tokens $svc.DisplayName } } catch { if ($_.Exception.Message -eq 'XIAOYU_USER_CANCEL') { throw } }
+    # v68: 进程/服务/计划任务走共享缓存共用; 服务改 Get-Service(原 Win32_Service CIM 全量最慢一档)
+    try { foreach ($proc in @(Get-CachedProcesses 20)) { Add-Token $tokens $proc.ProcessName } } catch { if ($_.Exception.Message -eq 'XIAOYU_USER_CANCEL') { throw } }
+    try { foreach ($svc in @(Get-CachedServices 45)) { Add-Token $tokens $svc.Name; Add-Token $tokens $svc.DisplayName } } catch { if ($_.Exception.Message -eq 'XIAOYU_USER_CANCEL') { throw } }
     try {
-        foreach ($task in (Get-ScheduledTask -ErrorAction SilentlyContinue)) {
+        foreach ($task in @(Get-CachedScheduledTasks 45)) {
             Add-Token $tokens $task.TaskName
-            foreach ($act in $task.Actions) { if ($act.Execute) { Add-Token $tokens ([IO.Path]::GetFileNameWithoutExtension([string]$act.Execute)) } }
+            foreach ($exe in @($task.Execute)) { if ($exe) { Add-Token $tokens ([IO.Path]::GetFileNameWithoutExtension([string]$exe)) } }
         }
     } catch { if ($_.Exception.Message -eq 'XIAOYU_USER_CANCEL') { throw } }
     $script:CachedWeakTokens = $tokens
@@ -2167,13 +2521,137 @@ function Scan-System {
     function Has-Dll([string]$dll) {
         return (Test-Path -LiteralPath (Join-Path $sys32 $dll)) -or (Test-Path -LiteralPath (Join-Path $syswow $dll))
     }
-    # ---- 一次性批量预加载(提速关键: 后面所有分类共用, 不重复查) ----
-    Set-Status '电脑异常修复检测(1/9)：批量读取服务和已装软件清单……'; Pump-UI
+    # ---- v68 并行预取: 慢查询全部同时跑(RunspacePool 6线程, 每项限时8秒), 后面分类只取缓存 ----
+    # 超时项 State=Timeout, 分类里降级报注意跳过, 不误报异常、不卡死; 查询报错 State=Error 按原版空结果语义处理。
+    Set-Status '电脑异常修复检测(1/9)：并行预取服务/声卡/打印机/网卡/显卡/磁盘/事件日志等慢查询（每项限时8秒）……'; Pump-UI
+    $prefetchJobs = @(
+        @{ Key = 'Services'; Script = @'
+$list = New-Object System.Collections.Generic.List[object]
+foreach ($s in (Get-Service -ErrorAction SilentlyContinue)) { $list.Add(@{ Name = [string]$s.Name; DisplayName = [string]$s.DisplayName; Status = [string]$s.Status; StartType = [string]$s.StartType }) }
+@($list)
+'@ },
+        @{ Key = 'UninstallApps'; Script = @'
+$list = New-Object System.Collections.Generic.List[object]
+foreach ($k in @('HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*','HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*','HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*')) {
+    foreach ($app in (Get-ItemProperty -Path $k -ErrorAction SilentlyContinue)) {
+        $list.Add(@{ DisplayName = [string]$app.DisplayName; DisplayVersion = [string]$app.DisplayVersion; Publisher = [string]$app.Publisher; EstimatedSize = $app.EstimatedSize; UninstallString = [string]$app.UninstallString; InstallLocation = [string]$app.InstallLocation; DisplayIcon = [string]$app.DisplayIcon })
+    }
+}
+@($list)
+'@ },
+        @{ Key = 'SoundDevices'; Script = @'
+$list = New-Object System.Collections.Generic.List[object]
+foreach ($d in (Get-CimInstance Win32_SoundDevice -Property Name,Status -ErrorAction SilentlyContinue)) { $list.Add(@{ Name = [string]$d.Name; Status = [string]$d.Status }) }
+@($list)
+'@ },
+        @{ Key = 'AudioEndpoints'; Script = @'
+try { @(Get-PnpDevice -Class AudioEndpoint -Status OK -ErrorAction Stop | ForEach-Object { [string]$_.FriendlyName }) } catch { @() }
+'@ },
+        @{ Key = 'Printers'; Script = @'
+$list = New-Object System.Collections.Generic.List[object]
+foreach ($p in (Get-Printer -ErrorAction Stop)) {
+    $jobs = 0
+    try { $jobs = @(Get-PrintJob -PrinterName $p.Name -ErrorAction Stop).Count } catch { $jobs = 0 }
+    $list.Add(@{ Name = [string]$p.Name; Default = [bool]$p.Default; PrinterStatus = [string]$p.PrinterStatus; Jobs = [int]$jobs })
+}
+@($list)
+'@ },
+        @{ Key = 'NetAdapters'; Script = @'
+$list = New-Object System.Collections.Generic.List[object]
+foreach ($a in (Get-NetAdapter -ErrorAction SilentlyContinue | Where-Object { $_.Status -eq 'Up' })) { $list.Add(@{ Name = [string]$a.Name; InterfaceDescription = [string]$a.InterfaceDescription; LinkSpeed = [string]$a.LinkSpeed }) }
+@($list)
+'@ },
+        @{ Key = 'Gateways'; Script = @'
+@(Get-NetIPConfiguration -ErrorAction SilentlyContinue | Where-Object { $_.IPv4Address } | ForEach-Object { $_.IPv4DefaultGateway.NextHop } | Where-Object { $_ } | ForEach-Object { [string]$_ })
+'@ },
+        @{ Key = 'DnsServers'; Script = @'
+@(Get-DnsClientServerAddress -AddressFamily IPv4 -ErrorAction SilentlyContinue | ForEach-Object { $_.ServerAddresses } | Where-Object { $_ } | Select-Object -Unique | ForEach-Object { [string]$_ })
+'@ },
+        @{ Key = 'Gpus'; Script = @'
+$list = New-Object System.Collections.Generic.List[object]
+foreach ($g in (Get-CimInstance Win32_VideoController -Property Name,DriverVersion,DriverDate,Status -ErrorAction SilentlyContinue)) {
+    $dateText = ''
+    try {
+        if ($g.DriverDate -is [DateTime]) { $dateText = $g.DriverDate.ToString('yyyy-MM-dd') }
+        elseif ($g.DriverDate -and ([string]$g.DriverDate).Length -ge 8) { $ds = [string]$g.DriverDate; $dateText = $ds.Substring(0,4) + '-' + $ds.Substring(4,2) + '-' + $ds.Substring(6,2) }
+    } catch { $dateText = '' }
+    $list.Add(@{ Name = [string]$g.Name; DriverVersion = [string]$g.DriverVersion; DriverDateText = $dateText; Status = [string]$g.Status })
+}
+@($list)
+'@ },
+        @{ Key = 'XboxApp'; Script = @'
+$null -ne (Get-AppxPackage -Name 'Microsoft.GamingApp' -ErrorAction SilentlyContinue)
+'@ },
+        @{ Key = 'LogicalDisks'; Script = @'
+$list = New-Object System.Collections.Generic.List[object]
+foreach ($d in (Get-CimInstance Win32_LogicalDisk -Filter 'DriveType=3' -Property DeviceID,FreeSpace,Size -ErrorAction SilentlyContinue)) { $list.Add(@{ DeviceID = [string]$d.DeviceID; FreeSpace = [long]$d.FreeSpace; Size = [long]$d.Size }) }
+@($list)
+'@ },
+        @{ Key = 'PhysicalDisks'; Script = @'
+$list = New-Object System.Collections.Generic.List[object]
+foreach ($pd in (Get-PhysicalDisk -ErrorAction Stop)) { $list.Add(@{ FriendlyName = [string]$pd.FriendlyName; MediaType = [string]$pd.MediaType; HealthStatus = [string]$pd.HealthStatus }) }
+@($list)
+'@ },
+        @{ Key = 'OsMemory'; Script = @'
+$os = Get-CimInstance Win32_OperatingSystem -Property TotalVisibleMemorySize,FreePhysicalMemory -ErrorAction SilentlyContinue
+if ($os) { @{ TotalVisibleMemorySize = [long]$os.TotalVisibleMemorySize; FreePhysicalMemory = [long]$os.FreePhysicalMemory } } else { $null }
+'@ },
+        @{ Key = 'Processes'; Script = @'
+$list = New-Object System.Collections.Generic.List[object]
+foreach ($p in (Get-Process -ErrorAction SilentlyContinue)) { try { $list.Add(@{ Id = [int]$p.Id; ProcessName = [string]$p.ProcessName; WorkingSet64 = [long]$p.WorkingSet64 }) } catch { } }
+@($list)
+'@ },
+        @{ Key = 'CpuLoad'; Script = @'
+try { (Get-CimInstance Win32_Processor -Property LoadPercentage -ErrorAction Stop | Measure-Object -Property LoadPercentage -Average).Average } catch { $null }
+'@ },
+        @{ Key = 'PowerPlan'; Script = @'
+try {
+    $plan = Get-CimInstance -Namespace 'root\cimv2\power' -ClassName Win32_PowerPlan -Filter 'IsActive=True' -Property ElementName -ErrorAction Stop | Select-Object -First 1
+    if ($plan) { [string]$plan.ElementName } else { $null }
+} catch { $null }
+'@ },
+        @{ Key = 'PageAuto'; Script = @'
+(Get-CimInstance Win32_ComputerSystem -Property AutomaticManagedPagefile -ErrorAction SilentlyContinue).AutomaticManagedPagefile
+'@ },
+        @{ Key = 'RestorePoints'; Script = @'
+@(Get-ComputerRestorePoint -ErrorAction Stop).Count
+'@ },
+        @{ Key = 'WinEvents'; Script = @'
+$ev = @(Get-WinEvent -FilterHashtable @{ LogName='System'; Level=2; StartTime=(Get-Date).AddDays(-7) } -MaxEvents 200 -ErrorAction Stop)
+$mm = @($ev | Where-Object { $_.ProviderName -eq 'Service Control Manager' -and $_.Message -match 'Multimedia Class Scheduler|MMCSS' }).Count
+$dc = @($ev | Where-Object { $_.ProviderName -eq 'Microsoft-Windows-DistributedCOM' -and $_.Message -match 'B41DB860-64E4-11D2-9906-E49FADC173CA' }).Count
+@{ Count = [int]$ev.Count; MmcssCount = [int]$mm; DcomCount = [int]$dc }
+'@ },
+        @{ Key = 'BadDevices'; Script = @'
+$list = New-Object System.Collections.Generic.List[object]
+foreach ($bd in (Get-CimInstance Win32_PnPEntity -Filter 'ConfigManagerErrorCode <> 0' -Property Name,ConfigManagerErrorCode,Status -ErrorAction SilentlyContinue)) { $list.Add(@{ Name = [string]$bd.Name; ConfigManagerErrorCode = $bd.ConfigManagerErrorCode; Status = [string]$bd.Status }) }
+@($list)
+'@ }
+    )
+    $prefetch = Invoke-ParallelPrefetch $prefetchJobs 8 6 '电脑异常修复检测(1/9)'
+    function Prefetch-Data([string]$key) {
+        $e = $prefetch[$key]
+        if (-not $e -or $e.State -ne 'Ok') { return $null }
+        return $e.Data
+    }
+    function Prefetch-TimedOut([string]$key) {
+        $e = $prefetch[$key]
+        return ($e -and $e.State -eq 'Timeout')
+    }
+    # 预取结果同时写共享缓存, 后面的残留弱证据/已装软件/内存进程等扫描直接共用
+    foreach ($shareKey in @('Services','UninstallApps','Processes')) {
+        $shareData = Prefetch-Data $shareKey
+        if ($null -ne $shareData) { Set-SharedCacheEntry $shareKey @($shareData) }
+    }
+    $svcTimeout = Prefetch-TimedOut 'Services'
+    $uninstallTimeout = Prefetch-TimedOut 'UninstallApps'
     $svcMap = @{}
-    try { foreach ($s in (Get-Service -ErrorAction SilentlyContinue)) { $svcMap[$s.Name] = $s } } catch { }
+    $svcData = Prefetch-Data 'Services'
+    if ($null -ne $svcData) { foreach ($s in @($svcData)) { $svcMap[$s.Name] = $s } }
     $uninstallNames = New-Object System.Collections.Generic.List[string]
-    foreach ($k in @('HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*','HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*','HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*')) {
-        foreach ($app in (Get-ItemProperty -Path $k -ErrorAction SilentlyContinue)) {
+    $uninstallData = Prefetch-Data 'UninstallApps'
+    if ($null -ne $uninstallData) {
+        foreach ($app in @($uninstallData)) {
             if ($app.DisplayName) { $uninstallNames.Add([string]$app.DisplayName) }
         }
     }
@@ -2181,6 +2659,7 @@ function Scan-System {
         return @($uninstallNames | Where-Object { $_ -match $pattern })
     }
     function Svc-Row([string]$svcName, [string]$label, [string]$fixHint, [string]$startType = 'Automatic') {
+        if ($svcTimeout) { Add-Sys "$label 服务" '注意' "服务清单查询超过8秒未返回，$svcName 状态没判断（不代表服务坏了），重跑检测再看。"; return $false }
         $s = $svcMap[$svcName]
         if (-not $s) { Add-Sys "$label 服务" '注意' "没查到 $svcName 服务。$fixHint"; return $false }
         if ($s.Status -eq 'Running') { Add-Sys "$label 服务" '正常' "$svcName 正在运行（启动类型 $($s.StartType)）。"; return $true }
@@ -2208,7 +2687,9 @@ function Scan-System {
                     $dllOk = Test-Path -LiteralPath (Join-Path $dllDir $vc.Dll)
                 }
                 $label = "VC++ $($vc.V) $arch 运行库"
-                if ($found.Count -gt 0 -and $dllOk) {
+                if ($uninstallTimeout) {
+                    Add-Sys $label '注意' '已装软件清单查询超过8秒未返回，这一版装没装没判断（不代表没装），重跑检测再看。'
+                } elseif ($found.Count -gt 0 -and $dllOk) {
                     Add-Sys $label '正常' "已装：$($found[0])$(if ($vc.Dll) { "，关键 DLL $($vc.Dll) 在" })。"
                 } elseif ($found.Count -gt 0 -and -not $dllOk) {
                     Add-Sys $label '异常' "卸载记录里有 $($found[0])，但关键 DLL $($vc.Dll) 不见了，等于装坏了。勾选后软件内静默重装 VC++ $($vc.V) $arch，不要网上下载单个 DLL。" "FixVcRedist:$($vc.V):$arch"
@@ -2248,6 +2729,7 @@ function Scan-System {
         else { Add-Sys 'XNA 游戏框架' '注意' '未装。少数老游戏需要时勾选软件内 winget 静默装 XNA Framework 4.0。' 'FixWinget:Microsoft.XNARedist:XNA Framework Redistributable 4.0' }
         $physx = Find-App 'PhysX'
         if ($physx.Count -gt 0 -or (Has-Dll 'PhysXLoader.dll')) { Add-Sys 'NVIDIA PhysX 物理引擎' '正常' "已装$(if ($physx.Count -gt 0) { '：' + $physx[0] })。" }
+        elseif ($uninstallTimeout) { Add-Sys 'NVIDIA PhysX 物理引擎' '注意' '已装软件清单查询超时，装没装没判断，重跑检测再看。' }
         else { Add-Sys 'NVIDIA PhysX 物理引擎' '注意' '没查到。老游戏报缺 PhysX 时勾选软件内 winget 静默装 PhysX。' 'FixWinget:Nvidia.PhysX:NVIDIA PhysX System Software' }
         $java = Find-App '^Java|Java\(TM\)|JDK|JRE'
         if ($java.Count -gt 0) { Add-Sys 'Java 运行环境' '正常' "已装：$($java[0])。不用 Java 的软件可不管它，装了记得保持更新。" }
@@ -2259,15 +2741,16 @@ function Scan-System {
         Set-Status '电脑异常修复检测(3/9)：声音和打印机……'; Pump-UI
         [void](Svc-Row 'Audiosrv' 'Windows 音频' '没声音先到 services.msc 把它设为自动并启动。')
         [void](Svc-Row 'AudioEndpointBuilder' '音频端点' '它停了输出设备列表会空，到 services.msc 设为自动并启动。')
-        $soundDevs = @(Get-CimInstance Win32_SoundDevice -Property Name,Status -ErrorAction SilentlyContinue)
-        if ($soundDevs.Count -eq 0) { Add-Sys '声卡设备' '异常' '没查到任何声卡。去联想官网重装声卡驱动，或看设备管理器里有没有黄色感叹号。' 'OpenDeviceMgr' }
+        $soundDevs = @(); $sdData = Prefetch-Data 'SoundDevices'; if ($null -ne $sdData) { $soundDevs = @($sdData) }
+        if (Prefetch-TimedOut 'SoundDevices') { Add-Sys '声卡设备' '注意' '声卡查询超过8秒未返回，已跳过（不代表声卡坏了），其它检测继续。没声音去设备管理器看黄色感叹号。' 'OpenDeviceMgr' }
+        elseif ($soundDevs.Count -eq 0) { Add-Sys '声卡设备' '异常' '没查到任何声卡。去联想官网重装声卡驱动，或看设备管理器里有没有黄色感叹号。' 'OpenDeviceMgr' }
         foreach ($d in $soundDevs) {
             if ($d.Status -eq 'OK') { Add-Sys "声卡：$($d.Name)" '正常' '设备状态正常。' }
             else { Add-Sys "声卡：$($d.Name)" '异常' "设备状态 $($d.Status)。重装声卡驱动（联想官网按机型下），别用驱动精灵类软件。" 'OpenDeviceMgr' }
         }
-        $endpoints = @()
-        try { $endpoints = @(Get-PnpDevice -Class AudioEndpoint -Status OK -ErrorAction Stop | ForEach-Object { $_.FriendlyName }) } catch { $endpoints = @() }
-        if ($endpoints.Count -gt 0) { Add-Sys '播放/录制设备' '正常' "可用设备 $($endpoints.Count) 个：$($endpoints -join '、')。没声音先在右下角喇叭里确认输出设备选对。" }
+        $endpoints = @(); $epData = Prefetch-Data 'AudioEndpoints'; if ($null -ne $epData) { $endpoints = @($epData) }
+        if (Prefetch-TimedOut 'AudioEndpoints') { Add-Sys '播放/录制设备' '注意' '音频设备查询超过8秒未返回，已跳过（不代表没声音），其它检测继续。' 'OpenDeviceMgr' }
+        elseif ($endpoints.Count -gt 0) { Add-Sys '播放/录制设备' '正常' "可用设备 $($endpoints.Count) 个：$($endpoints -join '、')。没声音先在右下角喇叭里确认输出设备选对。" }
         else { Add-Sys '播放/录制设备' '注意' '没列出可用播放/录制设备。插上耳机/音箱再看，或查声卡驱动。' 'OpenDeviceMgr' }
         $micConsent = (Get-ItemProperty -Path 'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\microphone' -ErrorAction SilentlyContinue).Value
         if ($micConsent -eq 'Deny') { Add-Sys '麦克风权限' '注意' '系统麦克风总开关是关的，通话/录音会没声音。' 'FixMic' }
@@ -2277,13 +2760,12 @@ function Scan-System {
     # ---- 3. 打印机 ----
     try {
         [void](Svc-Row 'Spooler' '打印后台处理' '打不了印先到 services.msc 把它设为自动并启动。')
-        $printers = @()
-        try { $printers = @(Get-Printer -ErrorAction Stop) } catch { $printers = @() }
-        if ($printers.Count -eq 0) { Add-Sys '打印机' '正常' '没装打印机。不打印就不用管，要打印在设置-蓝牙和设备-打印机和扫描仪里添加。' }
+        $printers = @(); $prData = Prefetch-Data 'Printers'; if ($null -ne $prData) { $printers = @($prData) }
+        if (Prefetch-TimedOut 'Printers') { Add-Sys '打印机' '注意' '打印机查询超过8秒未返回，已跳过（不代表打印机坏了），其它检测继续。打不了印看设置-蓝牙和设备-打印机和扫描仪。' }
+        elseif ($printers.Count -eq 0) { Add-Sys '打印机' '正常' '没装打印机。不打印就不用管，要打印在设置-蓝牙和设备-打印机和扫描仪里添加。' }
         $totalJobs = 0
         foreach ($p in $printers) {
-            $jobs = 0
-            try { $jobs = @(Get-PrintJob -PrinterName $p.Name -ErrorAction Stop).Count } catch { $jobs = 0 }
+            $jobs = [int]$p.Jobs
             $totalJobs += $jobs
             $defText = if ($p.Default) { '，默认打印机' } else { '' }
             if ($p.PrinterStatus -eq 'Normal' -or $p.PrinterStatus -eq 0) {
@@ -2298,45 +2780,47 @@ function Scan-System {
     # ---- 4. 网络异常 ----
     try {
         Set-Status '电脑异常修复检测(4/9)：网络……'; Pump-UI
-        $adapters = @(Get-NetAdapter -ErrorAction SilentlyContinue | Where-Object { $_.Status -eq 'Up' })
-        if ($adapters.Count -eq 0) { Add-Sys '网卡' '异常' '没有处于连接状态的网卡。查网线/WiFi 是否连上，设备管理器里网卡有没有感叹号。' 'OpenDeviceMgr' }
+        $adapters = @(); $naData = Prefetch-Data 'NetAdapters'; if ($null -ne $naData) { $adapters = @($naData) }
+        if (Prefetch-TimedOut 'NetAdapters') { Add-Sys '网卡' '注意' '网卡查询超过8秒未返回，已跳过（不代表断网），其它检测继续。' 'OpenDeviceMgr' }
+        elseif ($adapters.Count -eq 0) { Add-Sys '网卡' '异常' '没有处于连接状态的网卡。查网线/WiFi 是否连上，设备管理器里网卡有没有感叹号。' 'OpenDeviceMgr' }
         foreach ($a in $adapters) {
             Add-Sys "网卡：$($a.Name)" '正常' "$($a.InterfaceDescription)，速率 $($a.LinkSpeed)。网络急救时可勾选重启这块网卡（会断网几秒）。" "RestartAdapter:$($a.Name)"
         }
-        $ipcfg = @(Get-NetIPConfiguration -ErrorAction SilentlyContinue | Where-Object { $_.IPv4Address })
-        $gateways = @($ipcfg | ForEach-Object { $_.IPv4DefaultGateway.NextHop } | Where-Object { $_ })
-        if ($gateways.Count -eq 0) { Add-Sys '默认网关' '注意' '没拿到网关地址，上不了网多半卡在这。重启路由器，或断开重连 WiFi；也可勾选刷新 DNS 缓存试试。' 'FixDnsFlush' }
+        $gateways = @(); $gwData = Prefetch-Data 'Gateways'; if ($null -ne $gwData) { $gateways = @($gwData) }
+        if (Prefetch-TimedOut 'Gateways') { Add-Sys '默认网关' '注意' '网关/IP配置查询超过8秒未返回，已跳过（不代表上不了网），其它检测继续；也可勾选刷新 DNS 缓存试试。' 'FixDnsFlush' }
+        elseif ($gateways.Count -eq 0) { Add-Sys '默认网关' '注意' '没拿到网关地址，上不了网多半卡在这。重启路由器，或断开重连 WiFi；也可勾选刷新 DNS 缓存试试。' 'FixDnsFlush' }
         foreach ($gw in $gateways) {
             $pingOk = $false
             try { & ping.exe -n 1 -w 800 $gw | Out-Null; $pingOk = ($LASTEXITCODE -eq 0) } catch { $pingOk = $false }  # v66 ping限时800ms, 不卡检测
             if ($pingOk) { Add-Sys "网关连通性（$gw）" '正常' '能 ping 通路由器，本地网络通。' }
             else { Add-Sys "网关连通性（$gw）" '注意' 'ping 不通路由器（也可能是路由器禁 ping）。上不了网先重启路由器和电脑网卡，也可勾选刷新 DNS 缓存。' 'FixDnsFlush' }
         }
-        $dnsServers = @(Get-DnsClientServerAddress -AddressFamily IPv4 -ErrorAction SilentlyContinue | ForEach-Object { $_.ServerAddresses } | Where-Object { $_ } | Select-Object -Unique)
-        if ($dnsServers.Count -gt 0) { Add-Sys 'DNS 服务器' '正常' "当前 DNS：$($dnsServers -join '、')。网页打不开但 QQ 能上可勾选刷新 DNS 缓存（不改 DNS 服务器）。" 'FixDnsFlush' }
+        $dnsServers = @(); $dnsData = Prefetch-Data 'DnsServers'; if ($null -ne $dnsData) { $dnsServers = @($dnsData) }
+        if (Prefetch-TimedOut 'DnsServers') { Add-Sys 'DNS 服务器' '注意' 'DNS 查询超过8秒未返回，已跳过（不代表 DNS 坏了），其它检测继续；也可勾选刷新 DNS 缓存。' 'FixDnsFlush' }
+        elseif ($dnsServers.Count -gt 0) { Add-Sys 'DNS 服务器' '正常' "当前 DNS：$($dnsServers -join '、')。网页打不开但 QQ 能上可勾选刷新 DNS 缓存（不改 DNS 服务器）。" 'FixDnsFlush' }
         else { Add-Sys 'DNS 服务器' '注意' '没查到 DNS。网页打不开时在网卡设置里手动填 223.5.5.5，也可先勾选刷新 DNS 缓存。' 'FixDnsFlush' }
         $proxyEnable = (Get-ItemProperty -Path 'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Internet Settings' -ErrorAction SilentlyContinue).ProxyEnable
         $proxyServer = (Get-ItemProperty -Path 'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Internet Settings' -ErrorAction SilentlyContinue).ProxyServer
         $tunAdapter = @($adapters | Where-Object { $_.Name -match 'TUN|Wintun|FlClash|Clash|Meta' -or $_.InterfaceDescription -match 'Wintun|TUN|Clash' })
         $proxyText = if ($proxyEnable -eq 1) { "系统代理开着（$proxyServer）" } else { '系统代理关着' }
-        $tunText = if ($tunAdapter.Count -gt 0) { "检测到 TUN 虚拟网卡（$($tunAdapter[0].Name)），代理软件在接管流量" } else { '没检测到 TUN 虚拟网卡' }
+        $tunText = if (Prefetch-TimedOut 'NetAdapters') { '网卡查询超时，TUN 未判断' } elseif ($tunAdapter.Count -gt 0) { "检测到 TUN 虚拟网卡（$($tunAdapter[0].Name)），代理软件在接管流量" } else { '没检测到 TUN 虚拟网卡' }
         Add-Sys '代理/TUN 现状' '正常' "$proxyText；$tunText。只报现状，本工具不动代理设置。上不了网先看代理软件节点是否正常；勾选可打开系统代理设置页。" 'OpenUrl:ms-settings:network-proxy'
     } catch { Add-Sys '网络检测' '注意' "这一类没查完：$($_.Exception.Message)。" }
 
     # ---- 5. 游戏必备 ----
     try {
         Set-Status '电脑异常修复检测(5/9)：游戏组件和显卡……'; Pump-UI
-        $gpus = @(Get-CimInstance Win32_VideoController -Property Name,DriverVersion,DriverDate,Status -ErrorAction SilentlyContinue)
+        $gpus = @(); $gpuData = Prefetch-Data 'Gpus'; if ($null -ne $gpuData) { $gpus = @($gpuData) }
+        if (Prefetch-TimedOut 'Gpus') { Add-Sys '显卡' '注意' '显卡查询超过8秒未返回，已跳过（不代表显卡坏了），其它检测继续。' 'OpenDeviceMgr' }
         foreach ($g in $gpus) {
-            $dateText = ''
-            try { if ($g.DriverDate) { $dateText = '，驱动日期 ' + ([Management.ManagementDateTimeConverter]::ToDateTime($g.DriverDate)).ToString('yyyy-MM-dd') } } catch { $dateText = '' }
+            $dateText = if ($g.DriverDateText) { '，驱动日期 ' + $g.DriverDateText } else { '' }
             if ($g.Status -eq 'OK') { Add-Sys "显卡：$($g.Name)" '正常' "驱动版本 $($g.DriverVersion)$dateText。更新驱动去 NVIDIA/联想官网，别用驱动精灵类软件。" }
             else { Add-Sys "显卡：$($g.Name)" '异常' "设备状态 $($g.Status)，驱动 $($g.DriverVersion)$dateText。去官网重装显卡驱动。" 'OpenDeviceMgr' }
         }
         if (Test-Path -LiteralPath (Join-Path $sys32 'GameInput.dll')) { Add-Sys 'GameInput 手柄组件' '正常' '在，手柄输入正常。' }
         else { Add-Sys 'GameInput 手柄组件' '注意' '没查到。手柄异常时勾选软件内 winget 静默装 GameInput。' 'FixWinget:Microsoft.GameInput:GameInput 手柄组件' }
-        $xbox = $null -ne (Get-AppxPackage -Name 'Microsoft.GamingApp' -ErrorAction SilentlyContinue)
-        if ($xbox) { Add-Sys 'Xbox 应用' '正常' '已装，PC Game Pass 能用。' }
+        if (Prefetch-TimedOut 'XboxApp') { Add-Sys 'Xbox 应用' '注意' 'Xbox 应用查询超过8秒未返回，已跳过，其它检测继续。' }
+        elseif (Prefetch-Data 'XboxApp') { Add-Sys 'Xbox 应用' '正常' '已装，PC Game Pass 能用。' }
         else { Add-Sys 'Xbox 应用' '正常' '未装。不玩 Xbox/PC Game Pass 就不用装。' }
         $gameMode = (Get-ItemProperty -Path 'HKCU:\SOFTWARE\Microsoft\GameBar' -ErrorAction SilentlyContinue).AllowAutoGameMode
         if ($gameMode -eq 1) { Add-Sys 'Windows 游戏模式' '正常' '开着，玩游戏时系统会优先给游戏资源。' }
@@ -2351,7 +2835,8 @@ function Scan-System {
     # ---- 6. 电脑卡慢 ----
     try {
         Set-Status '电脑异常修复检测(6/9)：卡慢因素……'; Pump-UI
-        $disks = @(Get-CimInstance Win32_LogicalDisk -Filter 'DriveType=3' -Property DeviceID,FreeSpace,Size -ErrorAction SilentlyContinue)
+        $disks = @(); $diskData = Prefetch-Data 'LogicalDisks'; if ($null -ne $diskData) { $disks = @($diskData) }
+        if (Prefetch-TimedOut 'LogicalDisks') { Add-Sys '磁盘剩余空间' '注意' '磁盘查询超过8秒未返回，已跳过，其它检测继续。' }
         foreach ($d in $disks) {
             $freeGB = [Math]::Round($d.FreeSpace / 1GB, 1)
             $totalGB = [Math]::Round($d.Size / 1GB, 0)
@@ -2364,26 +2849,35 @@ function Scan-System {
                 Add-Sys "$($d.DeviceID) 盘剩余空间" '正常' "剩 ${freeGB}GB / ${totalGB}GB（${freePct}%），够用。"
             }
         }
-        try {
-            $phys = @(Get-PhysicalDisk -ErrorAction Stop)
+        $phys = @(); $physData = Prefetch-Data 'PhysicalDisks'; if ($null -ne $physData) { $phys = @($physData) }
+        if (Prefetch-TimedOut 'PhysicalDisks') {
+            Add-Sys '硬盘健康' '注意' '硬盘健康查询超过8秒未返回，已跳过（不代表硬盘有问题），其它检测继续，卡顿明显时用厂商工具查。'
+        } elseif ($phys.Count -eq 0) {
+            Add-Sys '硬盘健康' '注意' '这台机器没查到硬盘健康状态（SMART），不代表硬盘有问题，卡顿明显时用厂商工具查。'
+        } else {
             foreach ($pd in $phys) {
                 if ($pd.HealthStatus -eq 'Healthy') { Add-Sys "硬盘健康：$($pd.FriendlyName)" '正常' "$($pd.MediaType) 硬盘，健康状态 Healthy。" }
                 else { Add-Sys "硬盘健康：$($pd.FriendlyName)" '异常' "健康状态 $($pd.HealthStatus)。先备份重要文件，再用联想/硬盘厂商工具深查，坏盘别拖；勾选打开设备管理器。" 'OpenDeviceMgr' }
             }
-        } catch { Add-Sys '硬盘健康' '注意' '这台机器没查到硬盘健康状态（SMART），不代表硬盘有问题，卡顿明显时用厂商工具查。' }
-        $os = Get-CimInstance Win32_OperatingSystem -Property TotalVisibleMemorySize,FreePhysicalMemory -ErrorAction SilentlyContinue
+        }
+        $os = Prefetch-Data 'OsMemory'
         $memTotal = if ($os) { [Math]::Round($os.TotalVisibleMemorySize / 1MB, 1) } else { 0 }
         $memFree = if ($os) { [Math]::Round($os.FreePhysicalMemory / 1MB, 1) } else { 0 }
         $memUsePct = if ($memTotal -gt 0) { [Math]::Round(($memTotal - $memFree) * 100 / $memTotal, 0) } else { 0 }
-        if ($memFree -lt 1 -and $memTotal -gt 0) { Add-Sys '内存占用' '异常' "共 ${memTotal}GB，可用只剩 ${memFree}GB（已用 ${memUsePct}%），会卡。关掉占内存的软件，或重启一次；勾选可打开任务管理器。" 'OpenTaskMgr' }
+        if (Prefetch-TimedOut 'OsMemory' -or $memTotal -le 0) { Add-Sys '内存占用' '注意' '内存查询未返回或超时，已跳过（不代表内存有问题），其它检测继续；勾选可打开任务管理器。' 'OpenTaskMgr' }
+        elseif ($memFree -lt 1 -and $memTotal -gt 0) { Add-Sys '内存占用' '异常' "共 ${memTotal}GB，可用只剩 ${memFree}GB（已用 ${memUsePct}%），会卡。关掉占内存的软件，或重启一次；勾选可打开任务管理器。" 'OpenTaskMgr' }
         elseif ($memUsePct -gt 85) { Add-Sys '内存占用' '注意' "共 ${memTotal}GB，可用 ${memFree}GB（已用 ${memUsePct}%），偏高。看下面占内存前几名的进程；勾选可打开任务管理器。" 'OpenTaskMgr' }
         else { Add-Sys '内存占用' '正常' "共 ${memTotal}GB，可用 ${memFree}GB（已用 ${memUsePct}%），健康。" }
-        $procs = @(Get-Process -ErrorAction SilentlyContinue)
-        $topMem = @($procs | Sort-Object WorkingSet64 -Descending | Select-Object -First 5 | ForEach-Object { "$($_.ProcessName) $([Math]::Round($_.WorkingSet64/1MB,0))MB" })
-        Add-Sys '当前进程与占内存大户' '正常' "共 $($procs.Count) 个进程。占内存前五：$($topMem -join '、')。不认识的大户先别乱杀，截图问小鱼。"
-        $cpuLoad = $null
-        try { $cpuLoad = (Get-CimInstance Win32_Processor -Property LoadPercentage -ErrorAction Stop | Measure-Object -Property LoadPercentage -Average).Average } catch { $cpuLoad = $null }
-        if ($null -ne $cpuLoad) {
+        $procs = @(); $procData = Prefetch-Data 'Processes'; if ($null -ne $procData) { $procs = @($procData) }
+        if (Prefetch-TimedOut 'Processes') {
+            Add-Sys '当前进程与占内存大户' '注意' '进程查询超过8秒未返回，已跳过，其它检测继续；勾选可打开任务管理器。' 'OpenTaskMgr'
+        } else {
+            $topMem = @($procs | Sort-Object { $_.WorkingSet64 } -Descending | Select-Object -First 5 | ForEach-Object { "$($_.ProcessName) $([Math]::Round($_.WorkingSet64/1MB,0))MB" })
+            Add-Sys '当前进程与占内存大户' '正常' "共 $($procs.Count) 个进程。占内存前五：$($topMem -join '、')。不认识的大户先别乱杀，截图问小鱼。"
+        }
+        $cpuLoad = Prefetch-Data 'CpuLoad'
+        if (Prefetch-TimedOut 'CpuLoad') { Add-Sys 'CPU 当前占用' '注意' 'CPU 查询超过8秒未返回，已跳过，其它检测继续；勾选可打开任务管理器。' 'OpenTaskMgr' }
+        elseif ($null -ne $cpuLoad) {
             if ($cpuLoad -gt 85) { Add-Sys 'CPU 当前占用' '注意' "现在 $cpuLoad%，偏高。等后台任务跑完；勾选可打开任务管理器看谁在吃 CPU。" 'OpenTaskMgr' }
             else { Add-Sys 'CPU 当前占用' '正常' "现在 $cpuLoad%，正常。" }
         }
@@ -2424,20 +2918,18 @@ function Scan-System {
         if ($sense -eq 1) { Add-Sys '存储感知' '正常' '开着，系统会自动清临时文件。' }
         elseif ($sense -eq 0) { Add-Sys '存储感知' '注意' '关着。打开后临时文件自动清，省心。' 'FixStorageSense' }
         else { Add-Sys '存储感知' '正常' '默认状态，不用管。' }
-        try {
-            $plan = Get-CimInstance -Namespace 'root\cimv2\power' -ClassName Win32_PowerPlan -Filter 'IsActive=True' -Property ElementName -ErrorAction Stop | Select-Object -First 1
-            if ($plan) { Add-Sys '电源计划' '正常' "当前：$($plan.ElementName)。打游戏卡顿时切到高性能/拯救者野兽模式。" }
-        } catch { }
-        $pageAuto = (Get-CimInstance Win32_ComputerSystem -Property AutomaticManagedPagefile -ErrorAction SilentlyContinue).AutomaticManagedPagefile
-        if ($pageAuto) { Add-Sys '虚拟内存' '正常' '系统自动管理，推荐就这样，别手动改小。' }
+        $planName = Prefetch-Data 'PowerPlan'
+        if (Prefetch-TimedOut 'PowerPlan') { Add-Sys '电源计划' '注意' '电源计划查询超过8秒未返回，已跳过，其它检测继续。' }
+        elseif ($planName) { Add-Sys '电源计划' '正常' "当前：$planName。打游戏卡顿时切到高性能/拯救者野兽模式。" }
+        $pageAuto = Prefetch-Data 'PageAuto'
+        if (Prefetch-TimedOut 'PageAuto' -or $null -eq $pageAuto) { Add-Sys '虚拟内存' '注意' '虚拟内存设置查询未返回或超时，已跳过（没判断是不是手动设置），重跑检测再看。' }
+        elseif ($pageAuto) { Add-Sys '虚拟内存' '正常' '系统自动管理，推荐就这样，别手动改小。' }
         else { Add-Sys '虚拟内存' '注意' '手动设置的。设太小会报内存不足，建议改回系统自动管理（重启生效）。' 'FixPageAuto' }
-        try {
-            $rps = @(Get-ComputerRestorePoint -ErrorAction Stop)
-            if ($rps.Count -gt 0) {
-                $lastRp = ($rps | Sort-Object CreationTime -Descending | Select-Object -First 1)
-                Add-Sys '系统还原点' '正常' "有 $($rps.Count) 个还原点。装驱动/大更新前本工具的「创建系统还原点」按钮也能手动建。"
-            } else { Add-Sys '系统还原点' '注意' '一个还原点都没有。勾选修复可直接建一个，系统出事能退回去。' 'FixRestorePoint' }
-        } catch { Add-Sys '系统还原点' '注意' '没查到还原点（可能系统保护关着）。勾选修复会尝试打开系统保护并建还原点。' 'FixRestorePoint' }
+        $rpCount = Prefetch-Data 'RestorePoints'
+        if (Prefetch-TimedOut 'RestorePoints') { Add-Sys '系统还原点' '注意' '还原点查询超过8秒未返回，已跳过（不代表没有还原点），其它检测继续。勾选修复可直接建一个。' 'FixRestorePoint' }
+        elseif ($null -eq $rpCount) { Add-Sys '系统还原点' '注意' '没查到还原点（可能系统保护关着）。勾选修复会尝试打开系统保护并建还原点。' 'FixRestorePoint' }
+        elseif ([int]$rpCount -gt 0) { Add-Sys '系统还原点' '正常' "有 $rpCount 个还原点。装驱动/大更新前本工具的「创建系统还原点」按钮也能手动建。" }
+        else { Add-Sys '系统还原点' '注意' '一个还原点都没有。勾选修复可直接建一个，系统出事能退回去。' 'FixRestorePoint' }
         Add-Sys '图标/缩略图缓存' '正常' '桌面图标错乱/缩略图不显示时，勾选修复可重建图标缓存（桌面会闪一下）。' 'FixIconCache'
         [void](Svc-Row 'wuauserv' 'Windows 更新' '更新服务停了收不到安全补丁。' 'Manual')
         $auOptions = (Get-ItemProperty -Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update' -ErrorAction SilentlyContinue).AUOptions
@@ -2454,34 +2946,37 @@ function Scan-System {
         [void](Svc-Row 'BITS' '后台传输 BITS' '它停了 Windows 更新下载会卡。' 'Manual')
         [void](Svc-Row 'Dhcp' 'DHCP 自动获取 IP' '它停了拿不到 IP 上不了网，到 services.msc 设为自动并启动。')
         [void](Svc-Row 'Dnscache' 'DNS 客户端缓存' '它停了网页解析会出问题，到 services.msc 设为自动并启动。')
-        # v66 事件日志只查一次共用(MMCSS/DCOM/总数), 旧版查三次拖慢
-        $sysErrEvents = @()
-        try { $sysErrEvents = @(Get-WinEvent -FilterHashtable @{ LogName='System'; Level=2; StartTime=(Get-Date).AddDays(-7) } -MaxEvents 200 -ErrorAction Stop) } catch { $sysErrEvents = @() }
+        # v68 事件日志在并行预取里查一次, worker 内直接算好 MMCSS/DCOM/总数, 不把200条大消息搬回来
+        $evData = Prefetch-Data 'WinEvents'
+        $evTimeout = Prefetch-TimedOut 'WinEvents'
+        $evCount = if ($evData) { [int]$evData.Count } else { 0 }
+        $evMmcssCount = if ($evData) { [int]$evData.MmcssCount } else { 0 }
+        $evDcomCount = if ($evData) { [int]$evData.DcomCount } else { 0 }
         # v63: 事件日志两项专项检测(MMCSS文件找不到 / Camera Frame Server DCOM报错)
         try {
             $mmDll = Join-Path $sys32 'mmcss.dll'
             $mmSvc = $svcMap['MMCSS']
             $mmReg = Get-ItemProperty -Path 'HKLM:\SYSTEM\CurrentControlSet\Services\MMCSS' -ErrorAction SilentlyContinue
             $mmParam = Get-ItemProperty -Path 'HKLM:\SYSTEM\CurrentControlSet\Services\MMCSS\Parameters' -ErrorAction SilentlyContinue
-            $mmEvents = 0
-            $mmEvents = @($sysErrEvents | Where-Object { $_.ProviderName -eq 'Service Control Manager' -and $_.Message -match 'Multimedia Class Scheduler|MMCSS' }).Count
+            $mmEvents = $evMmcssCount
+            $mmEventText = if ($evTimeout) { '事件日志查询超时，同类错误未统计' } else { "近7天同类错误约 $mmEvents 条" }
             if (-not (Test-Path -LiteralPath $mmDll)) {
-                Add-Sys '多媒体调度服务 MMCSS' '异常' "系统文件 mmcss.dll 不见了（$mmDll），所以事件日志反复报「Multimedia Class Scheduler 服务文件找不到」，近7天同类错误约 $mmEvents 条。勾选修复会先备份注册表，再跑官方 sfc+DISM 把文件补回，最后恢复服务注册并启动；不要网上下载单个 DLL。" 'FixMmcss'
+                Add-Sys '多媒体调度服务 MMCSS' '异常' "系统文件 mmcss.dll 不见了（$mmDll），所以事件日志反复报「Multimedia Class Scheduler 服务文件找不到」，$mmEventText。勾选修复会先备份注册表，再跑官方 sfc+DISM 把文件补回，最后恢复服务注册并启动；不要网上下载单个 DLL。" 'FixMmcss'
             } elseif (-not $mmSvc -or -not $mmReg) {
-                Add-Sys '多媒体调度服务 MMCSS' '异常' "mmcss.dll 在，但 MMCSS 服务注册丢了，事件日志近7天同类错误约 $mmEvents 条。勾选修复会先备份注册表，再恢复官方服务注册（svchost -k netsvcs + mmcss.dll）并启动。" 'FixMmcss'
+                Add-Sys '多媒体调度服务 MMCSS' '异常' "mmcss.dll 在，但 MMCSS 服务注册丢了，$mmEventText。勾选修复会先备份注册表，再恢复官方服务注册（svchost -k netsvcs + mmcss.dll）并启动。" 'FixMmcss'
             } elseif ($mmSvc.Status -ne 'Running') {
-                Add-Sys '多媒体调度服务 MMCSS' '异常' "mmcss.dll 在，但服务状态是 $($mmSvc.Status)（启动类型 $($mmSvc.StartType)），近7天同类错误约 $mmEvents 条。勾选修复会先备份注册表，核对 ImagePath/ServiceDll 后设为自动并启动。" 'FixMmcss'
+                Add-Sys '多媒体调度服务 MMCSS' '异常' "mmcss.dll 在，但服务状态是 $($mmSvc.Status)（启动类型 $($mmSvc.StartType)），$mmEventText。勾选修复会先备份注册表，核对 ImagePath/ServiceDll 后设为自动并启动。" 'FixMmcss'
             } elseif ($mmParam -and $mmParam.ServiceDll -and ([string]$mmParam.ServiceDll -notmatch 'mmcss\.dll')) {
                 Add-Sys '多媒体调度服务 MMCSS' '注意' "服务在运行，但注册表 ServiceDll 指向 $($mmParam.ServiceDll)，不是官方 mmcss.dll。勾选修复会先备份注册表再恢复官方指向。" 'FixMmcss'
             } else {
-                Add-Sys '多媒体调度服务 MMCSS' '正常' "mmcss.dll 在，服务正在运行，近7天同类错误约 $mmEvents 条。"
+                Add-Sys '多媒体调度服务 MMCSS' '正常' "mmcss.dll 在，服务正在运行，$mmEventText。"
             }
         } catch { Add-Sys '多媒体调度服务 MMCSS' '注意' "这一项没查完：$($_.Exception.Message)。勾选修复会备份注册表后核对服务与文件。" 'FixMmcss' }
         try {
             $camSvc = $svcMap['FrameServer']; $camMon = $svcMap['FrameServerMonitor']
             $camDll = Join-Path $sys32 'FrameServer.dll'
-            $dcomEvents = 0
-            $dcomEvents = @($sysErrEvents | Where-Object { $_.ProviderName -eq 'Microsoft-Windows-DistributedCOM' -and $_.Message -match 'B41DB860-64E4-11D2-9906-E49FADC173CA' }).Count
+            $dcomEvents = $evDcomCount
+            $dcomEventText = if ($evTimeout) { '事件日志查询超时，DCOM 错误未统计' } else { "近7天 DCOM {B41DB860} 错误约 $dcomEvents 条" }
             $aclNote = 'DCOM 注册表权限只读检查：未改动'
             try {
                 $clsidPath = 'HKLM:\SOFTWARE\Classes\CLSID\{B41DB860-64E4-11D2-9906-E49FADC173CA}'
@@ -2491,25 +2986,24 @@ function Scan-System {
             $camState = if ($camSvc) { "$($camSvc.Status)/$($camSvc.StartType)" } else { '没查到服务' }
             $monState = if ($camMon) { "$($camMon.Status)/$($camMon.StartType)" } else { '无监控服务' }
             if (-not (Test-Path -LiteralPath $camDll)) {
-                Add-Sys '摄像头帧服务 Camera/DCOM' '异常' "FrameServer.dll 不见了（$camDll），服务状态 $camState，监控 $monState，近7天 DCOM {B41DB860} 错误约 $dcomEvents 条。$aclNote。勾选修复会备份相关注册表、跑官方 sfc+DISM 补文件，再重启摄像头服务；不要下载单个 DLL。" 'FixCameraDcom'
+                Add-Sys '摄像头帧服务 Camera/DCOM' '异常' "FrameServer.dll 不见了（$camDll），服务状态 $camState，监控 $monState，$dcomEventText。$aclNote。勾选修复会备份相关注册表、跑官方 sfc+DISM 补文件，再重启摄像头服务；不要下载单个 DLL。" 'FixCameraDcom'
             } elseif (-not $camSvc -or $camSvc.StartType -eq 'Disabled' -or $dcomEvents -gt 0) {
-                Add-Sys '摄像头帧服务 Camera/DCOM' '注意' "服务状态 $camState，监控 $monState，近7天 DCOM {B41DB860} 错误约 $dcomEvents 条（摄像头没在用时它停着是正常的，手动启动即可）。$aclNote。勾选修复会备份相关注册表、恢复手动启动并重启 FrameServer/Monitor，不改 DCOM 权限。" 'FixCameraDcom'
+                Add-Sys '摄像头帧服务 Camera/DCOM' '注意' "服务状态 $camState，监控 $monState，$dcomEventText（摄像头没在用时它停着是正常的，手动启动即可）。$aclNote。勾选修复会备份相关注册表、恢复手动启动并重启 FrameServer/Monitor，不改 DCOM 权限。" 'FixCameraDcom'
             } else {
-                Add-Sys '摄像头帧服务 Camera/DCOM' '正常' "服务状态 $camState，监控 $monState，近7天 DCOM {B41DB860} 错误约 $dcomEvents 条。$aclNote。"
+                Add-Sys '摄像头帧服务 Camera/DCOM' '正常' "服务状态 $camState，监控 $monState，$dcomEventText。$aclNote。"
             }
         } catch { Add-Sys '摄像头帧服务 Camera/DCOM' '注意' "这一项没查完：$($_.Exception.Message)。勾选修复只重启服务并只读核对权限，不硬改 DCOM。" 'FixCameraDcom' }
-        $badDevs = @(Get-CimInstance Win32_PnPEntity -Filter 'ConfigManagerErrorCode <> 0' -Property Name,ConfigManagerErrorCode,Status -ErrorAction SilentlyContinue)  # v66 服务端过滤, 不全量枚举所有设备
-        if ($badDevs.Count -eq 0) { Add-Sys '驱动异常设备' '正常' '设备管理器里没有报错的设备，驱动都正常。' }
+        $badDevs = @(); $bdData = Prefetch-Data 'BadDevices'; if ($null -ne $bdData) { $badDevs = @($bdData) }  # v66 服务端过滤 + v68 并行预取
+        if (Prefetch-TimedOut 'BadDevices') { Add-Sys '驱动异常设备' '注意' '异常设备查询超过8秒未返回，已跳过（不代表驱动有问题），其它检测继续。去设备管理器看黄色感叹号。' 'OpenDeviceMgr' }
+        elseif ($badDevs.Count -eq 0) { Add-Sys '驱动异常设备' '正常' '设备管理器里没有报错的设备，驱动都正常。' }
         foreach ($bd in ($badDevs | Select-Object -First 10)) {
             Add-Sys "异常设备：$($bd.Name)" '异常' "驱动错误代码 $($bd.ConfigManagerErrorCode)。设备管理器里右键更新驱动，或去联想官网按机型下对应驱动。代码 28=没装驱动，10=设备无法启动，43=设备被系统停用。" 'OpenDeviceMgr'
         }
         if ($badDevs.Count -gt 10) { Add-Sys '异常设备（其余）' '异常' "还有 $($badDevs.Count - 10) 个异常设备没列完，去设备管理器看黄色感叹号。" 'OpenDeviceMgr' }
-        try {
-            $errEvents = $sysErrEvents
-            if ($errEvents.Count -eq 0) { Add-Sys '系统事件日志（近7天错误）' '正常' '近 7 天系统日志没有错误记录，稳。' }
-            elseif ($errEvents.Count -ge 50) { Add-Sys '系统事件日志（近7天错误）' '注意' "近 7 天系统错误至少 $($errEvents.Count) 条（最多数前 200）。勾选修复可导出最近错误到桌面，发给小鱼看。" 'FixEventLog' }
-            else { Add-Sys '系统事件日志（近7天错误）' '正常' "近 7 天系统错误 $($errEvents.Count) 条，少量错误很常见，电脑用着没事就不用管。" }
-        } catch { Add-Sys '系统事件日志' '正常' '事件日志没读到或无错误记录，不用管。' }
+        if ($evTimeout) { Add-Sys '系统事件日志（近7天错误）' '注意' '事件日志查询超过8秒未返回，已跳过（不代表系统有问题），其它检测继续。勾选修复可导出最近错误到桌面，发给小鱼看。' 'FixEventLog' }
+        elseif ($evCount -eq 0) { Add-Sys '系统事件日志（近7天错误）' '正常' '近 7 天系统日志没有错误记录，稳。' }
+        elseif ($evCount -ge 50) { Add-Sys '系统事件日志（近7天错误）' '注意' "近 7 天系统错误至少 $evCount 条（最多数前 200）。勾选修复可导出最近错误到桌面，发给小鱼看。" 'FixEventLog' }
+        else { Add-Sys '系统事件日志（近7天错误）' '正常' "近 7 天系统错误 $evCount 条，少量错误很常见，电脑用着没事就不用管。" }
         # v66 去掉签名驱动全量枚举(纯信息正常行, CIM最慢一档); 驱动状态已由显卡/声卡/异常设备覆盖
         Add-Sys '系统文件完整性' '正常' '怀疑系统文件损坏（老报错/功能缺失）时，勾选本行点修复，会依次跑 sfc 和 DISM（可能十几分钟），输出存日志。' 'FixSfc'
     } catch { Add-Sys '系统异常检测' '注意' "这一类没查完：$($_.Exception.Message)。" }
@@ -2785,7 +3279,7 @@ function Clean-Selected {
     $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
     $quarantine = Join-Path $script:QuarantineRoot $stamp
     $done = New-Object System.Collections.Generic.List[object]
-    $freed = [long]0; $failed = 0; $failDetails = @()
+    $freed = [long]0; $failed = 0; $failDetails = New-Object System.Collections.Generic.List[string]  # v68 泛型List不用数组+=
     foreach ($item in $checked) {
         Set-Status "正在清理：$($item.SubItems[2].Text)……"
         Pump-UI
@@ -3131,15 +3625,18 @@ function Clean-Selected {
                 $reason = '文件被占用：关掉对应软件后再清'
             }
             $item.SubItems[4].Text = "删除失败：$reason"
-            $failDetails += "· $($item.SubItems[2].Text)`n  $reason"
+            $failDetails.Add("· $($item.SubItems[2].Text)`n  $reason")
             $item.Checked = $false
             Write-Log "清理失败: $($item.SubItems[2].Text) - $($_.Exception.Message)"
         }
     }
-    foreach ($i in $done) {
-        if ($i.Tag.Path) { $script:SeenRows.Remove(($i.Tag.Path + '|' + $i.Tag.Action + '|' + $i.Tag.Extra).ToLowerInvariant()) }
-        $list.Items.Remove($i)
-    }
+    $list.BeginUpdate()  # v68 整批移除不逐行重绘
+    try {
+        foreach ($i in $done) {
+            if ($i.Tag.Path) { $script:SeenRows.Remove(($i.Tag.Path + '|' + $i.Tag.Action + '|' + $i.Tag.Extra).ToLowerInvariant()) }
+            $list.Items.Remove($i)
+        }
+    } finally { $list.EndUpdate() }
     $script:SizeCache = @{}
     Update-EmptyHint
     $note = if ($chkPermanent.Checked) { '' } else { ' 残留已进隔离区，确认电脑正常后删掉隔离区即可真正释放空间。' }
@@ -3160,25 +3657,35 @@ function Clean-Selected {
 $script:RowQueue = New-Object 'System.Collections.Concurrent.ConcurrentQueue[object]'
 $script:SharedState = [hashtable]::Synchronized(@{ Cancel = $false })
 $script:ScanTimer = New-Object System.Windows.Forms.Timer
-$script:ScanTimer.Interval = 120
+$script:ScanTimer.Interval = 60  # v68 排水提速: 120ms -> 60ms, 每批最多2000条
+$script:LastSortAt = [DateTime]::MinValue
+$script:SortPending = $false
 $script:AfterScan = $null
 $script:ScanRunspace = $null
 $script:ScanPowerShell = $null
 $script:ScanTimer.Add_Tick({
     $msgs = New-Object System.Collections.Generic.List[object]
     $msg = $null
-    while ($msgs.Count -lt 1000 -and $script:RowQueue.TryDequeue([ref]$msg)) {
+    while ($msgs.Count -lt 2000 -and $script:RowQueue.TryDequeue([ref]$msg)) {
         $msgs.Add($msg)
     }
-    if ($msgs.Count -eq 0) { return }
+    if ($msgs.Count -eq 0) {
+        # v68 Sort节流的收尾: 没有新行但攒着没排的, 到800ms就排一次, 不等下一批
+        if ($script:SortPending -and $script:LastScanCall -eq 'Scan-System' -and (([DateTime]::UtcNow - $script:LastSortAt).TotalMilliseconds -ge 800)) {
+            Sort-Rows
+            try { if ($list.Items.Count -gt 0) { $list.TopItem = $list.Items[0] } } catch { }
+        }
+        return
+    }
     $latestStatus = $null
-    $rowMsgs = @()
+    $rowMsgs = New-Object System.Collections.Generic.List[object]
     $doneMsg = $false
+    $hasBadRow = $false
     foreach ($m in $msgs) {
         switch ($m.Kind) {
             'Status' { $latestStatus = $m.Text }
-            'Row' { $rowMsgs += $m }
-            'RemoveTypes' { $rowMsgs += $m }
+            'Row' { $rowMsgs.Add($m); if ($m.Note -match '【异常】') { $hasBadRow = $true } }
+            'RemoveTypes' { $rowMsgs.Add($m) }
             'Done' { $doneMsg = $true }
         }
     }
@@ -3196,7 +3703,17 @@ $script:ScanTimer.Add_Tick({
                 }
             }
         } finally { $list.EndUpdate() }
-        if ($script:LastScanCall -eq 'Scan-System') { Sort-Rows; try { if ($list.Items.Count -gt 0) { $list.TopItem = $list.Items[0] } } catch { } }  # v66 检测中异常实时排最前
+        if ($script:LastScanCall -eq 'Scan-System') {
+            # v68 Sort节流: 不再每批(60ms)全量重建排序; 有异常行到达立即排(异常实时到最前),
+            # 否则距上次排序满800ms才排, 其余先记 SortPending 由空转 Tick 或 Done 收尾排序
+            $sinceSort = ([DateTime]::UtcNow - $script:LastSortAt).TotalMilliseconds
+            if ($hasBadRow -or $sinceSort -ge 800) {
+                Sort-Rows
+                try { if ($list.Items.Count -gt 0) { $list.TopItem = $list.Items[0] } } catch { }
+            } else {
+                $script:SortPending = $true
+            }
+        }
         Update-EmptyHint
         if ($script:LastScanCall -ne 'Scan-System' -and $topIndex -ge 0 -and $topIndex -lt $list.Items.Count) {
             try { $list.TopItem = $list.Items[$topIndex] } catch { if ($_.Exception.Message -eq 'XIAOYU_USER_CANCEL') { throw } }
@@ -3231,13 +3748,17 @@ function Start-BackgroundScan([string]$call, [scriptblock]$after) {
     $script:AfterScan = $after; $script:LastScanCall = $call
     Set-ScanButtons $false
     Set-Status '扫描在后台跑，窗口可以随便拖动……'
-    $exclude = @('Pump-UI','New-Button','Set-ScanButtons','Set-Status','Add-Row','Remove-RowsByType','Run-CleanMgr','Clean-Selected','Start-BackgroundScan','Sort-Rows','Get-Recommendation','Get-Consequence','Test-HighRiskRow','Remove-CacheContents')
-    $funcText = New-Object System.Text.StringBuilder
-    foreach ($fn in (Get-ChildItem function:)) {
-        if ($exclude -contains $fn.Name) { continue }
-        [void]$funcText.AppendLine("function $($fn.Name) {")
-        [void]$funcText.AppendLine($fn.ScriptBlock.ToString())
-        [void]$funcText.AppendLine('}')
+    # v68: 函数文本只拼一次缓存复用(每次扫描不再遍历全部函数拼300KB字符串); 轻修复并行只在界面线程用, 不进后台
+    if (-not $script:BgFuncText) {
+        $exclude = @('Pump-UI','New-Button','Set-ScanButtons','Set-Status','Add-Row','Remove-RowsByType','Run-CleanMgr','Clean-Selected','Start-BackgroundScan','Sort-Rows','Get-Recommendation','Get-Consequence','Test-HighRiskRow','Remove-CacheContents','Invoke-LightFixesParallel')
+        $funcText = New-Object System.Text.StringBuilder
+        foreach ($fn in (Get-ChildItem function:)) {
+            if ($exclude -contains $fn.Name) { continue }
+            [void]$funcText.AppendLine("function $($fn.Name) {")
+            [void]$funcText.AppendLine($fn.ScriptBlock.ToString())
+            [void]$funcText.AppendLine('}')
+        }
+        $script:BgFuncText = $funcText.ToString()
     }
     $bgScript = @"
 `$script:RowQueue = `$RowQueue
@@ -3245,6 +3766,7 @@ function Start-BackgroundScan([string]$call, [scriptblock]$after) {
 `$script:IgnorePaths = `$IgnorePathsCopy
 `$script:CachedTokens = `$CachedTokensCopy
 `$script:CachedWeakTokens = `$WeakTokensCopy
+`$script:SharedCache = `$SharedCacheCopy
 `$script:SeenRows = @{}
 `$script:SizeCache = @{}
 `$script:CancelScan = `$false
@@ -3279,7 +3801,7 @@ function Remove-RowsByType([string[]]`$types) {
     `$script:RowQueue.Enqueue(@{ Kind = 'RemoveTypes'; Types = `$types })
 }
 function Set-ScanButtons([bool]`$enabled) {}
-$($funcText.ToString())
+$($script:BgFuncText)
 try {
     $call
 } catch {
@@ -3301,6 +3823,7 @@ try {
     $script:ScanRunspace.SessionStateProxy.SetVariable('IgnorePathsCopy', $script:IgnorePaths)
     $script:ScanRunspace.SessionStateProxy.SetVariable('CachedTokensCopy', $script:CachedTokens)
     $script:ScanRunspace.SessionStateProxy.SetVariable('WeakTokensCopy', $script:CachedWeakTokens)
+    $script:ScanRunspace.SessionStateProxy.SetVariable('SharedCacheCopy', $script:SharedCache)
     $script:ScanPowerShell = [powershell]::Create()
     $script:ScanPowerShell.Runspace = $script:ScanRunspace
     [void]$script:ScanPowerShell.AddScript($bgScript)
@@ -3402,15 +3925,14 @@ function Scan-Software {
     Set-ScanButtons $false; Remove-RowsByType @('已装软件')
     Set-Status '正在读取已装软件列表……'; Pump-UI
     $seen = @{}
-    foreach ($k in @('HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*','HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*','HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*')) {
-        foreach ($app in (Get-ItemProperty -Path $k -ErrorAction SilentlyContinue)) {
-            if (-not $app.DisplayName -or -not $app.UninstallString) { continue }
-            if ($seen.ContainsKey($app.DisplayName)) { continue }
-            $seen[$app.DisplayName] = $true
-            $size = if ($app.EstimatedSize) { [long]$app.EstimatedSize * 1KB } else { 0 }
-            $extra = 'UninstallApp:' + (ConvertTo-B64 ([string]$app.UninstallString))
-            Add-Row '已装软件' ([string]$app.DisplayName) '' $size "版本 $($app.DisplayVersion)，发布者 $($app.Publisher)。勾选后点紫色修复按钮调官方卸载程序；卸完建议点「只扫卸载残留」清尾巴。" $false 'SysFix' $extra
-        }
+    # v68: 卸载清单走共享缓存(与系统检测共用同一份, 30秒内不重读注册表)
+    foreach ($app in @(Get-CachedUninstallApps 30)) {
+        if (-not $app.DisplayName -or -not $app.UninstallString) { continue }
+        if ($seen.ContainsKey($app.DisplayName)) { continue }
+        $seen[$app.DisplayName] = $true
+        $size = if ($app.EstimatedSize) { [long]$app.EstimatedSize * 1KB } else { 0 }
+        $extra = 'UninstallApp:' + (ConvertTo-B64 ([string]$app.UninstallString))
+        Add-Row '已装软件' ([string]$app.DisplayName) '' $size "版本 $($app.DisplayVersion)，发布者 $($app.Publisher)。勾选后点紫色修复按钮调官方卸载程序；卸完建议点「只扫卸载残留」清尾巴。" $false 'SysFix' $extra
     }
     Set-ScanButtons $true
     Set-Status "已装软件共 $($seen.Count) 个。勾选要卸的点紫色按钮，走官方卸载程序，本工具不强删。"
@@ -3500,7 +4022,7 @@ function Scan-Memory {
     Set-ScanButtons $false; Remove-RowsByType @('内存进程')
     Set-Status '正在列占内存的进程……'; Pump-UI
     $protected = @('System','Registry','smss','csrss','wininit','winlogon','services','lsass','svchost','dwm','explorer','MsMpEng','HipsDaemon','HipsTray','fontdrvhost','Memory Compression','Secure System','Idle')
-    foreach ($proc in (Get-Process -ErrorAction SilentlyContinue | Sort-Object WorkingSet64 -Descending | Select-Object -First 30)) {
+    foreach ($proc in (@(Get-CachedProcesses 10) | Sort-Object { $_.WorkingSet64 } -Descending | Select-Object -First 30)) {  # v68 进程共享缓存(10秒内与检测/弱证据共用)
         $isProtected = $protected -contains $proc.ProcessName
         if ($isProtected) {
             Add-Row '内存进程' "$($proc.ProcessName) (PID $($proc.Id))" '' ([long]$proc.WorkingSet64) '系统/杀毒关键进程，禁止结束，勾了也不会动它。' $false 'None' ''
@@ -3555,7 +4077,7 @@ function Scan-Tasks {
     Set-ScanButtons $false; Remove-RowsByType @('计划任务')
     Set-Status '正在列第三方计划任务……'; Pump-UI
     $count = 0
-    foreach ($task in (Get-ScheduledTask -ErrorAction SilentlyContinue | Where-Object { $_.TaskPath -notlike '\Microsoft\*' })) {
+    foreach ($task in (@(Get-CachedScheduledTasks 45) | Where-Object { $_.TaskPath -notlike '\Microsoft\*' })) {  # v68 计划任务共享缓存
         $state = $task.State
         if ($state -eq 'Disabled') {
             $extra = 'TaskEnable:' + (ConvertTo-B64 ($task.TaskPath + "`t" + $task.TaskName))
@@ -3615,7 +4137,7 @@ function Scan-Appx {
     Set-Status '正在列预装应用……'; Pump-UI
     $protectedPat = 'Microsoft\.Windows\.|Microsoft\.NET|Microsoft\.VCLibs|Microsoft\.UI\.Xaml|Microsoft\.Services\.Store|Microsoft\.StorePurchaseApp|Microsoft\.WindowsStore|Microsoft\.DesktopAppInstaller|Microsoft\.SecHealthUI|Microsoft\.Windows\.SecHealthUI|Microsoft\.Xbox|Microsoft\.Gaming|Microsoft\.WindowsTerminal|Microsoft\.Paint|Microsoft\.WindowsNotepad|Microsoft\.WindowsCalculator|Microsoft\.ScreenSketch|Microsoft\.WindowsCamera|Microsoft\.Windows.Photos|Microsoft\.StartMenuExperienceHost|Microsoft\.ShellExperienceHost|Microsoft\.Windows.Search|Microsoft\.WidgetsPlatformRuntime|Microsoft\.WebExperience|Microsoft\.WindowsAppRuntime|Microsoft\.Windows\.Shell'
     $count = 0
-    foreach ($app in (Get-AppxPackage -ErrorAction SilentlyContinue | Sort-Object Name)) {
+    foreach ($app in (@(Get-CachedAppx 60) | Sort-Object { $_.Name })) {  # v68 Appx共享缓存
         if ($app.IsFramework -or $app.Name -match $protectedPat) {
             Add-Row '预装应用' $app.Name '' 0 "系统关键/框架应用，禁止卸载。版本 $($app.Version)。" $false 'None' ''
         } else {
@@ -3666,8 +4188,8 @@ function Invoke-ComponentCleanup {
     $before = (Get-CimInstance Win32_LogicalDisk -Filter "DeviceID='$env:SystemDrive'" -Property FreeSpace).FreeSpace
     $log = Join-Path $env:USERPROFILE ('XiaoyuCleaner-components-' + (Get-Date -Format 'yyyyMMdd-HHmmss') + '.log')
     Set-Status '正在跑 WinSxS 组件清理（可能十几分钟，别关机）……'
-    $proc = Start-Process -FilePath (Join-Path $env:SystemRoot 'System32\DISM.exe') -ArgumentList '/Online','/Cleanup-Image','/StartComponentCleanup' -RedirectStandardOutput $log -NoNewWindow -PassThru
-    while (-not $proc.HasExited) { Pump-UI; Start-Sleep -Milliseconds 500 }
+    # v68 实时进度: 异步按块读 DISM 输出, 状态栏+进度条显示百分比/已用时间; 不设超时不中途杀 DISM
+    [void](Invoke-ProcessWithProgress (Join-Path $env:SystemRoot 'System32\DISM.exe') @('/Online','/Cleanup-Image','/StartComponentCleanup') 'WinSxS 组件清理（DISM）' $log '' 0 'Auto')
     $after = (Get-CimInstance Win32_LogicalDisk -Filter "DeviceID='$env:SystemDrive'" -Property FreeSpace).FreeSpace
     $freed = [Math]::Max([long]0, [long]$after - [long]$before)
     Write-Log "WinSxS 组件清理完成 释放约 $freed 日志 $log"
@@ -3735,9 +4257,8 @@ function Invoke-WingetInstall([string]$id, [string]$label) {
     Set-Status "正在软件内静默安装 $label（winget 下载中，可能几分钟，别关窗口）……"; Pump-UI
     $log = Join-Path $env:TEMP ('XiaoyuCleaner-winget-' + (Get-Date -Format 'yyyyMMdd-HHmmss') + '.log')
     $args = @('install','--id',$id,'--exact','--silent','--accept-package-agreements','--accept-source-agreements','--disable-interactivity')
-    $proc = Start-Process -FilePath $winget -ArgumentList $args -RedirectStandardOutput $log -RedirectStandardError ($log + '.err') -NoNewWindow -PassThru
-    while (-not $proc.HasExited) { Pump-UI; Start-Sleep -Milliseconds 500 }
-    $code = $proc.ExitCode
+    # v68 实时进度(百分比/已用时间/最新一行); 30分钟超时只停 winget 这一个进程
+    $code = Invoke-ProcessWithProgress $winget $args "winget 安装 $label" $log ($log + '.err') 1800 'UTF8'
     Write-Log "winget install $id 退出码 $code 日志 $log"
     if ($code -eq 0 -or $code -eq 3010) { return "$label 已在软件内静默装好$(if ($code -eq 3010) { '（重启后完全生效）' })" }
     $tail = ''
@@ -3752,10 +4273,11 @@ function Install-OfficialPackage([string]$url, [string]$label, [string[]]$silent
     $sig = Get-AuthenticodeSignature -LiteralPath $file -ErrorAction SilentlyContinue
     if (-not $sig -or $sig.Status -ne 'Valid' -or $sig.SignerCertificate.Subject -notmatch 'Microsoft') { throw "$label 安装包签名校验没过（不是微软有效签名），已拒绝安装，文件在 $file。" }
     Set-Status "正在静默安装 $label……"; Pump-UI
-    $proc = Start-Process -FilePath $file -ArgumentList $silentArgs -PassThru
-    while (-not $proc.HasExited) { Pump-UI; Start-Sleep -Milliseconds 500 }
-    if ($proc.ExitCode -eq 0 -or $proc.ExitCode -eq 3010) { return "$label 已在软件内静默装好$(if ($proc.ExitCode -eq 3010) { '（重启后完全生效）' })" }
-    throw "$label 静默安装失败（退出码 $($proc.ExitCode)）。重启后再试，或先装齐 Windows 更新。"
+    # v68 实时进度: 官方包安装器多半无百分比输出, 显示已用时间+最新一行; 30分钟超时只停安装器这一个进程
+    $installLog = Join-Path $env:TEMP ('XiaoyuCleaner-install-' + (Get-Date -Format 'yyyyMMdd-HHmmss') + '.log')
+    $installCode = Invoke-ProcessWithProgress $file $silentArgs "静默安装 $label" $installLog '' 1800 'UTF8'
+    if ($installCode -eq 0 -or $installCode -eq 3010) { return "$label 已在软件内静默装好$(if ($installCode -eq 3010) { '（重启后完全生效）' })" }
+    throw "$label 静默安装失败（退出码 $installCode）。重启后再试，或先装齐 Windows 更新。日志在 $installLog。"
 }
 function Invoke-OneFix([string]$code) {
     switch -Regex ($code) {
@@ -3788,10 +4310,10 @@ function Invoke-OneFix([string]$code) {
             if (-not (Test-IsAdmin)) { throw '启用 .NET Framework 3.5 需要管理员权限，请先点「管理员重启」' }
             Set-Status '正在软件内启用 .NET Framework 3.5（DISM，可能联网下组件）……'; Pump-UI
             $log = Join-Path $env:TEMP ('XiaoyuCleaner-net35-' + (Get-Date -Format 'yyyyMMdd-HHmmss') + '.log')
-            $proc = Start-Process -FilePath (Join-Path $env:SystemRoot 'System32\DISM.exe') -ArgumentList '/Online','/Enable-Feature','/FeatureName:NetFx3','/All','/NoRestart' -RedirectStandardOutput $log -NoNewWindow -PassThru
-            while (-not $proc.HasExited) { Pump-UI; Start-Sleep -Milliseconds 500 }
-            if ($proc.ExitCode -eq 0 -or $proc.ExitCode -eq 3010) { return ".NET Framework 3.5 已启用$(if ($proc.ExitCode -eq 3010) { '（重启后完全生效）' })" }
-            throw "启用 .NET Framework 3.5 失败（退出码 $($proc.ExitCode)），多半是 Windows 更新源被代理/策略挡了。日志在 $log。"
+            # v68 DISM 实时进度(百分比/已用时间/步骤), 不设超时不中途杀 DISM
+            $net35Code = Invoke-ProcessWithProgress (Join-Path $env:SystemRoot 'System32\DISM.exe') @('/Online','/Enable-Feature','/FeatureName:NetFx3','/All','/NoRestart') 'DISM 启用 .NET Framework 3.5' $log '' 0 'Auto'
+            if ($net35Code -eq 0 -or $net35Code -eq 3010) { return ".NET Framework 3.5 已启用$(if ($net35Code -eq 3010) { '（重启后完全生效）' })" }
+            throw "启用 .NET Framework 3.5 失败（退出码 $net35Code），多半是 Windows 更新源被代理/策略挡了。日志在 $log。"
         }
         '^OpenUrl:(.+)$' { Start-Process $Matches[1]; return '已打开系统设置页' }
         '^OpenDeviceMgr$' { Start-Process 'devmgmt.msc'; return '已打开设备管理器' }
@@ -3868,12 +4390,12 @@ function Invoke-OneFix([string]$code) {
             if (-not (Test-IsAdmin)) { throw '系统文件检查需要管理员权限，请先点「管理员重启」' }
             $log = Join-Path $env:USERPROFILE ('XiaoyuCleaner-sfc-' + (Get-Date -Format 'yyyyMMdd-HHmmss') + '.log')
             Set-Status '正在跑 sfc 系统文件检查（可能十几分钟，别关机）……'
-            $p1 = Start-Process -FilePath (Join-Path $env:SystemRoot 'System32\sfc.exe') -ArgumentList '/scannow' -RedirectStandardOutput $log -NoNewWindow -PassThru
-            while (-not $p1.HasExited) { Pump-UI; Start-Sleep -Milliseconds 500 }
+            # v68 实时进度: SFC/DISM 都异步按块读输出(回车刷新行也解析), 状态栏+进度条显示
+            # 当前步骤(1/2、2/2)/百分比/已用时间 mm:ss/最新一行; 不设超时, 绝不中途杀系统修复进程
+            [void](Invoke-ProcessWithProgress (Join-Path $env:SystemRoot 'System32\sfc.exe') @('/scannow') '系统文件检查 SFC（1/2）' $log '' 0 'Auto')
             Set-Status 'sfc 跑完，正在跑 DISM 修复（可能十几分钟）……'
             $dismLog = $log + '.dism'
-            $p2 = Start-Process -FilePath (Join-Path $env:SystemRoot 'System32\DISM.exe') -ArgumentList '/Online','/Cleanup-Image','/RestoreHealth' -RedirectStandardOutput $dismLog -NoNewWindow -PassThru
-            while (-not $p2.HasExited) { Pump-UI; Start-Sleep -Milliseconds 500 }
+            [void](Invoke-ProcessWithProgress (Join-Path $env:SystemRoot 'System32\DISM.exe') @('/Online','/Cleanup-Image','/RestoreHealth') 'DISM 修复映像（2/2）' $dismLog '' 0 'Auto')
             return "系统文件检查完成，日志在 $log 和 $dismLog"
         }
         '^FixMmcss$' {
@@ -4059,10 +4581,95 @@ function Invoke-OneFix([string]$code) {
         default { throw "不认识的修复动作：$code" }
     }
 }
+# ---------- v68 轻修复并行: 只并行明确安全、互不依赖的子集, 重修复保持串行 ----------
+# 并行白名单(服务启动/DNS/注册表开关/计划任务启停/电源计划): 不碰 UI、不写共享备份文件、不互相依赖。
+# 不并行: SFC/DISM/winget/官方包/还原点/MMCSS/摄像头(重修复串行); 隐私/开机启动(写同一备份文件);
+# 打印任务(可能重启 Spooler 与服务修复相撞); 网卡重启/DNS 顺序敏感项中的网卡; 剪贴板(需 STA);
+# 打开页面/卸载/删驱动/卸 Appx/结束进程(要用户看着走)。Invoke-OneFix 本体原样带进 worker, 逻辑不复制不漂移。
+function Invoke-LightFixesParallel($codes) {
+    if (-not $codes -or $codes.Count -lt 2) { return $null }
+    $fixText = "function Invoke-OneFix {`n" + (Get-Command Invoke-OneFix).ScriptBlock.ToString() + "`n}`n" +
+               "function ConvertFrom-B64 {`n" + (Get-Command ConvertFrom-B64).ScriptBlock.ToString() + "`n}`n" +
+               "function ConvertTo-B64 {`n" + (Get-Command ConvertTo-B64).ScriptBlock.ToString() + "`n}"
+    $worker = @'
+param($code, $fixText)
+$ConfirmPreference = 'None'
+$script:QuarantineRoot = Join-Path $env:USERPROFILE 'XiaoyuCleanerQuarantine'
+$script:LogFile = Join-Path $env:USERPROFILE 'XiaoyuCleaner.log'
+$script:StartupBackupFile = Join-Path $env:USERPROFILE 'XiaoyuCleaner-startup-backup.txt'
+function Set-Status([string]$m) { }
+function Pump-UI { }
+try {
+    . ([scriptblock]::Create($fixText))
+    $msg = Invoke-OneFix $code
+    @{ Ok = $true; Msg = [string]$msg }
+} catch {
+    @{ Ok = $false; Msg = [string]$_.Exception.Message }
+}
+'@
+    $pool = $null
+    try {
+        $pool = [runspacefactory]::CreateRunspacePool(1, [Math]::Min(4, $codes.Count))
+        $pool.ApartmentState = 'MTA'
+        $pool.Open()
+    } catch { return $null }
+    $pending = New-Object System.Collections.Generic.List[object]
+    for ($i = 0; $i -lt $codes.Count; $i++) {
+        $ps = [powershell]::Create()
+        $ps.RunspacePool = $pool
+        [void]$ps.AddScript($worker).AddArgument([string]$codes[$i]).AddArgument($fixText)
+        $pending.Add(@{ Index = $i; PS = $ps; Handle = $ps.BeginInvoke() })
+    }
+    $results = @{}
+    $startedAt = [DateTime]::UtcNow
+    $deadline = $startedAt.AddSeconds(90)
+    $lastReport = [DateTime]::MinValue
+    $timedOutAny = $false
+    while ($pending.Count -gt 0) {
+        Pump-UI
+        $now = [DateTime]::UtcNow
+        for ($i = $pending.Count - 1; $i -ge 0; $i--) {
+            $p = $pending[$i]
+            if ($p.Handle.IsCompleted) {
+                try {
+                    $out = @($p.PS.EndInvoke($p.Handle))
+                    $r = if ($out.Count -gt 0) { $out[0] } else { $null }
+                    if ($r -and $r.PSObject -and $r.PSObject.BaseObject -is [hashtable]) { $r = $r.PSObject.BaseObject }
+                    if ($r) { $results[$p.Index] = @{ Ok = [bool]$r.Ok; Msg = [string]$r.Msg } }
+                    else { $results[$p.Index] = @{ Ok = $false; Msg = '并行修复没返回结果，请复检确认状态。' } }
+                } catch {
+                    $results[$p.Index] = @{ Ok = $false; Msg = [string]$_.Exception.Message }
+                }
+                try { $p.PS.Dispose() } catch { }
+                $pending.RemoveAt($i)
+            } elseif ($now -ge $deadline) {
+                $results[$p.Index] = @{ Ok = $false; Msg = '并行修复超过90秒未返回，已请求停止这一项（可能仍在后台收尾），请复检确认状态。' }
+                $timedOutAny = $true
+                try { [void]$p.PS.BeginStop($null, $null) } catch { }
+                $pending.RemoveAt($i)
+            }
+        }
+        if ($pending.Count -gt 0) {
+            if (($now - $lastReport).TotalMilliseconds -ge 1000) {
+                $lastReport = $now
+                $elapsed = $now - $startedAt
+                $elapsedText = '{0:00}:{1:00}' -f [int]$elapsed.TotalMinutes, $elapsed.Seconds
+                Set-Status "并行修复轻修复中：已完成 $($codes.Count - $pending.Count)/$($codes.Count) 项 · 已用 $elapsedText（服务/开关/DNS类互不依赖，重修复随后逐项串行）……"
+            }
+            Start-Sleep -Milliseconds 50
+        }
+    }
+    if (-not $timedOutAny) {
+        try { $pool.Close(); $pool.Dispose() } catch { }
+    }
+    return $results
+}
+
 function Invoke-SysRepair {
     $checkedAll = @($list.CheckedItems | Where-Object { $_.Tag.Action -eq 'SysFix' -and $_.Tag.Extra })
-    $seenFix = @{}; $checked = @()
-    foreach ($ci in $checkedAll) { if (-not $seenFix.ContainsKey($ci.Tag.Extra)) { $seenFix[$ci.Tag.Extra] = $true; $checked += $ci } }  # v66 同一修复只跑一次(如多行DNS/运行库)
+    $seenFix = @{}; $checkedList = New-Object System.Collections.Generic.List[object]
+    foreach ($ci in $checkedAll) { if (-not $seenFix.ContainsKey($ci.Tag.Extra)) { $seenFix[$ci.Tag.Extra] = $true; $checkedList.Add($ci) } }  # v66 同一修复只跑一次(如多行DNS/运行库)
+    $checked = @($checkedList)
     if ($checked.Count -eq 0) {
         [void][System.Windows.Forms.MessageBox]::Show('先在检测/开机加速/软件卸载等列表里勾选要修复的项，再点这个按钮。', '修复已勾选异常')
         return
@@ -4094,19 +4701,56 @@ function Invoke-SysRepair {
         }
     }
     Set-ScanButtons $false
-    $okList = @(); $failList = @()
-    foreach ($item in $checked) {
+    # v68: 轻修复(服务/DNS/开关类)并行, 重修复(SFC/DISM/winget/还原点/MMCSS/摄像头等)保持串行;
+    # 结果按勾选原顺序逐项汇总, 与旧版一致。确认+还原点防线在上面已走完, 这里不改变。
+    $resultByIndex = @{}
+    $lightPattern = '^(FixService:|FixDnsFlush$|FixStorageSense$|FixGameMode$|FixHags$|FixFastBoot$|FixAutoUpdate$|FixMic$|FixPageAuto$|FixIconCache$|FixRunHistory$|TaskDisable:|TaskEnable:|PowerPlan:)'
+    $lightIdx = New-Object System.Collections.Generic.List[int]
+    $serialIdx = New-Object System.Collections.Generic.List[int]
+    for ($ci2 = 0; $ci2 -lt $checked.Count; $ci2++) {
+        if ($checked[$ci2].Tag.Extra -match $lightPattern) { $lightIdx.Add($ci2) } else { $serialIdx.Add($ci2) }
+    }
+    if ($lightIdx.Count -ge 2) {
+        Set-Status "正在并行修复 $($lightIdx.Count) 项互不依赖的轻修复（服务/开关/DNS类），重修复随后逐项串行……"; Pump-UI
+        $lightCodes = @($lightIdx | ForEach-Object { $checked[$_].Tag.Extra })
+        $parResults = Invoke-LightFixesParallel $lightCodes
+        if ($null -ne $parResults) {
+            for ($lj = 0; $lj -lt $lightIdx.Count; $lj++) { $resultByIndex[$lightIdx[$lj]] = $parResults[$lj] }
+        } else {
+            # 并行池建不起来就退回串行, 一项不丢
+            foreach ($li in $lightIdx) { $serialIdx.Insert(0, $li) }
+            $serialIdx.Sort()
+        }
+    } elseif ($lightIdx.Count -eq 1) {
+        $serialIdx.Add($lightIdx[0])
+        $serialIdx.Sort()
+    }
+    foreach ($si in $serialIdx) {
+        $item = $checked[$si]
         Set-Status "正在修复：$($item.SubItems[2].Text)……"; Pump-UI
         try {
             $msg = Invoke-OneFix $item.Tag.Extra
-            $okList += "$($item.SubItems[2].Text)：$msg"
-            Write-Log "修复成功 $($item.SubItems[2].Text) - $msg"
-            $item.Checked = $false
+            $resultByIndex[$si] = @{ Ok = $true; Msg = [string]$msg }
         } catch {
-            $failList += "$($item.SubItems[2].Text)：$($_.Exception.Message)"
-            Write-Log "修复失败 $($item.SubItems[2].Text) - $($_.Exception.Message)"
+            $resultByIndex[$si] = @{ Ok = $false; Msg = [string]$_.Exception.Message }
         }
     }
+    $okList = New-Object System.Collections.Generic.List[string]
+    $failList = New-Object System.Collections.Generic.List[string]
+    for ($ri = 0; $ri -lt $checked.Count; $ri++) {
+        $item = $checked[$ri]
+        $res = $resultByIndex[$ri]
+        if ($res -and $res.Ok) {
+            $okList.Add("$($item.SubItems[2].Text)：$($res.Msg)")
+            Write-Log "修复成功 $($item.SubItems[2].Text) - $($res.Msg)"
+            $item.Checked = $false
+        } else {
+            $failMsg = if ($res) { $res.Msg } else { '没有返回结果，请复检确认状态。' }
+            $failList.Add("$($item.SubItems[2].Text)：$failMsg")
+            Write-Log "修复失败 $($item.SubItems[2].Text) - $failMsg"
+        }
+    }
+    Clear-SharedCache  # v68 修复改变了服务/软件/任务状态, 清共享缓存让复检和后续扫描读最新
     Set-ScanButtons $true
     $summary = "修复完成：成功 $($okList.Count) 项，失败 $($failList.Count) 项。"
     if ($okList.Count -gt 0) { $summary += "`n`n成功：`n" + ($okList -join "`n") }
@@ -4149,9 +4793,10 @@ $btnCancel.Add_Click({ $script:CancelScan = $true; $script:SharedState.Cancel = 
 $btnCleanMgr.Add_Click({ Run-CleanMgr })
 $btnReport.Add_Click({
     $report = Join-Path ([Environment]::GetFolderPath('Desktop')) ('XiaoyuCleaner-report-' + (Get-Date -Format 'yyyyMMdd-HHmmss') + '.txt')
-    $lines = @('类型`t建议`t名称/路径`t大小`t说明')
+    $lines = New-Object System.Collections.Generic.List[string]
+    $lines.Add('类型`t建议`t名称/路径`t大小`t说明')
     foreach ($i in $list.Items) {
-        $lines += "$($i.SubItems[0].Text)`t$($i.SubItems[1].Text)`t$($i.SubItems[2].Text)`t$($i.SubItems[3].Text)`t$($i.SubItems[4].Text)"
+        $lines.Add("$($i.SubItems[0].Text)`t$($i.SubItems[1].Text)`t$($i.SubItems[2].Text)`t$($i.SubItems[3].Text)`t$($i.SubItems[4].Text)")
     }
     Set-Content -LiteralPath $report -Value $lines -Encoding UTF8
     Set-Status "报告已导出到桌面 $(Split-Path $report -Leaf)，共 $($list.Items.Count) 项。报告含本机完整路径，外发前先脱敏。"
@@ -4321,7 +4966,11 @@ function Invoke-SelfUpdate {
     }
 }
 $btnUpdate.Add_Click({ Invoke-SelfUpdate })
-# 启动时静默检查: 后台查版本, 只在状态栏提示, 不弹窗不自动下载; 查不到就当没事
+# v68 启动提速: 静默检查延后到窗口显示后3秒才启动, 不抢启动/管理员确认阶段的资源
+# 后台查版本, 只在状态栏提示, 不弹窗不自动下载; 查不到就当没事
+function Start-SilentUpdateCheck {
+    if ($script:SilentUpdateStarted) { return }
+    $script:SilentUpdateStarted = $true
 $script:UpdateState = [hashtable]::Synchronized(@{ Done = $false; Remote = 0 })
 try {
     $updRs = [runspacefactory]::CreateRunspace()
@@ -4353,6 +5002,16 @@ try {
     })
     $script:UpdateTimer.Start()
 } catch { }
+}
+$form.Add_Shown({
+    $script:DeferUpdateTimer = New-Object System.Windows.Forms.Timer
+    $script:DeferUpdateTimer.Interval = 3000
+    $script:DeferUpdateTimer.Add_Tick({
+        $script:DeferUpdateTimer.Stop(); $script:DeferUpdateTimer.Dispose()
+        Start-SilentUpdateCheck
+    })
+    $script:DeferUpdateTimer.Start()
+})
 
 Write-Log '程序启动'
 if (-not (Test-IsAdmin)) {
