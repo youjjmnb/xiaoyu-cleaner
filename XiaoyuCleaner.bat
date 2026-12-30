@@ -1,6 +1,6 @@
 ﻿@echo off
 chcp 65001 >nul
-title 小鱼电脑清理 v60
+title 小鱼电脑清理 v61
 set "XIAOYU_BAT=%~f0"
 echo 正在打开小鱼电脑清理，请稍等一下...
 powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -STA -Command "try { $code=[IO.File]::ReadAllText($env:XIAOYU_BAT,[Text.Encoding]::UTF8); $code=$code.Substring($code.IndexOf('#__PS_'+'START__')); Invoke-Expression $code } catch { $msg=$_.Exception.Message + [Environment]::NewLine + $_.ScriptStackTrace; Set-Content -LiteralPath (Join-Path ([Environment]::GetFolderPath('Desktop')) 'XiaoyuCleaner-error.txt') -Value $msg -Encoding UTF8; Write-Host $msg -ForegroundColor Red; exit 1 }"
@@ -11,7 +11,8 @@ pause
 :done
 exit /b
 #__PS_START__
-# 小鱼电脑清理 v60（异常可自行修复+界面美化+同类功能，保留 v54 检测做全/自动升级，保留 v53 残留漏检修复/界面、v52 注册表防线与 v43 真机假死修复整套）
+# 小鱼电脑清理 v61（异常可自行修复+界面美化+同类功能，保留 v54 检测做全/自动升级，保留 v53 残留漏检修复/界面、v52 注册表防线与 v43 真机假死修复整套）
+# v61: 按钮全部胶囊圆角自绘(Region+Paint渐变/纯色+try/catch兜底): 主按钮蓝紫渐变白字16粗高52+微阴影/次按钮#EEF2FF蓝紫字无边框/危险浅红底深红字/导航胶囊; 间距16/文字居中/悬停变深按下更深; 功能防线不变。
 # v60: 换浅色主题(主人嫌纯黑)——背景#F5F7FA/卡片纯白圆角16细边框微阴影/导航白底选中蓝紫胶囊/文字深灰/表格白底隔行#F8FAFC/状态徽章深绿黄红,删深色光晕; 布局功能防线不变。
 # v59: 修列表不显示——共享 ListView 不再切页换父容器(换父+四边锚定在150%缩放下尺寸被压没,检测91项列表全空); 列表卡片常驻窗体右侧,切页只调显隐/位置,Resize显式算Bounds; 检测完自动切异常修复页滚顶; 界面质感:径向光晕/导航亮条/分隔线/按钮阴影/状态细条。
 # v58: 修绘制崩溃——主按钮 Paint 的 DrawString 误传 Rectangle(应为 RectangleF)致真机红叉弹窗; 改 RectangleF+float 角度, LinearGradientBrush/FillRectangle 同步用 RectangleF; 全部 Paint/圆角自绘加 try/catch 兜底降级纯色+文字, 绝不红叉绝不弹窗。
@@ -44,7 +45,7 @@ $ConfirmPreference = 'None'
 $script:QuarantineRoot = Join-Path $env:USERPROFILE 'XiaoyuCleanerQuarantine'
 $script:LogFile = Join-Path $env:USERPROFILE 'XiaoyuCleaner.log'
 # v54 版本号单一变量: 以后升级只改这一处, 标题/窗口/更新比对都引用它
-$script:Version = 60
+$script:Version = 61
 # v54 更新源(可配置): 主人 GitHub 仓 raw 地址, 仓里放 XiaoyuCleaner.bat + version.txt(纯数字版本号)
 $script:UpdateBatUrl = 'https://raw.githubusercontent.com/youjjmnb/xiaoyu-cleaner/main/XiaoyuCleaner.bat'
 $script:UpdateVersionUrl = 'https://raw.githubusercontent.com/youjjmnb/xiaoyu-cleaner/main/version.txt'
@@ -321,56 +322,140 @@ $lblAdmin.BackColor = [System.Drawing.Color]::Transparent
 $lblAdmin.ForeColor = $script:C_SUB
 $pnlHeader.Controls.Add($lblAdmin)
 
+$script:BtnState = @{}
+function Get-CapsulePath([float]$x,[float]$y,[float]$w,[float]$h) {
+    $p = New-Object System.Drawing.Drawing2D.GraphicsPath
+    $d = [float][Math]::Min($h,$w)
+    $p.AddArc($x,$y,$d,$d,[float]180,[float]90)
+    $p.AddArc([float]($x+$w-$d),$y,$d,$d,[float]270,[float]90)
+    $p.AddArc([float]($x+$w-$d),[float]($y+$h-$d),$d,$d,[float]0,[float]90)
+    $p.AddArc($x,[float]($y+$h-$d),$d,$d,[float]90,[float]90)
+    $p.CloseFigure()
+    return $p
+}
+function Set-PillRegion($ctl) {
+    try {
+        $w=[int]$ctl.Width; $h=[int]$ctl.Height
+        if ($w -le 0 -or $h -le 0) { return }
+        $path = Get-CapsulePath ([float]0) ([float]0) ([float]$w) ([float]$h)
+        try { $ctl.Region = New-Object System.Drawing.Region($path) } finally { $path.Dispose() }
+    } catch { }
+}
+function Paint-Pill($s,$e) {
+    try {
+        $w=[float]$s.Width; $h=[float]$s.Height
+        if ($w -le 2 -or $h -le 2) { return }
+        $st = $script:BtnState[$s]
+        $style = if ($st) { [string]$st.Style } else { 'normal' }
+        $hover = ($st -and $st.Hover); $down = ($st -and $st.Down)
+        $e.Graphics.SmoothingMode=[System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
+        $e.Graphics.TextRenderingHint=[System.Drawing.Text.TextRenderingHint]::ClearTypeGridFit
+        # 先用父背景填满, 圆角外不留方角残影
+        $bgc = if ($s.Parent) { $s.Parent.BackColor } else { $script:C_BG }
+        if ($bgc -eq [System.Drawing.Color]::Transparent) { $bgc = $script:C_CARD }
+        $bb = New-Object System.Drawing.SolidBrush($bgc)
+        try { $e.Graphics.FillRectangle($bb,[System.Drawing.RectangleF]::new([float]0,[float]0,$w,$h)) } finally { $bb.Dispose() }
+        $selected = ($style -eq 'nav' -and $s.BackColor -eq $script:C_ACCENT)
+        $isPrimary = ($style -eq 'primary' -or $selected)
+        $shadowH = if ($isPrimary) { [float]3 } else { [float]0 }
+        $bodyH = [float]($h - $shadowH)
+        if ($isPrimary) {
+            # 微阴影: 底部露出深色胶囊边
+            $sh = Get-CapsulePath ([float]1) ([float]3) ([float]($w-2)) ([float]($bodyH-1))
+            $sb = New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(70,79,70,229))
+            try { $e.Graphics.FillPath($sb,$sh) } finally { $sb.Dispose(); $sh.Dispose() }
+        }
+        $path = Get-CapsulePath ([float]0) ([float]0) $w $bodyH
+        try {
+            if (-not $s.Enabled) {
+                $fb = New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(226,232,240))
+                try { $e.Graphics.FillPath($fb,$path) } finally { $fb.Dispose() }
+                $fg = [System.Drawing.Color]::FromArgb(148,163,184)
+            } elseif ($isPrimary) {
+                $c1 = if ($down) { [System.Drawing.Color]::FromArgb(29,78,216) } elseif ($hover) { [System.Drawing.Color]::FromArgb(37,99,235) } else { [System.Drawing.Color]::FromArgb(59,130,246) }
+                $c2 = if ($down) { [System.Drawing.Color]::FromArgb(107,33,168) } elseif ($hover) { [System.Drawing.Color]::FromArgb(126,34,206) } else { [System.Drawing.Color]::FromArgb(147,51,234) }
+                $rf = [System.Drawing.RectangleF]::new([float]0,[float]0,$w,$bodyH)
+                $br = New-Object System.Drawing.Drawing2D.LinearGradientBrush($rf,$c1,$c2,[float]0)
+                try { $e.Graphics.FillPath($br,$path) } finally { $br.Dispose() }
+                $fg = [System.Drawing.Color]::White
+            } elseif ($s.BackColor.R -eq 251 -and $s.BackColor.G -eq 191) {
+                $fill = if ($down) { [System.Drawing.Color]::FromArgb(217,119,6) } elseif ($hover) { [System.Drawing.Color]::FromArgb(245,158,11) } else { [System.Drawing.Color]::FromArgb(251,191,36) }
+                $fb = New-Object System.Drawing.SolidBrush($fill)
+                try { $e.Graphics.FillPath($fb,$path) } finally { $fb.Dispose() }
+                $fg = [System.Drawing.Color]::FromArgb(15,20,32)
+            } elseif ($style -eq 'danger') {
+                $fill = if ($down) { [System.Drawing.Color]::FromArgb(252,165,165) } elseif ($hover) { [System.Drawing.Color]::FromArgb(254,202,202) } else { [System.Drawing.Color]::FromArgb(254,226,226) }
+                $fb = New-Object System.Drawing.SolidBrush($fill)
+                try { $e.Graphics.FillPath($fb,$path) } finally { $fb.Dispose() }
+                $fg = [System.Drawing.Color]::FromArgb(185,28,28)
+            } elseif ($style -eq 'nav') {
+                $fill = if ($down) { [System.Drawing.Color]::FromArgb(224,231,255) } elseif ($hover) { [System.Drawing.Color]::FromArgb(238,242,255) } else { $script:C_CARD }
+                $fb = New-Object System.Drawing.SolidBrush($fill)
+                try { $e.Graphics.FillPath($fb,$path) } finally { $fb.Dispose() }
+                $fg = $script:C_SUB
+            } else {
+                $fill = if ($down) { [System.Drawing.Color]::FromArgb(199,210,254) } elseif ($hover) { [System.Drawing.Color]::FromArgb(224,231,255) } else { [System.Drawing.Color]::FromArgb(238,242,255) }
+                $fb = New-Object System.Drawing.SolidBrush($fill)
+                try { $e.Graphics.FillPath($fb,$path) } finally { $fb.Dispose() }
+                $fg = [System.Drawing.Color]::FromArgb(79,70,229)
+            }
+        } finally { $path.Dispose() }
+        $tb = New-Object System.Drawing.SolidBrush($fg)
+        $sf = New-Object System.Drawing.StringFormat
+        try {
+            $sf.LineAlignment=[System.Drawing.StringAlignment]::Center
+            $sf.FormatFlags=[System.Drawing.StringFormatFlags]::NoWrap
+            if ($style -eq 'nav') {
+                $sf.Alignment=[System.Drawing.StringAlignment]::Near
+                $tr = [System.Drawing.RectangleF]::new([float]18,[float]0,[float]($w-24),$bodyH)
+            } else {
+                $sf.Alignment=[System.Drawing.StringAlignment]::Center
+                $tr = [System.Drawing.RectangleF]::new([float]4,[float]0,[float]($w-8),$bodyH)
+            }
+            $e.Graphics.DrawString([string]$s.Text,$s.Font,$tb,$tr,$sf)
+        } finally { $sf.Dispose(); $tb.Dispose() }
+    } catch {
+        try {
+            $fb2 = New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(238,242,255))
+            try { $e.Graphics.FillRectangle($fb2,[System.Drawing.RectangleF]::new([float]0,[float]0,[float][Math]::Max(1,$s.Width),[float][Math]::Max(1,$s.Height))) } finally { $fb2.Dispose() }
+            $tb2 = New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(79,70,229))
+            $sf2 = New-Object System.Drawing.StringFormat
+            try { $sf2.Alignment=[System.Drawing.StringAlignment]::Center; $sf2.LineAlignment=[System.Drawing.StringAlignment]::Center; $e.Graphics.DrawString([string]$s.Text,$s.Font,$tb2,[System.Drawing.RectangleF]::new([float]0,[float]0,[float][Math]::Max(1,$s.Width),[float][Math]::Max(1,$s.Height)),$sf2) } finally { $sf2.Dispose(); $tb2.Dispose() }
+        } catch { }
+    }
+}
+function Register-Pill($b,[string]$style) {
+    $script:BtnState[$b] = @{ Style=$style; Hover=$false; Down=$false }
+    $b.FlatStyle='Flat'; $b.FlatAppearance.BorderSize=0
+    $b.FlatAppearance.MouseOverBackColor=[System.Drawing.Color]::Transparent
+    $b.FlatAppearance.MouseDownBackColor=[System.Drawing.Color]::Transparent
+    $b.UseVisualStyleBackColor=$false
+    $b.BackColor=[System.Drawing.Color]::Transparent
+    $b.Cursor=[System.Windows.Forms.Cursors]::Hand
+    $b.Add_Paint({ param($s,$e) Paint-Pill $s $e })
+    $b.Add_MouseEnter({ $st=$script:BtnState[$this]; if ($st) { $st.Hover=$true }; $this.Invalidate() })
+    $b.Add_MouseLeave({ $st=$script:BtnState[$this]; if ($st) { $st.Hover=$false; $st.Down=$false }; $this.Invalidate() })
+    $b.Add_MouseDown({ $st=$script:BtnState[$this]; if ($st) { $st.Down=$true }; $this.Invalidate() })
+    $b.Add_MouseUp({ $st=$script:BtnState[$this]; if ($st) { $st.Down=$false }; $this.Invalidate() })
+    $b.Add_EnabledChanged({ $this.Invalidate() })
+    $b.Add_Resize({ Set-PillRegion $this; $this.Invalidate() })
+    $b.Add_HandleCreated({ Set-PillRegion $this; $this.Invalidate() })
+}
 function New-Button([string]$text, $parent, [int]$x, [int]$y, [int]$w, [int]$h, [string]$style='normal') {
+    if ($style -eq 'primary' -and $h -lt 52) { $h = 52 }
     $b = New-Object System.Windows.Forms.Button
     $b.Text = $text
     $b.Location = New-Object System.Drawing.Point($x, $y)
     $b.Size = New-Object System.Drawing.Size($w, $h)
-    $b.FlatStyle = 'Flat'
-    $b.Font = New-Object System.Drawing.Font('Microsoft YaHei UI', 11)
-    $b.Cursor = [System.Windows.Forms.Cursors]::Hand
     switch ($style) {
-        'primary' { $b.BackColor=[System.Drawing.Color]::FromArgb(79,70,229); $b.ForeColor=[System.Drawing.Color]::White; $b.FlatAppearance.BorderSize=0; $b.Font=New-Object System.Drawing.Font('Microsoft YaHei UI',12,[System.Drawing.FontStyle]::Bold)
-            $b.Add_Paint({ param($s,$e)
-                try {
-                    $r=$s.ClientRectangle
-                    if ($r.Width -le 0 -or $r.Height -le 0) { return }
-                    $rf=[System.Drawing.RectangleF]::new([float]0,[float]0,[float]$r.Width,[float]$r.Height)
-                    $br=New-Object System.Drawing.Drawing2D.LinearGradientBrush($rf,[System.Drawing.Color]::FromArgb(59,130,246),[System.Drawing.Color]::FromArgb(147,51,234),[float]0)
-                    try { $e.Graphics.FillRectangle($br,$rf) } finally { $br.Dispose() }
-                    $sf=New-Object System.Drawing.StringFormat
-                    try { $sf.Alignment=[System.Drawing.StringAlignment]::Center; $sf.LineAlignment=[System.Drawing.StringAlignment]::Center; $e.Graphics.DrawString([string]$s.Text,$s.Font,[System.Drawing.Brushes]::White,$rf,$sf) } finally { $sf.Dispose() }
-                } catch {
-                    try {
-                        $r2=$s.ClientRectangle; $rf2=[System.Drawing.RectangleF]::new([float]0,[float]0,[float][Math]::Max(1,$r2.Width),[float][Math]::Max(1,$r2.Height))
-                        $fb=New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(79,70,229))
-                        try { $e.Graphics.FillRectangle($fb,$rf2) } finally { $fb.Dispose() }
-                        $sf2=New-Object System.Drawing.StringFormat
-                        try { $sf2.Alignment=[System.Drawing.StringAlignment]::Center; $sf2.LineAlignment=[System.Drawing.StringAlignment]::Center; $e.Graphics.DrawString([string]$s.Text,$s.Font,[System.Drawing.Brushes]::White,$rf2,$sf2) } finally { $sf2.Dispose() }
-                    } catch { }
-                }
-            }) }
-        'danger'  { $b.BackColor=$script:C_CARD; $b.ForeColor=[System.Drawing.Color]::FromArgb(220,38,38); $b.FlatAppearance.BorderColor=[System.Drawing.Color]::FromArgb(252,165,165); $b.FlatAppearance.BorderSize=1 }
-        'repair'  { $b.BackColor=$script:C_CARD; $b.ForeColor=[System.Drawing.Color]::FromArgb(79,70,229); $b.FlatAppearance.BorderColor=$script:C_ACCENT; $b.FlatAppearance.BorderSize=1; $b.Font=New-Object System.Drawing.Font('Microsoft YaHei UI',11,[System.Drawing.FontStyle]::Bold) }
-        'ghost'   { $b.BackColor=$script:C_CARD; $b.ForeColor=$script:C_SUB; $b.FlatAppearance.BorderColor=$script:C_BORDER; $b.FlatAppearance.BorderSize=1 }
-        default   { $b.BackColor=$script:C_CARD; $b.ForeColor=$script:C_TEXT; $b.FlatAppearance.BorderColor=$script:C_BORDER; $b.FlatAppearance.BorderSize=1 }
+        'primary' { $b.Font=New-Object System.Drawing.Font('Microsoft YaHei UI',16,[System.Drawing.FontStyle]::Bold); $b.ForeColor=[System.Drawing.Color]::White }
+        'repair'  { $b.Font=New-Object System.Drawing.Font('Microsoft YaHei UI',12,[System.Drawing.FontStyle]::Bold); $b.ForeColor=[System.Drawing.Color]::FromArgb(79,70,229) }
+        'danger'  { $b.Font=New-Object System.Drawing.Font('Microsoft YaHei UI',12,[System.Drawing.FontStyle]::Bold); $b.ForeColor=[System.Drawing.Color]::FromArgb(185,28,28) }
+        default   { $b.Font=New-Object System.Drawing.Font('Microsoft YaHei UI',12); $b.ForeColor=[System.Drawing.Color]::FromArgb(79,70,229) }
     }
-    $b.Add_MouseEnter({ if ($this.Enabled -and $this.FlatAppearance.BorderSize -gt 0) { $this.Tag=$this.BackColor; $this.BackColor=[System.Drawing.Color]::FromArgb(238,242,255) } })
-    $b.Add_MouseLeave({ if ($this.Tag -is [System.Drawing.Color]) { $this.BackColor=$this.Tag } })
-    $b.Add_Resize({
-        try {
-            $r = [int]$this.Height; $w = [int]$this.Width; $h = [int]$this.Height
-            if ($w -le 0 -or $h -le 0 -or $r -le 0) { return }
-            $path = New-Object System.Drawing.Drawing2D.GraphicsPath
-            $path.AddArc(0,0,$r,$r,180,90); $path.AddArc($w-$r,0,$r,$r,270,90)
-            $path.AddArc($w-$r,$h-$r,$r,$r,0,90); $path.AddArc(0,$h-$r,$r,$r,90,90)
-            $path.CloseFigure(); $this.Region = New-Object System.Drawing.Region($path)
-        } catch { }
-    })
-    $b.FlatAppearance.MouseOverBackColor=[System.Drawing.Color]::FromArgb(238,242,255)
-    $b.FlatAppearance.MouseDownBackColor=[System.Drawing.Color]::FromArgb(224,231,255)
-    Set-Rounded $b $h
+    Register-Pill $b $style
     $parent.Controls.Add($b)
+    Set-PillRegion $b
     return $b
 }
 function New-PageTitle($parent,[string]$text,[string]$sub) {
@@ -404,8 +489,9 @@ foreach ($pg in @('Home','Cache','Residue','Repair','Startup','Privacy','Big','S
 function Show-Page([string]$name) {
     foreach ($k in $script:Pages.Keys) { $script:Pages[$k].Visible = ($k -eq $name) }
     foreach ($k in $script:NavButtons.Keys) {
-        if ($k -eq $name) { $script:NavButtons[$k].BackColor=$script:C_ACCENT; $script:NavButtons[$k].ForeColor=[System.Drawing.Color]::White; $script:NavButtons[$k].FlatAppearance.BorderColor=$script:C_ACCENT; $script:NavButtons[$k].FlatAppearance.BorderSize=0; $script:NavButtons[$k].FlatAppearance.MouseOverBackColor=$script:C_ACCENT }
-        else { $script:NavButtons[$k].BackColor=[System.Drawing.Color]::Transparent; $script:NavButtons[$k].ForeColor=$script:C_SUB; $script:NavButtons[$k].FlatAppearance.BorderSize=0; $script:NavButtons[$k].FlatAppearance.MouseOverBackColor=[System.Drawing.Color]::FromArgb(238,242,255) }
+        if ($k -eq $name) { $script:NavButtons[$k].BackColor=$script:C_ACCENT; $script:NavButtons[$k].ForeColor=[System.Drawing.Color]::White; $script:NavButtons[$k].FlatAppearance.BorderColor=$script:C_ACCENT; $script:NavButtons[$k].FlatAppearance.BorderSize=0; $script:NavButtons[$k].FlatAppearance.MouseOverBackColor=[System.Drawing.Color]::Transparent }
+        else { $script:NavButtons[$k].BackColor=[System.Drawing.Color]::Transparent; $script:NavButtons[$k].ForeColor=$script:C_SUB; $script:NavButtons[$k].FlatAppearance.BorderSize=0; $script:NavButtons[$k].FlatAppearance.MouseOverBackColor=[System.Drawing.Color]::Transparent }
+        $script:NavButtons[$k].Invalidate()
     }
     $script:CurrentPage = $name
     # v59: 列表卡片常驻窗体, 切页绝不换父容器(换父+锚定会把尺寸压没)
@@ -425,8 +511,9 @@ foreach ($nd in $navDefs) {
     $nb.FlatStyle='Flat'; $nb.FlatAppearance.BorderSize=0; $nb.BackColor=[System.Drawing.Color]::Transparent
     $nb.ForeColor=$script:C_SUB; $nb.Font=New-Object System.Drawing.Font('Microsoft YaHei UI',12)
     $nb.TextAlign='MiddleLeft'; $nb.Cursor=[System.Windows.Forms.Cursors]::Hand; $nb.FlatAppearance.MouseOverBackColor=[System.Drawing.Color]::FromArgb(238,242,255); $nb.FlatAppearance.MouseDownBackColor=[System.Drawing.Color]::FromArgb(224,231,255)
+    Register-Pill $nb 'nav'
     $nb.Add_Click({ Show-Page $this.Tag })
-    $pnlNav.Controls.Add($nb); $script:NavButtons[$nd[0]] = $nb; $ny += 52
+    $pnlNav.Controls.Add($nb); Set-PillRegion $nb; $script:NavButtons[$nd[0]] = $nb; $ny += 60
 }
 
 # ---- 首页: 健康分 + 三卡 + 大按钮 ----
@@ -463,17 +550,17 @@ function Update-StatCards {
     if (($bad+$warn+$ok) -gt 0) { $lblHealth.Text = "$([Math]::Max(0,100-$bad*10-$warn*3))"; $lblHealthSub.Text='体检完成，异常去「异常修复」页勾选修复' }
 }
 $btnSystemCheck = New-Button '一键体检' $pgHome 36 428 340 68 'primary'
-$btnOneClick = New-Button '一键清理安全垃圾' $pgHome 396 428 340 68 'primary'
+$btnOneClick = New-Button '一键清理安全垃圾' $pgHome 392 428 340 68 'primary'
 $btnScanAll = New-Button '扫描全部（含深度）' $pgHome 36 524 220 40 'ghost'
 
 # ---- 各功能页(每页大按钮<=6) ----
 New-PageTitle $script:Pages['Cache'] '垃圾清理' '绿色安全缓存可一键清；推测项默认不勾，逐项看路径。'
 $btnCache = New-Button '只扫缓存' $script:Pages['Cache'] 28 104 190 52 'primary'
-$btnDeep = New-Button '深度扫描' $script:Pages['Cache'] 232 104 190 52
-$btnCleanMgr = New-Button '系统磁盘清理' $script:Pages['Cache'] 436 104 200 52
-$btnAll = New-Button '全选安全项' $script:Pages['Cache'] 650 104 160 52 'ghost'
-$btnNone = New-Button '全不选' $script:Pages['Cache'] 824 104 110 52 'ghost'
-$btnClean = New-Button '删除已勾选' $script:Pages['Cache'] 948 104 104 52 'danger'
+$btnDeep = New-Button '深度扫描' $script:Pages['Cache'] 234 104 190 52
+$btnCleanMgr = New-Button '系统磁盘清理' $script:Pages['Cache'] 440 104 200 52
+$btnAll = New-Button '全选安全项' $script:Pages['Cache'] 656 104 160 52 'ghost'
+$btnNone = New-Button '全不选' $script:Pages['Cache'] 832 104 110 52 'ghost'
+$btnClean = New-Button '删除已勾选' $script:Pages['Cache'] 958 104 104 52 'danger'
 
 New-PageTitle $script:Pages['Residue'] '卸载残留' '卸了软件留下的尾巴，默认不勾，先进隔离区可恢复。'
 $btnResidue = New-Button '只扫卸载残留' $script:Pages['Residue'] 28 104 240 52 'primary'
@@ -3992,7 +4079,7 @@ try {
             if ($script:UpdateState.Remote -gt $script:Version) {
                 Set-Status "发现新版 v$($script:UpdateState.Remote)（当前 v$($script:Version)），点右上角「检查更新」可自动升级，不升也不影响使用。"
                 $btnUpdate.Text = "有新版 v$($script:UpdateState.Remote)"
-                $btnUpdate.BackColor = [System.Drawing.Color]::FromArgb(251, 191, 36); $btnUpdate.ForeColor = [System.Drawing.Color]::FromArgb(15,20,32)
+                $btnUpdate.BackColor = [System.Drawing.Color]::FromArgb(251, 191, 36); $btnUpdate.ForeColor = [System.Drawing.Color]::FromArgb(15,20,32); $btnUpdate.Invalidate()
             }
         }
     })
