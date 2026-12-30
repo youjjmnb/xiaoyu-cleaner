@@ -47,7 +47,7 @@ $ConfirmPreference = 'None'
 $script:QuarantineRoot = Join-Path $env:USERPROFILE 'XiaoyuCleanerQuarantine'
 $script:LogFile = Join-Path $env:USERPROFILE 'XiaoyuCleaner.log'
 # v54 版本号单一变量: 以后升级只改这一处, 标题/窗口/更新比对都引用它
-$script:Version = 66
+$script:Version = 67
 # v54 更新源(可配置): 主人 GitHub 仓 raw 地址, 仓里放 XiaoyuCleaner.bat + version.txt(纯数字版本号)
 $script:UpdateBatUrl = 'https://raw.githubusercontent.com/youjjmnb/xiaoyu-cleaner/main/XiaoyuCleaner.bat'
 $script:UpdateVersionUrl = 'https://raw.githubusercontent.com/youjjmnb/xiaoyu-cleaner/main/version.txt'
@@ -329,7 +329,7 @@ function Add-GradientBg($ctl) {
 }
 $form = New-Object System.Windows.Forms.Form
 $form.Text = "小鱼电脑清理 v$($script:Version)"
-$form.Size = New-Object System.Drawing.Size(1280, 800)
+$form.Size = New-Object System.Drawing.Size(1400, 880)
 $form.MinimumSize = New-Object System.Drawing.Size(1280, 800)
 $form.AutoScaleMode = 'None'  # v62: 固定布局, 防150%缩放字体放大错位截断(系统位图缩放保布局)
 $form.StartPosition = 'CenterScreen'
@@ -395,7 +395,7 @@ function Paint-Pill($s,$e) {
         $bb = New-Object System.Drawing.SolidBrush($bgc)
         try { $e.Graphics.FillRectangle($bb,[System.Drawing.RectangleF]::new([float]0,[float]0,$w,$h)) } finally { $bb.Dispose() }
         $selected = ($style -eq 'nav' -and $s.BackColor -eq $script:C_ACCENT)
-        $isPrimary = ($style -eq 'primary' -or $selected)
+        $isPrimary = ($style -eq 'primary' -or $style -eq 'repair' -or $selected)
         $shadowH = if ($isPrimary) { [float]3 } else { [float]0 }
         $bodyH = [float]($h - $shadowH)
         if ($isPrimary) {
@@ -409,7 +409,7 @@ function Paint-Pill($s,$e) {
             if (-not $s.Enabled) {
                 $fb = New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(226,232,240))
                 try { $e.Graphics.FillPath($fb,$path) } finally { $fb.Dispose() }
-                $fg = [System.Drawing.Color]::FromArgb(148,163,184)
+                $fg = [System.Drawing.Color]::FromArgb(100,116,139)
             } elseif ($isPrimary) {
                 $c1 = if ($down) { [System.Drawing.Color]::FromArgb(29,78,216) } elseif ($hover) { [System.Drawing.Color]::FromArgb(37,99,235) } else { [System.Drawing.Color]::FromArgb(59,130,246) }
                 $c2 = if ($down) { [System.Drawing.Color]::FromArgb(107,33,168) } elseif ($hover) { [System.Drawing.Color]::FromArgb(126,34,206) } else { [System.Drawing.Color]::FromArgb(147,51,234) }
@@ -428,16 +428,17 @@ function Paint-Pill($s,$e) {
                 try { $e.Graphics.FillPath($fb,$path) } finally { $fb.Dispose() }
                 $fg = [System.Drawing.Color]::FromArgb(185,28,28)
             } elseif ($style -eq 'nav') {
-                $fill = if ($down) { [System.Drawing.Color]::FromArgb(224,231,255) } elseif ($hover) { [System.Drawing.Color]::FromArgb(238,242,255) } else { $script:C_CARD }
+                $fill = if ($down) { [System.Drawing.Color]::FromArgb(224,231,255) } elseif ($hover) { [System.Drawing.Color]::FromArgb(238,242,255) } else { [System.Drawing.Color]::FromArgb(248,250,255) }
                 $fb = New-Object System.Drawing.SolidBrush($fill)
                 try { $e.Graphics.FillPath($fb,$path) } finally { $fb.Dispose() }
                 $fg = $script:C_SUB
             } else {
-                $fill = if ($down) { [System.Drawing.Color]::FromArgb(199,210,254) } elseif ($hover) { [System.Drawing.Color]::FromArgb(224,231,255) } else { [System.Drawing.Color]::FromArgb(238,242,255) }
+                $fill = if ($down) { [System.Drawing.Color]::FromArgb(199,210,254) } elseif ($hover) { [System.Drawing.Color]::FromArgb(224,231,255) } else { [System.Drawing.Color]::White }
                 $fb = New-Object System.Drawing.SolidBrush($fill)
                 try { $e.Graphics.FillPath($fb,$path) } finally { $fb.Dispose() }
                 $fg = [System.Drawing.Color]::FromArgb(79,70,229)
             }
+            if (-not $isPrimary -and $s.Enabled -and $style -ne 'nav') { $bp=New-Object System.Drawing.Pen([System.Drawing.Color]::FromArgb(199,210,254),[float]1); try { $e.Graphics.DrawPath($bp,$path) } finally { $bp.Dispose() } }
         } finally { $path.Dispose() }
         $tb = New-Object System.Drawing.SolidBrush($fg)
         $sf = New-Object System.Drawing.StringFormat
@@ -445,23 +446,12 @@ function Paint-Pill($s,$e) {
             $sf.LineAlignment=[System.Drawing.StringAlignment]::Center
             $sf.FormatFlags=[System.Drawing.StringFormatFlags]::NoWrap
             if ($style -eq 'nav') {
-                # 圆角小方块图标(统一符号)
                 try {
-                    $icons=@{Home='首';Cache='垃';Residue='卸';Repair='修';Startup='开';Privacy='隐';Big='大';Software='软';Toolbox='工'}
-                    $ic=[string]$icons[[string]$s.Tag]; if (-not $ic) { $ic='鱼' }
-                    $ip=New-Object System.Drawing.Drawing2D.GraphicsPath
-                    try {
-                        $ix=[float]12; $iy=[float](($bodyH-28)/2); $ir=[float]10
-                        $ip.AddArc($ix,$iy,$ir,$ir,180,90); $ip.AddArc($ix+28-$ir,$iy,$ir,$ir,270,90); $ip.AddArc($ix+28-$ir,$iy+28-$ir,$ir,$ir,0,90); $ip.AddArc($ix,$iy+28-$ir,$ir,$ir,90,90); $ip.CloseFigure()
-                        $ib=New-Object System.Drawing.SolidBrush($(if ($selected) { [System.Drawing.Color]::FromArgb(70,255,255,255) } else { [System.Drawing.Color]::FromArgb(224,231,255) }))
-                        try { $e.Graphics.FillPath($ib,$ip) } finally { $ib.Dispose() }
-                    } finally { $ip.Dispose() }
-                    $ifont=New-Object System.Drawing.Font('Microsoft YaHei UI',12,[System.Drawing.FontStyle]::Bold)
-                    $isf=New-Object System.Drawing.StringFormat
-                    try { $isf.Alignment=[System.Drawing.StringAlignment]::Center; $isf.LineAlignment=[System.Drawing.StringAlignment]::Center; $e.Graphics.DrawString($ic,$ifont,$tb,[System.Drawing.RectangleF]::new([float]12,[float](($bodyH-28)/2),[float]28,[float]28),$isf) } finally { $isf.Dispose(); $ifont.Dispose() }
+                    $db=New-Object System.Drawing.SolidBrush($(if ($selected) { [System.Drawing.Color]::White } else { [System.Drawing.Color]::FromArgb(148,163,184) }))
+                    try { $e.Graphics.FillEllipse($db,[float]18,[float](($bodyH-8)/2),[float]8,[float]8) } finally { $db.Dispose() }
                 } catch { }
                 $sf.Alignment=[System.Drawing.StringAlignment]::Near
-                $tr = [System.Drawing.RectangleF]::new([float]50,[float]0,[float]($w-56),$bodyH)
+                $tr = [System.Drawing.RectangleF]::new([float]38,[float]0,[float]($w-44),$bodyH)
             } else {
                 $sf.Alignment=[System.Drawing.StringAlignment]::Center
                 $tr = [System.Drawing.RectangleF]::new([float]4,[float]0,[float]($w-8),$bodyH)
@@ -498,24 +488,12 @@ function Register-Pill($b,[string]$style) {
 function New-Button([string]$text, $parent, [int]$x, [int]$y, [int]$w, [int]$h, [string]$style='normal') {
     if ($style -eq 'primary' -and $h -lt 52) { $h = 52 }
     $b = New-Object System.Windows.Forms.Button
-    $icon = ''
-    if ($text -match '体检|全面检测|扫描|查找|分析') { $icon='●  ' }
-    elseif ($text -match '清理|删除|彻底') { $icon='●  ' }
-    elseif ($text -match '修复|应用|卸载|禁用') { $icon='＋  ' }
-    elseif ($text -match '更新') { $icon='●  ' }
-    elseif ($text -match '停止') { $icon='■  ' }
-    elseif ($text -match '打开|查看|计划|预装|内存|电池|右键|Hosts|驱动|电源|组件') { $icon='●  ' }
-    elseif ($text -match '创建') { $icon='＋  ' }
-    elseif ($text -match '导出') { $icon='●  ' }
-    elseif ($text -match '全选') { $icon='●  ' }
-    elseif ($text -match '全不选|忽略') { $icon='○  ' }
-    elseif ($text -match '重启') { $icon='●  ' }
-    $b.Text = $icon + $text
+    $b.Text = $text
     $b.Location = New-Object System.Drawing.Point($x, $y)
     $b.Size = New-Object System.Drawing.Size($w, $h)
     switch ($style) {
-        'primary' { $b.Font=New-Object System.Drawing.Font('Microsoft YaHei UI',16,[System.Drawing.FontStyle]::Bold); $b.ForeColor=[System.Drawing.Color]::White }
-        'repair'  { $b.Font=New-Object System.Drawing.Font('Microsoft YaHei UI',12,[System.Drawing.FontStyle]::Bold); $b.ForeColor=[System.Drawing.Color]::FromArgb(79,70,229) }
+        'primary' { $b.Font=New-Object System.Drawing.Font('Microsoft YaHei UI',14,[System.Drawing.FontStyle]::Bold); $b.ForeColor=[System.Drawing.Color]::White }
+        'repair'  { $b.Font=New-Object System.Drawing.Font('Microsoft YaHei UI',13,[System.Drawing.FontStyle]::Bold); $b.ForeColor=[System.Drawing.Color]::White }
         'danger'  { $b.Font=New-Object System.Drawing.Font('Microsoft YaHei UI',12,[System.Drawing.FontStyle]::Bold); $b.ForeColor=[System.Drawing.Color]::FromArgb(185,28,28) }
         default   { $b.Font=New-Object System.Drawing.Font('Microsoft YaHei UI',12); $b.ForeColor=[System.Drawing.Color]::FromArgb(79,70,229) }
     }
@@ -526,10 +504,10 @@ function New-Button([string]$text, $parent, [int]$x, [int]$y, [int]$w, [int]$h, 
 }
 function New-PageTitle($parent,[string]$text,[string]$sub) {
     $t=New-Object System.Windows.Forms.Label; $t.Text=$text; $t.Location=New-Object System.Drawing.Point(28,18); $t.AutoSize=$true
-    $t.Font=New-Object System.Drawing.Font('Microsoft YaHei UI',22,[System.Drawing.FontStyle]::Bold); $t.ForeColor=$script:C_TEXT; $t.BackColor=$script:C_BG
+    $t.Font=New-Object System.Drawing.Font('Microsoft YaHei UI',20,[System.Drawing.FontStyle]::Bold); $t.ForeColor=$script:C_TEXT; $t.BackColor=$script:C_BG
     $parent.Controls.Add($t)
     $s=New-Object System.Windows.Forms.Label; $s.Text=$sub; $s.Location=New-Object System.Drawing.Point(30,58); $s.AutoSize=$true
-    $s.ForeColor=$script:C_SUB; $s.BackColor=$script:C_BG; $parent.Controls.Add($s)
+    $s.Font=New-Object System.Drawing.Font('Microsoft YaHei UI',11); $s.ForeColor=$script:C_SUB; $s.BackColor=$script:C_BG; $parent.Controls.Add($s)
     $div=New-Object System.Windows.Forms.Panel; $div.Location=New-Object System.Drawing.Point(28,92); $div.Size=New-Object System.Drawing.Size(1048,1)
     $div.Anchor='Top,Left,Right'; $div.BackColor=[System.Drawing.Color]::FromArgb(199,210,254); $parent.Controls.Add($div)
 }
@@ -588,12 +566,12 @@ $pgHome = $script:Pages['Home']
 $hourNow=(Get-Date).Hour; $greet=if ($hourNow -lt 6) {'夜深了，亲爱的'} elseif ($hourNow -lt 12) {'上午好，亲爱的'} elseif ($hourNow -lt 18) {'下午好，亲爱的'} else {'晚上好，亲爱的'}
 New-PageTitle $pgHome $greet '电脑状态一目了然，异常勾选后在软件里直接修复。'
 $cardHealth = New-Object System.Windows.Forms.Panel
-$cardHealth.Location=New-Object System.Drawing.Point(36,132); $cardHealth.Size=New-Object System.Drawing.Size(392,248); Style-Card $cardHealth ([System.Drawing.Color]::FromArgb(99,102,241)); $cardHealth.BackColor=$script:C_CARD
+$cardHealth.Location=New-Object System.Drawing.Point(36,132); $cardHealth.Size=New-Object System.Drawing.Size(392,208); Style-Card $cardHealth ([System.Drawing.Color]::FromArgb(99,102,241)); $cardHealth.BackColor=$script:C_CARD
 $pgHome.Controls.Add($cardHealth)
 $lblHealthCap = New-Object System.Windows.Forms.Label; $lblHealthCap.Text='健康分'; $lblHealthCap.Location=New-Object System.Drawing.Point(28,20); $lblHealthCap.AutoSize=$true
 $lblHealthCap.Font=New-Object System.Drawing.Font('Microsoft YaHei UI',16); $lblHealthCap.ForeColor=$script:C_SUB; $lblHealthCap.BackColor=$script:C_CARD; $cardHealth.Controls.Add($lblHealthCap)
 $lblHealth = New-Object System.Windows.Forms.Label; $lblHealth.Text='--'; $lblHealth.Visible=$false; $cardHealth.Controls.Add($lblHealth)
-$script:HealthRing = New-Object System.Windows.Forms.Panel; $script:HealthRing.Location=New-Object System.Drawing.Point(24,46); $script:HealthRing.Size=New-Object System.Drawing.Size(184,184); $script:HealthRing.BackColor=$script:C_CARD
+$script:HealthRing = New-Object System.Windows.Forms.Panel; $script:HealthRing.Location=New-Object System.Drawing.Point(24,36); $script:HealthRing.Size=New-Object System.Drawing.Size(160,160); $script:HealthRing.BackColor=$script:C_CARD
 $script:HealthRing.Add_Paint({ param($s2,$e)
     try {
         $e.Graphics.Clear($script:C_CARD)
@@ -601,7 +579,7 @@ $script:HealthRing.Add_Paint({ param($s2,$e)
         $e.Graphics.TextRenderingHint=[System.Drawing.Text.TextRenderingHint]::AntiAlias
         $score=-1; $parsed=0; if ([int]::TryParse([string]$lblHealth.Text,[ref]$parsed)) { $score=$parsed }
         $col=if ($score -lt 0) { [System.Drawing.Color]::FromArgb(148,163,184) } elseif ($score -ge 90) { [System.Drawing.Color]::FromArgb(22,163,74) } elseif ($score -ge 70) { [System.Drawing.Color]::FromArgb(99,102,241) } elseif ($score -ge 50) { [System.Drawing.Color]::FromArgb(217,119,6) } else { [System.Drawing.Color]::FromArgb(220,38,38) }
-        $rect=[System.Drawing.RectangleF]::new([float]14,[float]14,[float]156,[float]156)
+        $rect=[System.Drawing.RectangleF]::new([float]12,[float]12,[float]136,[float]136)
         $track=New-Object System.Drawing.Pen([System.Drawing.Color]::FromArgb(226,232,240),[float]16)
         try { $track.StartCap=[System.Drawing.Drawing2D.LineCap]::Round; $track.EndCap=[System.Drawing.Drawing2D.LineCap]::Round; $e.Graphics.DrawArc($track,$rect,[float]-90,[float]360) } finally { $track.Dispose() }
         if ($score -ge 0) {
@@ -609,31 +587,31 @@ $script:HealthRing.Add_Paint({ param($s2,$e)
             try { $pen.StartCap=[System.Drawing.Drawing2D.LineCap]::Round; $pen.EndCap=[System.Drawing.Drawing2D.LineCap]::Round; $e.Graphics.DrawArc($pen,$rect,[float]-90,[float]([Math]::Max(2,$score*3.6))) } finally { $pen.Dispose() }
         }
         $txt=if ($score -ge 0) { "$score" } else { '--' }
-        $font=New-Object System.Drawing.Font('Microsoft YaHei UI',44,[System.Drawing.FontStyle]::Bold)
+        $font=New-Object System.Drawing.Font('Microsoft YaHei UI',38,[System.Drawing.FontStyle]::Bold)
         $brush=New-Object System.Drawing.SolidBrush($script:C_TEXT); $sf=New-Object System.Drawing.StringFormat
-        try { $sf.Alignment=[System.Drawing.StringAlignment]::Center; $sf.LineAlignment=[System.Drawing.StringAlignment]::Center; $e.Graphics.DrawString($txt,$font,$brush,[System.Drawing.RectangleF]::new([float]24,[float]52,[float]136,[float]66),$sf) } finally { $sf.Dispose(); $brush.Dispose(); $font.Dispose() }
+        try { $sf.Alignment=[System.Drawing.StringAlignment]::Center; $sf.LineAlignment=[System.Drawing.StringAlignment]::Center; $e.Graphics.DrawString($txt,$font,$brush,[System.Drawing.RectangleF]::new([float]12,[float]42,[float]136,[float]60),$sf) } finally { $sf.Dispose(); $brush.Dispose(); $font.Dispose() }
         $font2=New-Object System.Drawing.Font('Microsoft YaHei UI',10); $brush2=New-Object System.Drawing.SolidBrush($script:C_SUB); $sf2=New-Object System.Drawing.StringFormat
-        try { $sf2.Alignment=[System.Drawing.StringAlignment]::Center; $e.Graphics.DrawString('健康分 / 100',$font2,$brush2,[System.Drawing.RectangleF]::new([float]24,[float]118,[float]136,[float]24),$sf2) } finally { $sf2.Dispose(); $brush2.Dispose(); $font2.Dispose() }
+        try { $sf2.Alignment=[System.Drawing.StringAlignment]::Center; $e.Graphics.DrawString('健康分 / 100',$font2,$brush2,[System.Drawing.RectangleF]::new([float]12,[float]102,[float]136,[float]24),$sf2) } finally { $sf2.Dispose(); $brush2.Dispose(); $font2.Dispose() }
     } catch { try { $fb=New-Object System.Drawing.SolidBrush($script:C_TEXT); $ff=New-Object System.Drawing.Font('Microsoft YaHei UI',36,[System.Drawing.FontStyle]::Bold); try { $e.Graphics.DrawString([string]$lblHealth.Text,$ff,$fb,[float]60,[float]70) } finally { $ff.Dispose(); $fb.Dispose() } } catch { } }
 })
 $cardHealth.Controls.Add($script:HealthRing)
-$lblHealthSub = New-Object System.Windows.Forms.Label; $lblHealthSub.Text='点「一键体检」后更新'; $lblHealthSub.Location=New-Object System.Drawing.Point(224,92); $lblHealthSub.Size=New-Object System.Drawing.Size(148,72)
+$lblHealthSub = New-Object System.Windows.Forms.Label; $lblHealthSub.Text='点「一键体检」后更新'; $lblHealthSub.Location=New-Object System.Drawing.Point(208,76); $lblHealthSub.Size=New-Object System.Drawing.Size(148,72)
 $lblHealthSub.ForeColor=$script:C_SUB; $lblHealthSub.BackColor=$script:C_CARD; $cardHealth.Controls.Add($lblHealthSub)
-$lblHealthTrend=New-Object System.Windows.Forms.Label; $lblHealthTrend.Text='异常越少，分数越高'; $lblHealthTrend.Location=New-Object System.Drawing.Point(224,168); $lblHealthTrend.Size=New-Object System.Drawing.Size(148,36); $lblHealthTrend.ForeColor=[System.Drawing.Color]::FromArgb(99,102,241); $lblHealthTrend.BackColor=$script:C_CARD; $cardHealth.Controls.Add($lblHealthTrend)
+$lblHealthTrend=New-Object System.Windows.Forms.Label; $lblHealthTrend.Text='异常越少，分数越高'; $lblHealthTrend.Location=New-Object System.Drawing.Point(208,148); $lblHealthTrend.Size=New-Object System.Drawing.Size(148,36); $lblHealthTrend.ForeColor=[System.Drawing.Color]::FromArgb(99,102,241); $lblHealthTrend.BackColor=$script:C_CARD; $cardHealth.Controls.Add($lblHealthTrend)
 $script:StatLabels = @{}; $script:StatTrends = @{}
 $statX = 448
 foreach ($sd in @(@('Bad','异常',[System.Drawing.Color]::FromArgb(220,38,38),'!','等待体检'),@('Warn','注意',[System.Drawing.Color]::FromArgb(217,119,6),'?','等待体检'),@('Ok','正常',[System.Drawing.Color]::FromArgb(22,163,74),'✓','等待体检'))) {
     $card = New-Object System.Windows.Forms.Panel
-    $card.Location=New-Object System.Drawing.Point($statX,132); $card.Size=New-Object System.Drawing.Size(196,248); Style-Card $card $sd[2]; $card.BackColor=$script:C_CARD
+    $card.Location=New-Object System.Drawing.Point($statX,132); $card.Size=New-Object System.Drawing.Size(196,208); Style-Card $card $sd[2]; $card.BackColor=$script:C_CARD
     $pgHome.Controls.Add($card)
     $dot=New-Object System.Windows.Forms.Panel; $dot.Location=New-Object System.Drawing.Point(22,22); $dot.Size=New-Object System.Drawing.Size(42,42); $dot.BackColor=$script:C_CARD; $dot.Tag=@($sd[2],$sd[3])
     $dot.Add_Paint({ param($s2,$e) try { $e.Graphics.Clear($script:C_CARD); $e.Graphics.TextRenderingHint=[System.Drawing.Text.TextRenderingHint]::AntiAlias; $e.Graphics.SmoothingMode=[System.Drawing.Drawing2D.SmoothingMode]::AntiAlias; $b=New-Object System.Drawing.SolidBrush($s2.Tag[0]); try { $e.Graphics.FillEllipse($b,[float]1,[float]1,[float]40,[float]40) } finally { $b.Dispose() }; $f=New-Object System.Drawing.Font('Microsoft YaHei UI',16,[System.Drawing.FontStyle]::Bold); $wb=New-Object System.Drawing.SolidBrush([System.Drawing.Color]::White); $sf=New-Object System.Drawing.StringFormat; try { $sf.Alignment=[System.Drawing.StringAlignment]::Center; $sf.LineAlignment=[System.Drawing.StringAlignment]::Center; $e.Graphics.DrawString([string]$s2.Tag[1],$f,$wb,[System.Drawing.RectangleF]::new([float]0,[float]0,[float]42,[float]42),$sf) } finally { $sf.Dispose(); $wb.Dispose(); $f.Dispose() } } catch { } })
     $card.Controls.Add($dot)
     $cap=New-Object System.Windows.Forms.Label; $cap.Text=$sd[1]; $cap.Location=New-Object System.Drawing.Point(76,28); $cap.AutoSize=$true
     $cap.Font=New-Object System.Drawing.Font('Microsoft YaHei UI',16,[System.Drawing.FontStyle]::Bold); $cap.ForeColor=$sd[2]; $cap.BackColor=$script:C_CARD; $card.Controls.Add($cap)
-    $num=New-Object System.Windows.Forms.Label; $num.Text='0'; $num.Location=New-Object System.Drawing.Point(20,82); $num.Size=New-Object System.Drawing.Size(160,82)
-    $num.Font=New-Object System.Drawing.Font('Microsoft YaHei UI',48,[System.Drawing.FontStyle]::Bold); $num.ForeColor=$sd[2]; $num.BackColor=$script:C_CARD; $card.Controls.Add($num)
-    $trend=New-Object System.Windows.Forms.Label; $trend.Text=$sd[4]; $trend.Location=New-Object System.Drawing.Point(24,178); $trend.Size=New-Object System.Drawing.Size(150,44); $trend.ForeColor=$script:C_SUB; $trend.BackColor=$script:C_CARD; $card.Controls.Add($trend)
+    $num=New-Object System.Windows.Forms.Label; $num.Text='0'; $num.Location=New-Object System.Drawing.Point(20,76); $num.Size=New-Object System.Drawing.Size(160,68)
+    $num.Font=New-Object System.Drawing.Font('Microsoft YaHei UI',40,[System.Drawing.FontStyle]::Bold); $num.ForeColor=$sd[2]; $num.BackColor=$script:C_CARD; $card.Controls.Add($num)
+    $trend=New-Object System.Windows.Forms.Label; $trend.Text=$sd[4]; $trend.Location=New-Object System.Drawing.Point(24,152); $trend.Size=New-Object System.Drawing.Size(150,44); $trend.ForeColor=$script:C_SUB; $trend.BackColor=$script:C_CARD; $card.Controls.Add($trend)
     $script:StatLabels[$sd[0]] = $num; $script:StatTrends[$sd[0]] = $trend; $statX += 212
 }
 function Update-StatCards {
@@ -652,9 +630,9 @@ function Update-StatCards {
         if ($script:HealthRing) { $script:HealthRing.Invalidate() }
     }
 }
-$btnSystemCheck = New-Button '一键体检' $pgHome 36 428 340 68 'primary'
-$btnOneClick = New-Button '一键清理安全垃圾' $pgHome 392 428 340 68 'primary'
-$btnScanAll = New-Button '扫描全部（含深度）' $pgHome 36 524 220 40 'ghost'
+$btnSystemCheck = New-Button '一键体检' $pgHome 36 372 340 60 'primary'
+$btnOneClick = New-Button '一键清理安全垃圾' $pgHome 392 372 340 60 'primary'
+$btnScanAll = New-Button '扫描全部（含深度）' $pgHome 36 456 240 44 'ghost'
 
 # ---- 各功能页(每页大按钮<=6) ----
 New-PageTitle $script:Pages['Cache'] '垃圾清理' '绿色安全缓存可一键清；推测项默认不勾，逐项看路径。'
@@ -717,9 +695,9 @@ $btnRepair5 = New-Button '应用已勾选' $tb 596 204 160 48 'repair'
 $btnAdmin = New-Button '管理员重启' $tb 732 140 180 48
 $btnEmptyQ = New-Button '彻底删除隔离区' $tb 732 204 200 48 'danger'
 
-$btnCancel = New-Button '停止扫描' $pnlHeader 900 12 120 40 'ghost'
+$btnCancel = New-Button '停止扫描' $pnlHeader 1020 12 120 40 'ghost'
 $btnCancel.Anchor='Top,Right'; $btnCancel.Enabled=$false
-$btnUpdate = New-Button '检查更新' $pnlHeader 1036 12 120 40 'normal'
+$btnUpdate = New-Button '检查更新' $pnlHeader 1156 12 120 40 'normal'
 $btnUpdate.Anchor='Top,Right'
 $script:CancelScan = $false
 $script:SeenRows = @{}
@@ -757,13 +735,14 @@ $list.Font = New-Object System.Drawing.Font('Microsoft YaHei UI', 10.5)
 $list.BackColor = $script:C_CARD
 $list.ForeColor = $script:C_TEXT
 $list.BorderStyle = 'None'
+$list.ShowItemToolTips = $true
 $rowImg = New-Object System.Windows.Forms.ImageList
-$rowImg.ImageSize = New-Object System.Drawing.Size(1, 36)
+$rowImg.ImageSize = New-Object System.Drawing.Size(1, 42)
 $list.SmallImageList = $rowImg
-[void]$list.Columns.Add('类型', 110)
-[void]$list.Columns.Add('建议', 90)
-[void]$list.Columns.Add('名称 / 路径', 380)
-[void]$list.Columns.Add('大小', 70)
+[void]$list.Columns.Add('类型', 96)
+[void]$list.Columns.Add('建议', 84)
+[void]$list.Columns.Add('名称 / 路径', 330)
+[void]$list.Columns.Add('大小', 64)
 [void]$list.Columns.Add('说明', 378)  # v62: 五列合计1008<=列表宽1028, 说明列不再被截断
 $script:ListCard.Controls.Add($list)
 $script:EmptyHint = New-Object System.Windows.Forms.Label
@@ -786,7 +765,7 @@ function Layout-ListCard {
         $h = [Math]::Max(160, $form.ClientSize.Height - $top - 64)
         $script:ListCard.Bounds = New-Object System.Drawing.Rectangle($x, $top, $w, $h)
         $list.Bounds = New-Object System.Drawing.Rectangle(10, 10, [Math]::Max(300,$w-20), [Math]::Max(140,$h-20))
-        try { if ($list.Columns.Count -ge 5) { $list.Columns[4].Width = [Math]::Max(200, $list.Width - 110 - 90 - 380 - 70 - 24) } } catch { }  # v62 说明列随窗宽伸缩
+        try { if ($list.Columns.Count -ge 5) { $list.Columns[4].Width = [Math]::Max(240, $list.Width - 96 - 84 - 330 - 64 - 24) } } catch { }  # v62 说明列随窗宽伸缩
         if ($script:EmptyHint) { $script:EmptyHint.Bounds = New-Object System.Drawing.Rectangle(10, 60, [Math]::Max(300,$w-20), 60) }
     } catch { }
 }
@@ -902,7 +881,8 @@ function Sort-Rows {
         foreach ($r in $sorted) {
             $item = New-Object System.Windows.Forms.ListViewItem($r.Texts[0])
             for ($k = 1; $k -lt $r.Texts.Count; $k++) { [void]$item.SubItems.Add($r.Texts[$k]) }
-            $item.UseItemStyleForSubItems = $false  # v57: 重建行也要设, 否则排序后徽章色失效
+            $item.ToolTipText = $note
+    $item.UseItemStyleForSubItems = $false  # v57: 重建行也要设, 否则排序后徽章色失效
             $item.Checked = $r.Checked
             $item.Tag = $r.Tag
             $item.BackColor = if (($rowIdx % 2) -eq 0) { $script:C_CARD } else { $script:C_CARD2 }; $rowIdx++  # v62 排序后重刷隔行色
