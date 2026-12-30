@@ -1,6 +1,6 @@
 ﻿@echo off
 chcp 65001 >nul
-title 小鱼电脑清理 v83
+title 小鱼电脑清理 v84
 if not defined XIAOYU_HIDDEN (set "XIAOYU_HIDDEN=1" & start "" /min "%~f0" & exit /b)
 set "XIAOYU_BAT=%~f0"
 echo 正在打开小鱼电脑清理，请稍等一下...
@@ -12,6 +12,7 @@ pause
 :done
 exit /b
 #__PS_START__
+# 小鱼电脑清理 v84（真修 Argument types do not match/PSEnumerableBinder: 日志证实 v82 前修复在读取勾选项整批抛错, v82 只改了 entries.ToArray 一处, 同类 @() 数组子表达式包混类型集合还剩十余处——@($list.CheckedItems|Where/ForEach) 元素是 ListViewItem 且 Tag 是哈希表、@($list.Items|...)、@($checked|Where/ForEach) 元素是含 Item 的哈希表、Sort-Rows 的 @($list.Items|...)/SubItems 文本颜色字体/@($rows|Sort-Object)、清理/一键清理/忽略按钮同款, PowerShell 5.1 把这类集合转 object[] 时在 PSToObjectArrayBinder 抛错; 本版全路径改 System.Collections.ArrayList + 索引循环逐项 Add, 禁止 @(...|Where/ForEach) 包 ListViewItem/Tag/修复条目混类型集合, entries 直接用 ArrayList 不再 ToArray, Sort-Rows 恢复原行改逐项建 List[ListViewItem] 不再强转数组; 其余功能防线同v83）
 # 小鱼电脑清理 v83（百分比进度: SFC/DISM/winget/安装器/搬家/TRIM/Defender等长任务进度条加粗并在右侧显示百分比数字; 输出有真实百分比就显示真实值, SFC/DISM两步还显示两步合计百分比; 系统没报真实百分比时按已用时间估算并明确标注「约/估算」, 最高估到95%不假装完成, 跑完才100%; 修复显示总进度(已完成项数/总项数+总百分比, 当前项内部进度折算进总进度); 下载改流式下载实时显示已下载/总大小/速度/真实百分比(服务器不给总大小时标注估算), 更新包与微软官方包都走它; 其余功能防线同v82）
 # 小鱼电脑清理 v82（修读取勾选项 Argument types do not match: 根因是 @() 数组子表达式直接包 New-Object 建的 Generic.List[object](元素含 ListViewItem/含它的哈希表时 PowerShell 转换抛错), v80/v81 修复都在 $checked=@($checkedList/$entries) 处整批中断; 全路径类型规范化——所有泛型 List 转数组一律 .ToArray()(共享缓存/预取脚本/计划任务 Execute/修复 entries), CheckedItems 直接 @() 改管道逐项物化, Prefetch-Data 出口把泛型 List 统一转 object[] 再给调用方; 新增系统修复页「导出日志」按钮: 日志复制到桌面 XiaoyuCleaner-log-时间.txt(含轮转 .old)并打开记事本, 修复页六按钮等宽重排响应式不截断; 其余功能防线同v81）
 # 小鱼电脑清理 v81（修一键勾选修复整批中断: Invoke-SysRepair 先把勾选项快照成纯数据(名称/代码/类型)再修, 不再依赖修复过程中可能被扫描重建的列表行; 逐项隔离——单项描述/状态/修复/汇总/取消勾选/写日志任一出错只记这一项失败, 不中断整批; 并行轻修复整池出错自动退回串行逐项修, 并行池内单项启动失败只记该项; 汇总弹窗与自动复检各自兜底, 复检启动失败只提示手动全面检测不再误报修复小错误; 外层异常状态栏带阶段与真实错误信息方便定位; 响应式布局: 窗口缩小/小屏时各页按钮按可用宽度等比收窄重排(一键勾选修复不再被截断), 页签字号随宽度收, 首页健康卡与工具箱分组标签同步缩放, 列表五列按列表宽度等比分配说明列不再挤出, 最小窗口降到920x620; 其余功能防线同v80）
@@ -68,7 +69,7 @@ $ConfirmPreference = 'None'
 $script:QuarantineRoot = Join-Path $env:USERPROFILE 'XiaoyuCleanerQuarantine'
 $script:LogFile = Join-Path $env:USERPROFILE 'XiaoyuCleaner.log'
 # v54 版本号单一变量: 以后升级只改这一处, 标题/窗口/更新比对都引用它
-$script:Version = 83
+$script:Version = 84
 # v54 更新源(可配置): 主人 GitHub 仓 raw 地址, 仓里放 XiaoyuCleaner.bat + version.txt(纯数字版本号)
 $script:UpdateBatUrl = 'https://raw.githubusercontent.com/youjjmnb/xiaoyu-cleaner/main/XiaoyuCleaner.bat'
 $script:UpdateVersionUrl = 'https://raw.githubusercontent.com/youjjmnb/xiaoyu-cleaner/main/version.txt'
@@ -1666,7 +1667,8 @@ function Get-Consequence([string]$type, [string]$name, [string]$action) {
 }
 function Sort-Rows {
     if (-not $list -or $list.Items.Count -lt 2) { return }
-    $original = @($list.Items | ForEach-Object { $_ })
+    $original = New-Object System.Collections.ArrayList  # v84 禁 @($list.Items|...): ListViewItem+Tag哈希表混类型转 object[] 抛 Argument types do not match
+    for ($oi = 0; $oi -lt $list.Items.Count; $oi++) { [void]$original.Add($list.Items[$oi]) }
     try {
         # v79 排序键先规范化成 int/long 再排: Tag 里混入字符串/空值时旧版 Sort-Object 比较会报 Argument types do not match
         $rows = New-Object System.Collections.Generic.List[object]
@@ -1679,17 +1681,25 @@ function Sort-Rows {
                 try { if ($null -ne $tag.Size) { $sizeKey = [long]$tag.Size } } catch { $sizeKey = 0 }
                 $tag.Rank = $rankKey; $tag.Level = $levelKey; $tag.Size = $sizeKey
             }
-            $texts = [string[]]@($i.SubItems | ForEach-Object { if ($null -eq $_.Text) { '' } else { [string]$_.Text } })
-            while ($texts.Count -lt 5) { $texts = [string[]]($texts + '') }
-            $subFore = @($i.SubItems | ForEach-Object { if ($_.ForeColor -is [System.Drawing.Color]) { $_.ForeColor } else { $script:C_SUB } })
-            $subFont = @($i.SubItems | ForEach-Object { if ($_.Font -is [System.Drawing.Font]) { $_.Font } else { $null } })
+            $textsList = New-Object System.Collections.Generic.List[string]  # v84 ArrayList/List 逐项 Add, 禁 @($i.SubItems|ForEach) 混类型转换
+            $subFore = New-Object System.Collections.ArrayList
+            $subFont = New-Object System.Collections.ArrayList
+            for ($sj = 0; $sj -lt $i.SubItems.Count; $sj++) {
+                $sub = $i.SubItems[$sj]
+                if ($null -eq $sub.Text) { $textsList.Add('') } else { $textsList.Add([string]$sub.Text) }
+                if ($sub.ForeColor -is [System.Drawing.Color]) { [void]$subFore.Add($sub.ForeColor) } else { [void]$subFore.Add($script:C_SUB) }
+                if ($sub.Font -is [System.Drawing.Font]) { [void]$subFont.Add($sub.Font) } else { [void]$subFont.Add($null) }
+            }
+            while ($textsList.Count -lt 5) { $textsList.Add('') }
+            $texts = $textsList.ToArray()
             $fore = $script:C_TEXT
             if ($i.ForeColor -is [System.Drawing.Color]) { $fore = $i.ForeColor }
             $rows.Add(@{ Texts = $texts; Checked = [bool]$i.Checked; Tag = $tag; Fore = $fore;
                         ToolTip = [string]$i.ToolTipText; SubFore = $subFore; SubFont = $subFont;
                         RankKey = $rankKey; LevelKey = $levelKey; SizeKey = $sizeKey })
         }
-        $sorted = @($rows | Sort-Object @{ Expression = { $_.RankKey } }, @{ Expression = { $_.LevelKey } }, @{ Expression = { $_.SizeKey }; Descending = $true })
+        $sorted = New-Object System.Collections.ArrayList  # v84 禁 @($rows|Sort-Object): 元素是含 Tag/颜色/字体的哈希表混类型
+        $rows | Sort-Object @{ Expression = { $_.RankKey } }, @{ Expression = { $_.LevelKey } }, @{ Expression = { $_.SizeKey }; Descending = $true } | ForEach-Object { [void]$sorted.Add($_) }
         $items = New-Object 'System.Collections.Generic.List[System.Windows.Forms.ListViewItem]'
         $rowIdx = 0
         foreach ($r in $sorted) {
@@ -1719,7 +1729,11 @@ function Sort-Rows {
         try {
             if ($list.Items.Count -eq 0 -and $original.Count -gt 0) {
                 $list.BeginUpdate()
-                try { $list.Items.AddRange([System.Windows.Forms.ListViewItem[]]$original) } finally { $list.EndUpdate() }
+                try {
+                    $restoreItems = New-Object 'System.Collections.Generic.List[System.Windows.Forms.ListViewItem]'
+                    foreach ($oi2 in $original) { if ($oi2 -is [System.Windows.Forms.ListViewItem]) { $restoreItems.Add($oi2) } }
+                    $list.Items.AddRange($restoreItems.ToArray())
+                } finally { $list.EndUpdate() }
             }
         } catch { }
         $script:SortPending = $false
@@ -3804,20 +3818,24 @@ function Remove-CacheContents([string]$path) {
 
 # ---------- 清理 ----------
 function Clean-Selected {
-    $sysChecked = @($list.CheckedItems | Where-Object { $_.Tag.Action -eq 'SysFix' })
+    $sysChecked = New-Object System.Collections.ArrayList  # v84 ArrayList 逐项 Add, 禁 @($list.CheckedItems|Where) 混类型转换
+    for ($cn = 0; $cn -lt $list.CheckedItems.Count; $cn++) { $cit = $list.CheckedItems[$cn]; if ($cit.Tag -and $cit.Tag.Action -eq 'SysFix') { [void]$sysChecked.Add($cit) } }
     if ($sysChecked.Count -gt 0) {
         foreach ($i in $sysChecked) { $i.Checked = $false }
         [void][System.Windows.Forms.MessageBox]::Show('勾选里有检测/修复类项目，它们不走删除，已自动取消勾选。要修它们请重新勾选后点「修复已勾选异常」。', '小鱼电脑清理')
     }
-    $dupChecked = @($list.CheckedItems | Where-Object { $_.Tag.Type -eq '重复文件' })
+    $dupChecked = New-Object System.Collections.ArrayList
+    for ($cn = 0; $cn -lt $list.CheckedItems.Count; $cn++) { $cit = $list.CheckedItems[$cn]; if ($cit.Tag -and $cit.Tag.Type -eq '重复文件') { [void]$dupChecked.Add($cit) } }
     foreach ($grp in ($dupChecked | Group-Object { $_.Tag.Extra })) {
-        $totalInGroup = @($list.Items | Where-Object { $_.Tag.Type -eq '重复文件' -and $_.Tag.Extra -eq $grp.Name }).Count
+        $totalInGroup = 0
+        for ($cn = 0; $cn -lt $list.Items.Count; $cn++) { $cit = $list.Items[$cn]; if ($cit.Tag -and $cit.Tag.Type -eq '重复文件' -and $cit.Tag.Extra -eq $grp.Name) { $totalInGroup++ } }
         if ($grp.Count -ge $totalInGroup -and $totalInGroup -gt 0) {
             $grp.Group[0].Checked = $false
             [void][System.Windows.Forms.MessageBox]::Show('重复文件有一组全勾了，已自动留下一份不删，每组至少留一份。', '小鱼电脑清理')
         }
     }
-    $checked = @($list.CheckedItems | ForEach-Object { $_ })
+    $checked = New-Object System.Collections.ArrayList
+    for ($cn = 0; $cn -lt $list.CheckedItems.Count; $cn++) { [void]$checked.Add($list.CheckedItems[$cn]) }
     if ($checked.Count -eq 0) {
         [void][System.Windows.Forms.MessageBox]::Show('还没有勾选任何项目。先扫描，再勾选要清理的。', '小鱼电脑清理')
         return
@@ -3845,7 +3863,8 @@ function Clean-Selected {
            $(if ($chkPermanent.Checked) { "· 卸载残留：永久删除，不可恢复！`n" }
              else { "· 卸载残留：移入隔离区 $script:QuarantineRoot，可恢复`n" }) +
            "· 注册表残留：先导出 .reg 备份到隔离区，再删除"
-    $hasResidue = $null -ne ($checked | Where-Object { $_.Tag.Type -notin @('缓存垃圾','推荐清理','微信QQ专清') -or $_.Tag.HighRisk } | Select-Object -First 1)
+    $hasResidue = $false
+    foreach ($cit in $checked) { if ($cit.Tag.Type -notin @('缓存垃圾','推荐清理','微信QQ专清') -or $cit.Tag.HighRisk) { $hasResidue = $true; break } }
     if ($hasResidue -and -not (Test-IsAdmin)) {
         $rp2 = [System.Windows.Forms.MessageBox]::Show(
             '这次包含残留/注册表等推测项。普通模式建不了系统还原点，误判恢复更麻烦。建议点「取消」先管理员重启建还原点；点「确定」仍继续清理。',
@@ -3869,7 +3888,8 @@ function Clean-Selected {
             }
         }
     }
-    $itemLines = @($checked | Select-Object -First 20 | ForEach-Object { '· ' + $_.SubItems[2].Text })
+    $itemLines = New-Object System.Collections.ArrayList
+    for ($cn = 0; $cn -lt [Math]::Min(20, $checked.Count); $cn++) { [void]$itemLines.Add('· ' + [string]$checked[$cn].SubItems[2].Text) }
     $msg += "`n`n待处理项目（前 $($itemLines.Count) 项）：`n" + ($itemLines -join "`n")
     if ($checked.Count -gt 20) { $msg += "`n……共 $($checked.Count) 项" }
     $r = [System.Windows.Forms.MessageBox]::Show($msg, '确认清理', [System.Windows.Forms.MessageBoxButtons]::YesNo, [System.Windows.Forms.MessageBoxIcon]::Warning, [System.Windows.Forms.MessageBoxDefaultButton]::Button2)
@@ -6169,9 +6189,11 @@ function Invoke-OneClickRepair {
     # v79 一键勾选修复: 勾选全部可修复的系统检测项(异常+注意, Action=SysFix 且有修复代码),
     # 其余行取消勾选防误修; 之后走 Invoke-SysRepair 原流程(确认弹窗列项+还原点+逐项修复+复检)
     try {
-        $fixable = @($list.Items | Where-Object {
-            try { $_.Tag -and $_.Tag.Type -eq '系统检测' -and $_.Tag.Action -eq 'SysFix' -and $_.Tag.Extra } catch { $false }
-        })
+        $fixable = New-Object System.Collections.ArrayList  # v84 ArrayList 逐项 Add, 禁 @($list.Items|Where) 混类型转换
+        for ($fn = 0; $fn -lt $list.Items.Count; $fn++) {
+            $fit = $list.Items[$fn]
+            try { if ($fit.Tag -and $fit.Tag.Type -eq '系统检测' -and $fit.Tag.Action -eq 'SysFix' -and $fit.Tag.Extra) { [void]$fixable.Add($fit) } } catch { }
+        }
         if ($fixable.Count -eq 0) { Set-Status '没有可一键修复的异常项，先点全面检测。'; return }
         $list.BeginUpdate()
         try {
@@ -6191,9 +6213,10 @@ function Invoke-SysRepair {
   # 汇总弹窗/自动复检各自兜底, 不再因批后环节误报"修复时有个小错误"把整批吞掉。
   $stage = '读取勾选项'
   try {
-    $entries = New-Object System.Collections.Generic.List[object]
+    $entries = New-Object System.Collections.ArrayList  # v84 ArrayList 逐项 Add, 条目含 ListViewItem/哈希表混类型禁 @() 与 ToArray 转换
     $seenFix = @{}
-    foreach ($ci in @($list.CheckedItems | ForEach-Object { $_ })) {
+    for ($cn = 0; $cn -lt $list.CheckedItems.Count; $cn++) {  # v84 索引循环读勾选项, 禁 @($list.CheckedItems|ForEach)——日志里整批抛错就是这类转换
+        $ci = $list.CheckedItems[$cn]
         try {
             if (-not $ci.Tag -or $ci.Tag.Action -ne 'SysFix' -or -not $ci.Tag.Extra) { continue }
             $code = [string]$ci.Tag.Extra
@@ -6201,29 +6224,31 @@ function Invoke-SysRepair {
             $seenFix[$code] = $true
             $nm = $code
             try { if ($ci.SubItems.Count -gt 2 -and $ci.SubItems[2].Text) { $nm = [string]$ci.SubItems[2].Text } } catch { }
-            $entries.Add(@{ Item = $ci; Name = $nm; Code = $code; Type = [string]$ci.Tag.Type })
+            [void]$entries.Add(@{ Item = $ci; Name = $nm; Code = $code; Type = [string]$ci.Tag.Type })
         } catch {
             try { Write-Log ("读取勾选项时跳过一行异常行: " + $_.Exception.Message) } catch { }
         }
     }
-    $checked = $entries.ToArray()  # v82 禁止 @($entries): @() 包 List[object](含 ListViewItem)抛 Argument types do not match
+    $checked = $entries  # v84 直接用 ArrayList(Count/索引/foreach 都够), 不再转 object[]
     if ($checked.Count -eq 0) {
         try { [void][System.Windows.Forms.MessageBox]::Show('先在检测/开机加速/软件卸载等列表里勾选要修复的项，再点这个按钮。', '修复已勾选异常') } catch { }
         return
     }
     $stage = '生成确认清单'
-    $lines = @($checked | ForEach-Object {
-        $desc = $_.Code
-        try { $desc = Get-FixDescription $_.Code } catch { }
-        '· ' + $_.Name + '：' + $desc
-    })
+    $lines = New-Object System.Collections.ArrayList
+    foreach ($cent in $checked) {
+        $desc = $cent.Code
+        try { $desc = Get-FixDescription $cent.Code } catch { }
+        [void]$lines.Add('· ' + $cent.Name + '：' + $desc)
+    }
     $r = [System.Windows.Forms.MessageBox]::Show(
         ("确定修复已勾选的 $($checked.Count) 项吗？`n`n" + ($lines -join "`n") + "`n`n修复前会先尝试创建系统还原点。"),
         '确认修复', [System.Windows.Forms.MessageBoxButtons]::YesNo, [System.Windows.Forms.MessageBoxIcon]::Question, [System.Windows.Forms.MessageBoxDefaultButton]::Button2)
     if ($r -ne 'Yes') { return }
     $stage = '创建还原点'
-    $mutating = @($checked | Where-Object { $_.Code -notmatch '^(OpenUrl:|OpenDeviceMgr|OpenCleanMgr|OpenTaskMgr|FixEventLog)' })
-    if ($mutating.Count -gt 0) {
+    $mutatingCount = 0
+    foreach ($cent in $checked) { if ($cent.Code -notmatch '^(OpenUrl:|OpenDeviceMgr|OpenCleanMgr|OpenTaskMgr|FixEventLog)') { $mutatingCount++ } }
+    if ($mutatingCount -gt 0) {
         if (Test-IsAdmin) {
             try { Set-ProgressPercent 2 '约2%'; Set-Status '修复总进度约2%（估算）· 修复前正在创建系统还原点……'; Pump-UI } catch { }
             try {
@@ -6261,7 +6286,8 @@ function Invoke-SysRepair {
             try { Set-Status "正在并行修复 $($lightIdx.Count) 项互不依赖的轻修复（服务/开关/DNS类），重修复随后逐项串行……"; Pump-UI } catch { }
             $parResults = $null
             try {
-                $lightCodes = @($lightIdx | ForEach-Object { $checked[$_].Code })
+                $lightCodes = New-Object System.Collections.ArrayList
+                foreach ($lix in $lightIdx) { [void]$lightCodes.Add([string]$checked[$lix].Code) }
                 $parResults = Invoke-LightFixesParallel $lightCodes
             } catch {
                 # v81 并行整池出错不中断整批: 退回串行逐项修
@@ -6348,7 +6374,9 @@ function Invoke-SysRepair {
     catch { try { Write-Log ("修复结果弹窗失败(结果已记日志): " + $_.Exception.Message) } catch { } }
     $stage = '自动复检'
     try {
-        if (@($checked | Where-Object { $_.Type -eq '系统检测' }).Count -gt 0) {
+        $hasSysDetect = $false
+        foreach ($cent in $checked) { if ($cent.Type -eq '系统检测') { $hasSysDetect = $true; break } }
+        if ($hasSysDetect) {
             try { Set-Status '修复完成，正在复检刷新状态……' } catch { }
             $recheckCat = if ($script:SysScanCat) { $script:SysScanCat } else { 'All' }
             Start-BackgroundScan "Scan-System '$recheckCat'" $null
@@ -6373,12 +6401,13 @@ function Invoke-SysRepair {
 
 $btnOneClick.Add_Click({
     Start-BackgroundScan 'Scan-Cache' {
-        $safe = @($list.CheckedItems | Where-Object { $_.Tag.Type -eq '缓存垃圾' -and $_.Tag.Level -eq 0 -and -not $_.Tag.HighRisk -and $_.Tag.Action -in @('CacheFolder','CacheFiles') })  # v53 一键绝不碰残留/注册表/高危缓存/检测行
+        $safe = New-Object System.Collections.ArrayList  # v84 ArrayList 逐项 Add, 禁 @($list.CheckedItems|Where) 混类型转换; v53 一键绝不碰残留/注册表/高危缓存/检测行
+        for ($cn = 0; $cn -lt $list.CheckedItems.Count; $cn++) { $cit = $list.CheckedItems[$cn]; if ($cit.Tag -and $cit.Tag.Type -eq '缓存垃圾' -and $cit.Tag.Level -eq 0 -and -not $cit.Tag.HighRisk -and $cit.Tag.Action -in @('CacheFolder','CacheFiles')) { [void]$safe.Add($cit) } }
         if ($safe.Count -eq 0) {
             Set-Status '没扫到可安全清理的缓存，电脑已经很干净啦。'
             return
         }
-        foreach ($i in $list.Items) { $i.Checked = ($i.Tag.Type -eq '缓存垃圾' -and $safe -contains $i) }
+        foreach ($i in $list.Items) { $i.Checked = ($i.Tag.Type -eq '缓存垃圾' -and $safe.Contains($i)) }
         Clean-Selected
     }
 })
@@ -6442,7 +6471,8 @@ $btnExportLog.Add_Click({
     }
 })
 $btnIgnore.Add_Click({
-    $toIgnore = @($list.CheckedItems | Where-Object { $_.Tag.Path })
+    $toIgnore = New-Object System.Collections.ArrayList
+    for ($cn = 0; $cn -lt $list.CheckedItems.Count; $cn++) { $cit = $list.CheckedItems[$cn]; if ($cit.Tag -and $cit.Tag.Path) { [void]$toIgnore.Add($cit) } }
     if ($toIgnore.Count -eq 0) { Set-Status '先勾选要忽略的项目，再点这个按钮。'; return }
     foreach ($i in $toIgnore) {
         if (-not $script:IgnorePaths.ContainsKey($i.Tag.Path.ToLowerInvariant())) {
