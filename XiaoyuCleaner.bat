@@ -1,6 +1,6 @@
 ﻿@echo off
 chcp 65001 >nul
-title 小鱼电脑清理 v81
+title 小鱼电脑清理 v82
 if not defined XIAOYU_HIDDEN (set "XIAOYU_HIDDEN=1" & start "" /min "%~f0" & exit /b)
 set "XIAOYU_BAT=%~f0"
 echo 正在打开小鱼电脑清理，请稍等一下...
@@ -12,6 +12,7 @@ pause
 :done
 exit /b
 #__PS_START__
+# 小鱼电脑清理 v82（修读取勾选项 Argument types do not match: 根因是 @() 数组子表达式直接包 New-Object 建的 Generic.List[object](元素含 ListViewItem/含它的哈希表时 PowerShell 转换抛错), v80/v81 修复都在 $checked=@($checkedList/$entries) 处整批中断; 全路径类型规范化——所有泛型 List 转数组一律 .ToArray()(共享缓存/预取脚本/计划任务 Execute/修复 entries), CheckedItems 直接 @() 改管道逐项物化, Prefetch-Data 出口把泛型 List 统一转 object[] 再给调用方; 新增系统修复页「导出日志」按钮: 日志复制到桌面 XiaoyuCleaner-log-时间.txt(含轮转 .old)并打开记事本, 修复页六按钮等宽重排响应式不截断; 其余功能防线同v81）
 # 小鱼电脑清理 v81（修一键勾选修复整批中断: Invoke-SysRepair 先把勾选项快照成纯数据(名称/代码/类型)再修, 不再依赖修复过程中可能被扫描重建的列表行; 逐项隔离——单项描述/状态/修复/汇总/取消勾选/写日志任一出错只记这一项失败, 不中断整批; 并行轻修复整池出错自动退回串行逐项修, 并行池内单项启动失败只记该项; 汇总弹窗与自动复检各自兜底, 复检启动失败只提示手动全面检测不再误报修复小错误; 外层异常状态栏带阶段与真实错误信息方便定位; 响应式布局: 窗口缩小/小屏时各页按钮按可用宽度等比收窄重排(一键勾选修复不再被截断), 页签字号随宽度收, 首页健康卡与工具箱分组标签同步缩放, 列表五列按列表宽度等比分配说明列不再挤出, 最小窗口降到920x620; 其余功能防线同v80）
 # 小鱼电脑清理 v80（更新不用VPN: 更新源直连失败自动依次切国内镜像加速 gh-proxy/tvv/ghproxy.imciel/fastgit/github.ednovas/xsadwsd + jsDelivr CDN 兜底, 版本检查与bat下载都走同一套源顺序, 某个源读到旧版本号不误报最新、继续找更高版本, 找到新版即停; 校验不变: 大小/启动标记/版本号/语法解析/CRLF 全过才替换, 镜像给错文件校验不过自动换下一个源; 其余功能防线同v79）
 # 小鱼电脑清理 v79（修全面检测完成/点修复后弹 Unhandled exception Argument types do not match: Sort-Rows 排序键预先规范化为 int/long、Tag 类型写回、Texts 空值兜底、ForeColor/Font 类型校验后才赋值、列表重建失败恢复原行; Update-StatCards 颜色改显式分支赋值并守卫 Tag/SubItems; 字体字号显式 float; MessageBox 按钮/图标/默认按钮改显式枚举不再靠字符串转换; ScanTimer Tick 与 Invoke-SysRepair 外层 try/catch 记录日志+状态栏提示; 全局 ThreadException/UnhandledException 兜底不弹窗; 新增系统修复页一键勾选修复按钮: 一键勾选全部可修复的系统检测异常/注意项并走原确认弹窗+还原点流程; 其余功能防线同v78）
@@ -66,7 +67,7 @@ $ConfirmPreference = 'None'
 $script:QuarantineRoot = Join-Path $env:USERPROFILE 'XiaoyuCleanerQuarantine'
 $script:LogFile = Join-Path $env:USERPROFILE 'XiaoyuCleaner.log'
 # v54 版本号单一变量: 以后升级只改这一处, 标题/窗口/更新比对都引用它
-$script:Version = 81
+$script:Version = 82
 # v54 更新源(可配置): 主人 GitHub 仓 raw 地址, 仓里放 XiaoyuCleaner.bat + version.txt(纯数字版本号)
 $script:UpdateBatUrl = 'https://raw.githubusercontent.com/youjjmnb/xiaoyu-cleaner/main/XiaoyuCleaner.bat'
 $script:UpdateVersionUrl = 'https://raw.githubusercontent.com/youjjmnb/xiaoyu-cleaner/main/version.txt'
@@ -198,7 +199,7 @@ function Get-CachedProcesses([int]$ttlSec = 20) {
     foreach ($p in (Get-Process -ErrorAction SilentlyContinue)) {
         try { $list.Add(@{ Id = [int]$p.Id; ProcessName = [string]$p.ProcessName; WorkingSet64 = [long]$p.WorkingSet64 }) } catch { }
     }
-    $arr = @($list)
+    $arr = $list.ToArray()
     Set-SharedCacheEntry 'Processes' $arr
     return $arr
 }
@@ -209,7 +210,7 @@ function Get-CachedServices([int]$ttlSec = 45) {
     foreach ($s in (Get-Service -ErrorAction SilentlyContinue)) {
         $list.Add(@{ Name = [string]$s.Name; DisplayName = [string]$s.DisplayName; Status = [string]$s.Status; StartType = [string]$s.StartType })
     }
-    $arr = @($list)
+    $arr = $list.ToArray()
     Set-SharedCacheEntry 'Services' $arr
     return $arr
 }
@@ -222,7 +223,7 @@ function Get-CachedUninstallApps([int]$ttlSec = 30) {
             $list.Add(@{ DisplayName = [string]$app.DisplayName; DisplayVersion = [string]$app.DisplayVersion; Publisher = [string]$app.Publisher; EstimatedSize = $app.EstimatedSize; UninstallString = [string]$app.UninstallString; InstallLocation = [string]$app.InstallLocation; DisplayIcon = [string]$app.DisplayIcon })
         }
     }
-    $arr = @($list)
+    $arr = $list.ToArray()
     Set-SharedCacheEntry 'UninstallApps' $arr
     return $arr
 }
@@ -234,10 +235,10 @@ function Get-CachedScheduledTasks([int]$ttlSec = 45) {
         foreach ($task in (Get-ScheduledTask -ErrorAction SilentlyContinue)) {
             $execs = New-Object System.Collections.Generic.List[string]
             foreach ($act in $task.Actions) { if ($act.Execute) { $execs.Add([string]$act.Execute) } }
-            $list.Add(@{ TaskName = [string]$task.TaskName; TaskPath = [string]$task.TaskPath; State = [string]$task.State; Execute = @($execs) })
+            $list.Add(@{ TaskName = [string]$task.TaskName; TaskPath = [string]$task.TaskPath; State = [string]$task.State; Execute = $execs.ToArray() })
         }
     } catch { if ($_.Exception.Message -eq 'XIAOYU_USER_CANCEL') { throw } }
-    $arr = @($list)
+    $arr = $list.ToArray()
     Set-SharedCacheEntry 'ScheduledTasks' $arr
     return $arr
 }
@@ -250,7 +251,7 @@ function Get-CachedAppx([int]$ttlSec = 60) {
             $list.Add(@{ Name = [string]$app.Name; Version = [string]$app.Version; PackageFullName = [string]$app.PackageFullName; PackageFamilyName = [string]$app.PackageFamilyName; PublisherDisplayName = [string]$app.PublisherDisplayName; IsFramework = [bool]$app.IsFramework })
         }
     } catch { if ($_.Exception.Message -eq 'XIAOYU_USER_CANCEL') { throw } }
-    $arr = @($list)
+    $arr = $list.ToArray()
     Set-SharedCacheEntry 'AppxPackages' $arr
     return $arr
 }
@@ -1206,11 +1207,12 @@ $btnQuarantine = New-Button '打开隔离区' $script:Pages['Residue'] 452 76 20
 $btnIgnore = New-Button '忽略已勾选' $script:Pages['Residue'] 664 76 200 40 'ghost'
 
 New-PageTitle $script:Pages['Repair'] '系统修复' ''
-$btnSystemCheck2 = New-Button '全面检测' $script:Pages['Repair'] 28 128 200 40 'primary'
-$btnRepair = New-Button '修复已勾选异常' $script:Pages['Repair'] 240 128 200 40 'repair'
-$btnRestore = New-Button '创建还原点' $script:Pages['Repair'] 452 128 200 40
-$btnReport = New-Button '导出报告' $script:Pages['Repair'] 664 128 200 40 'ghost'
-$btnOneClickRepair = New-Button '一键勾选修复' $script:Pages['Repair'] 876 128 200 40 'repair'
+$btnSystemCheck2 = New-Button '全面检测' $script:Pages['Repair'] 28 128 164 40 'primary'
+$btnRepair = New-Button '修复已勾选异常' $script:Pages['Repair'] 204 128 164 40 'repair'
+$btnRestore = New-Button '创建还原点' $script:Pages['Repair'] 380 128 164 40
+$btnReport = New-Button '导出报告' $script:Pages['Repair'] 556 128 164 40 'ghost'
+$btnOneClickRepair = New-Button '一键勾选修复' $script:Pages['Repair'] 732 128 164 40 'repair'
+$btnExportLog = New-Button '导出日志' $script:Pages['Repair'] 908 128 164 40 'ghost'  # v82 导出日志到桌面
 # v72 Legion Zone 式分类页签: 全部+游戏异常/DLL/运行库/系统优化/卡慢优化/电脑声音
 $script:SysScanCat = 'All'
 $script:RepairTabButtons = @()
@@ -2215,7 +2217,7 @@ function Get-WeakTokens {
     try {
         foreach ($task in @(Get-CachedScheduledTasks 45)) {
             Add-Token $tokens $task.TaskName
-            foreach ($exe in @($task.Execute)) { if ($exe) { Add-Token $tokens ([IO.Path]::GetFileNameWithoutExtension([string]$exe)) } }
+            foreach ($exe in @($task.Execute | ForEach-Object { $_ })) { if ($exe) { Add-Token $tokens ([IO.Path]::GetFileNameWithoutExtension([string]$exe)) } }
         }
     } catch { if ($_.Exception.Message -eq 'XIAOYU_USER_CANCEL') { throw } }
     $script:CachedWeakTokens = $tokens
@@ -2894,7 +2896,7 @@ function Scan-System([string]$cat = 'All') {
         @{ Key = 'Services'; Script = @'
 $list = New-Object System.Collections.Generic.List[object]
 foreach ($s in (Get-Service -ErrorAction SilentlyContinue)) { $list.Add(@{ Name = [string]$s.Name; DisplayName = [string]$s.DisplayName; Status = [string]$s.Status; StartType = [string]$s.StartType }) }
-@($list)
+$list.ToArray()
 '@ },
         @{ Key = 'UninstallApps'; Script = @'
 $list = New-Object System.Collections.Generic.List[object]
@@ -2903,7 +2905,7 @@ foreach ($k in @('HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*','
         $list.Add(@{ DisplayName = [string]$app.DisplayName; DisplayVersion = [string]$app.DisplayVersion; Publisher = [string]$app.Publisher; EstimatedSize = $app.EstimatedSize; UninstallString = [string]$app.UninstallString; InstallLocation = [string]$app.InstallLocation; DisplayIcon = [string]$app.DisplayIcon })
     }
 }
-@($list)
+$list.ToArray()
 '@ },
         @{ Key = 'SoundDevices'; Script = @'
 $list = New-Object System.Collections.Generic.List[object]
@@ -2921,7 +2923,7 @@ foreach ($d in (Get-CimInstance Win32_PnPEntity -Filter "PNPClass='MEDIA'" -Prop
 if ($list.Count -eq 0) {
     foreach ($d in (Get-CimInstance Win32_SoundDevice -Property Name,Status -ErrorAction SilentlyContinue)) { $list.Add(@{ Name = [string]$d.Name; Status = [string]$d.Status; ErrorCode = 0; Manufacturer = ''; DriverVersion = ''; DriverProvider = ''; DriverDateText = '' }) }
 }
-@($list)
+$list.ToArray()
 '@ },
         @{ Key = 'AudioEndpoints'; Script = @'
 try { @(Get-PnpDevice -Class AudioEndpoint -Status OK -ErrorAction Stop | ForEach-Object { [string]$_.FriendlyName }) } catch { @() }
@@ -2933,12 +2935,12 @@ foreach ($p in (Get-Printer -ErrorAction Stop)) {
     try { $jobs = @(Get-PrintJob -PrinterName $p.Name -ErrorAction Stop).Count } catch { $jobs = 0 }
     $list.Add(@{ Name = [string]$p.Name; Default = [bool]$p.Default; PrinterStatus = [string]$p.PrinterStatus; Jobs = [int]$jobs })
 }
-@($list)
+$list.ToArray()
 '@ },
         @{ Key = 'NetAdapters'; Script = @'
 $list = New-Object System.Collections.Generic.List[object]
 foreach ($a in (Get-NetAdapter -ErrorAction SilentlyContinue | Where-Object { $_.Status -eq 'Up' })) { $list.Add(@{ Name = [string]$a.Name; InterfaceDescription = [string]$a.InterfaceDescription; LinkSpeed = [string]$a.LinkSpeed }) }
-@($list)
+$list.ToArray()
 '@ },
         @{ Key = 'Gateways'; Script = @'
 @(Get-NetIPConfiguration -ErrorAction SilentlyContinue | Where-Object { $_.IPv4Address } | ForEach-Object { $_.IPv4DefaultGateway.NextHop } | Where-Object { $_ } | ForEach-Object { [string]$_ })
@@ -2956,7 +2958,7 @@ foreach ($g in (Get-CimInstance Win32_VideoController -Property Name,DriverVersi
     } catch { $dateText = '' }
     $list.Add(@{ Name = [string]$g.Name; DriverVersion = [string]$g.DriverVersion; DriverDateText = $dateText; Status = [string]$g.Status })
 }
-@($list)
+$list.ToArray()
 '@ },
         @{ Key = 'XboxApp'; Script = @'
 $null -ne (Get-AppxPackage -Name 'Microsoft.GamingApp' -ErrorAction SilentlyContinue)
@@ -2964,12 +2966,12 @@ $null -ne (Get-AppxPackage -Name 'Microsoft.GamingApp' -ErrorAction SilentlyCont
         @{ Key = 'LogicalDisks'; Script = @'
 $list = New-Object System.Collections.Generic.List[object]
 foreach ($d in (Get-CimInstance Win32_LogicalDisk -Filter 'DriveType=3' -Property DeviceID,FreeSpace,Size -ErrorAction SilentlyContinue)) { $list.Add(@{ DeviceID = [string]$d.DeviceID; FreeSpace = [long]$d.FreeSpace; Size = [long]$d.Size }) }
-@($list)
+$list.ToArray()
 '@ },
         @{ Key = 'PhysicalDisks'; Script = @'
 $list = New-Object System.Collections.Generic.List[object]
 foreach ($pd in (Get-PhysicalDisk -ErrorAction Stop)) { $list.Add(@{ FriendlyName = [string]$pd.FriendlyName; MediaType = [string]$pd.MediaType; HealthStatus = [string]$pd.HealthStatus }) }
-@($list)
+$list.ToArray()
 '@ },
         @{ Key = 'OsMemory'; Script = @'
 $os = Get-CimInstance Win32_OperatingSystem -Property TotalVisibleMemorySize,FreePhysicalMemory -ErrorAction SilentlyContinue
@@ -2978,7 +2980,7 @@ if ($os) { @{ TotalVisibleMemorySize = [long]$os.TotalVisibleMemorySize; FreePhy
         @{ Key = 'Processes'; Script = @'
 $list = New-Object System.Collections.Generic.List[object]
 foreach ($p in (Get-Process -ErrorAction SilentlyContinue)) { try { $list.Add(@{ Id = [int]$p.Id; ProcessName = [string]$p.ProcessName; WorkingSet64 = [long]$p.WorkingSet64 }) } catch { } }
-@($list)
+$list.ToArray()
 '@ },
         @{ Key = 'CpuLoad'; Script = @'
 try { (Get-CimInstance Win32_Processor -Property LoadPercentage -ErrorAction Stop | Measure-Object -Property LoadPercentage -Average).Average } catch { $null }
@@ -3004,7 +3006,7 @@ $dc = @($ev | Where-Object { $_.ProviderName -eq 'Microsoft-Windows-DistributedC
         @{ Key = 'BadDevices'; Script = @'
 $list = New-Object System.Collections.Generic.List[object]
 foreach ($bd in (Get-CimInstance Win32_PnPEntity -Filter 'ConfigManagerErrorCode <> 0' -Property Name,ConfigManagerErrorCode,Status -ErrorAction SilentlyContinue)) { $list.Add(@{ Name = [string]$bd.Name; ConfigManagerErrorCode = $bd.ConfigManagerErrorCode; Status = [string]$bd.Status }) }
-@($list)
+$list.ToArray()
 '@ }
     )
     if ($cat -ne 'All') {
@@ -3023,7 +3025,13 @@ foreach ($bd in (Get-CimInstance Win32_PnPEntity -Filter 'ConfigManagerErrorCode
     function Prefetch-Data([string]$key) {
         $e = $prefetch[$key]
         if (-not $e -or $e.State -ne 'Ok') { return $null }
-        return $e.Data
+        $d = $e.Data
+        # v82 出口统一规范化: 泛型 List 转 object[] 再给调用方, 调用方 @() 包普通数组安全;
+        # 哈希表/布尔/字符串等单值原样返回(OsMemory/XboxApp 等)
+        if ($d -is [System.Collections.IList] -and $d -isnot [array] -and $d -isnot [string]) {
+            try { return ,$d.ToArray() } catch { return $d }
+        }
+        return $d
     }
     function Prefetch-TimedOut([string]$key) {
         $e = $prefetch[$key]
@@ -3685,7 +3693,7 @@ function Clean-Selected {
             [void][System.Windows.Forms.MessageBox]::Show('重复文件有一组全勾了，已自动留下一份不删，每组至少留一份。', '小鱼电脑清理')
         }
     }
-    $checked = @($list.CheckedItems)
+    $checked = @($list.CheckedItems | ForEach-Object { $_ })
     if ($checked.Count -eq 0) {
         [void][System.Windows.Forms.MessageBox]::Show('还没有勾选任何项目。先扫描，再勾选要清理的。', '小鱼电脑清理')
         return
@@ -6050,7 +6058,7 @@ function Invoke-SysRepair {
   try {
     $entries = New-Object System.Collections.Generic.List[object]
     $seenFix = @{}
-    foreach ($ci in @($list.CheckedItems)) {
+    foreach ($ci in @($list.CheckedItems | ForEach-Object { $_ })) {
         try {
             if (-not $ci.Tag -or $ci.Tag.Action -ne 'SysFix' -or -not $ci.Tag.Extra) { continue }
             $code = [string]$ci.Tag.Extra
@@ -6063,7 +6071,7 @@ function Invoke-SysRepair {
             try { Write-Log ("读取勾选项时跳过一行异常行: " + $_.Exception.Message) } catch { }
         }
     }
-    $checked = @($entries)
+    $checked = $entries.ToArray()  # v82 禁止 @($entries): @() 包 List[object](含 ListViewItem)抛 Argument types do not match
     if ($checked.Count -eq 0) {
         try { [void][System.Windows.Forms.MessageBox]::Show('先在检测/开机加速/软件卸载等列表里勾选要修复的项，再点这个按钮。', '修复已勾选异常') } catch { }
         return
@@ -6263,6 +6271,26 @@ $btnReport.Add_Click({
     Set-Content -LiteralPath $report -Value $lines -Encoding UTF8
     Set-Status "报告已导出到桌面 $(Split-Path $report -Leaf)，共 $($list.Items.Count) 项。报告含本机完整路径，外发前先脱敏。"
     Start-Process notepad.exe -ArgumentList ('"' + $report + '"')
+})
+$btnExportLog.Add_Click({
+    # v82 导出日志到桌面: 先记一条再复制, 轮转的 .old 一并带上, 打开记事本方便发给小鱼排查
+    try {
+        try { Write-Log '用户导出日志' } catch { }
+        $desktop = [Environment]::GetFolderPath('Desktop')
+        $dest = Join-Path $desktop ('XiaoyuCleaner-log-' + (Get-Date -Format 'yyyyMMdd-HHmmss') + '.txt')
+        if (Test-Path -LiteralPath $script:LogFile) {
+            Copy-Item -LiteralPath $script:LogFile -Destination $dest -Force -Confirm:$false -ErrorAction Stop
+        } else {
+            Set-Content -LiteralPath $dest -Value '暂无日志。' -Encoding UTF8
+        }
+        if (Test-Path -LiteralPath ($script:LogFile + '.old')) {
+            try { Copy-Item -LiteralPath ($script:LogFile + '.old') -Destination ($dest -replace '\.txt$', '-old.txt') -Force -Confirm:$false -ErrorAction Stop } catch { }
+        }
+        Set-Status "日志已导出到桌面 $(Split-Path $dest -Leaf)，发给小鱼排查。日志含本机路径，外发前先脱敏。"
+        Start-Process notepad.exe -ArgumentList ('"' + $dest + '"')
+    } catch {
+        try { Set-Status "导出日志失败：$($_.Exception.Message)" } catch { }
+    }
 })
 $btnIgnore.Add_Click({
     $toIgnore = @($list.CheckedItems | Where-Object { $_.Tag.Path })
