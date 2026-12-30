@@ -1,6 +1,6 @@
 ﻿@echo off
 chcp 65001 >nul
-title 小鱼电脑清理 v65
+title 小鱼电脑清理 v66
 if not defined XIAOYU_HIDDEN (set "XIAOYU_HIDDEN=1" & start "" /min "%~f0" & exit /b)
 set "XIAOYU_BAT=%~f0"
 echo 正在打开小鱼电脑清理，请稍等一下...
@@ -12,7 +12,7 @@ pause
 :done
 exit /b
 #__PS_START__
-# 小鱼电脑清理 v65（删副标题小字防叠糊; 首页彻底隐藏列表卡/空状态灰框; 健康分未体检显示--; v64修文字糊叠: 去渐变自绘背景改纯色底, 透明标签改实底防旧字残留, 导航/按钮图标换雅黑可显字形, 自绘文字AntiAlias+先清背景; v63质感升级:质感升级:隐藏黑窗/健康分圆环/统计卡图标趋势/导航圆角图标/背景微渐变/按钮图标; 新增MMCSS与Camera Frame Server/DCOM检测修复; 保留 v61异常可自行修复+界面美化+同类功能，保留 v54 检测做全/自动升级，保留 v53 残留漏检修复/界面、v52 注册表防线与 v43 真机假死修复整套）
+# 小鱼电脑清理 v66（运行库软件内静默修复:winget/微软官方包不跳浏览器; 检测提速:异常设备服务端过滤/去掉签名驱动全量枚举/事件日志单查/网关ping限时/状态实时计数; 排序修:异常注意排最前正常沉底且检测中实时排; 修复去重; v65删副标题小字防叠糊; 首页彻底隐藏列表卡/空状态灰框; 健康分未体检显示--; v64修文字糊叠: 去渐变自绘背景改纯色底, 透明标签改实底防旧字残留, 导航/按钮图标换雅黑可显字形, 自绘文字AntiAlias+先清背景; v63质感升级:质感升级:隐藏黑窗/健康分圆环/统计卡图标趋势/导航圆角图标/背景微渐变/按钮图标; 新增MMCSS与Camera Frame Server/DCOM检测修复; 保留 v61异常可自行修复+界面美化+同类功能，保留 v54 检测做全/自动升级，保留 v53 残留漏检修复/界面、v52 注册表防线与 v43 真机假死修复整套）
 # v61: 按钮全部胶囊圆角自绘(Region+Paint渐变/纯色+try/catch兜底): 主按钮蓝紫渐变白字16粗高52+微阴影/次按钮#EEF2FF蓝紫字无边框/危险浅红底深红字/导航胶囊; 间距16/文字居中/悬停变深按下更深; 功能防线不变。
 # v60: 换浅色主题(主人嫌纯黑)——背景#F5F7FA/卡片纯白圆角16细边框微阴影/导航白底选中蓝紫胶囊/文字深灰/表格白底隔行#F8FAFC/状态徽章深绿黄红,删深色光晕; 布局功能防线不变。
 # v59: 修列表不显示——共享 ListView 不再切页换父容器(换父+四边锚定在150%缩放下尺寸被压没,检测91项列表全空); 列表卡片常驻窗体右侧,切页只调显隐/位置,Resize显式算Bounds; 检测完自动切异常修复页滚顶; 界面质感:径向光晕/导航亮条/分隔线/按钮阴影/状态细条。
@@ -47,7 +47,7 @@ $ConfirmPreference = 'None'
 $script:QuarantineRoot = Join-Path $env:USERPROFILE 'XiaoyuCleanerQuarantine'
 $script:LogFile = Join-Path $env:USERPROFILE 'XiaoyuCleaner.log'
 # v54 版本号单一变量: 以后升级只改这一处, 标题/窗口/更新比对都引用它
-$script:Version = 65
+$script:Version = 66
 # v54 更新源(可配置): 主人 GitHub 仓 raw 地址, 仓里放 XiaoyuCleaner.bat + version.txt(纯数字版本号)
 $script:UpdateBatUrl = 'https://raw.githubusercontent.com/youjjmnb/xiaoyu-cleaner/main/XiaoyuCleaner.bat'
 $script:UpdateVersionUrl = 'https://raw.githubusercontent.com/youjjmnb/xiaoyu-cleaner/main/version.txt'
@@ -671,7 +671,7 @@ $btnClean2 = New-Button '删除已勾选' $script:Pages['Residue'] 284 104 200 5
 $btnQuarantine = New-Button '打开隔离区' $script:Pages['Residue'] 500 104 200 52
 $btnIgnore = New-Button '忽略已勾选' $script:Pages['Residue'] 716 104 200 52 'ghost'
 
-New-PageTitle $script:Pages['Repair'] '异常修复' '勾哪项修哪项，修前先建还原点；运行库只给微软官方入口。'
+New-PageTitle $script:Pages['Repair'] '异常修复' '勾哪项修哪项，修前先建还原点；运行库在软件内静默装，不跳浏览器。'
 $btnSystemCheck2 = New-Button '全面检测' $script:Pages['Repair'] 28 104 220 52 'primary'
 $btnRepair = New-Button '修复已勾选异常' $script:Pages['Repair'] 264 104 260 52 'repair'
 $btnRestore = New-Button '创建还原点' $script:Pages['Repair'] 540 104 200 52
@@ -894,7 +894,7 @@ function Sort-Rows {
         $rows += @{ Texts = @($i.SubItems | ForEach-Object { $_.Text }); Checked = $i.Checked;
                     Tag = $i.Tag; Back = $i.BackColor; Fore = $i.ForeColor; SubFore = @($i.SubItems | ForEach-Object { $_.ForeColor }); SubFont = @($i.SubItems | ForEach-Object { $_.Font }) }
     }
-    $sorted = $rows | Sort-Object @{ Expression = { $_.Tag.Level } }, @{ Expression = { $_.Tag.Rank } }, @{ Expression = { -[long]$_.Tag.Size } }
+    $sorted = $rows | Sort-Object @{ Expression = { $_.Tag.Rank } }, @{ Expression = { $_.Tag.Level } }, @{ Expression = { -[long]$_.Tag.Size } }  # v66 Rank优先: 异常0/注意1/正常2, 正常沉底(旧版Level升序把正常顶最前)
     $list.BeginUpdate()
     try {
         $list.Items.Clear()
@@ -934,7 +934,8 @@ function Add-Row([string]$type, [string]$name, [string]$path, [long]$size,
     $item.ForeColor = $script:C_TEXT
     $badge = if ($rec.Level -eq 0) { [System.Drawing.Color]::FromArgb(22,163,74) } elseif ($rec.Level -eq 1) { [System.Drawing.Color]::FromArgb(217,119,6) } else { [System.Drawing.Color]::FromArgb(220,38,38) }
     $item.SubItems[1].ForeColor = $badge
-    $item.SubItems[1].Font = New-Object System.Drawing.Font('Microsoft YaHei UI', 10.5, [System.Drawing.FontStyle]::Bold)
+    if (-not $script:BadgeFont) { $script:BadgeFont = New-Object System.Drawing.Font('Microsoft YaHei UI', 10.5, [System.Drawing.FontStyle]::Bold) }
+    $item.SubItems[1].Font = $script:BadgeFont  # v66 字体缓存, 大列表不逐行建字体
     $item.SubItems[0].ForeColor = $script:C_SUB
     $item.SubItems[3].ForeColor = $script:C_SUB
     $item.SubItems[4].ForeColor = $script:C_SUB
@@ -2178,7 +2179,8 @@ function Scan-System {
     function Add-Sys([string]$name, [string]$mark, [string]$note, [string]$fix = '') {
         $script:SysTotal++
         if ($mark -eq '异常') { $script:SysBad++ } elseif ($mark -eq '注意') { $script:SysWarn++ } else { $script:SysOk++ }
-        $fixNote = if ($fix) { ' 勾选后点紫色「修复已勾选异常」可处理。' } else { '' }
+        $fixNote = if ($fix) { ' 勾选后点紫色「修复已勾选异常」在软件内处理。' } else { '' }
+        if (($script:SysTotal % 10) -eq 0) { Set-Status "电脑异常修复检测中……已查 $($script:SysTotal) 项（异常 $($script:SysBad)、注意 $($script:SysWarn)、正常 $($script:SysOk)），异常排最前。" }  # v66 进度实时
         if ($fix) { Add-Row '系统检测' $name '' 0 "【$mark】$note$fixNote" $false 'SysFix' $fix }
         else { Add-Row '系统检测' $name '' 0 "【$mark】$note" $false 'None' '' }
     }
@@ -2229,23 +2231,23 @@ function Scan-System {
                 if ($found.Count -gt 0 -and $dllOk) {
                     Add-Sys $label '正常' "已装：$($found[0])$(if ($vc.Dll) { "，关键 DLL $($vc.Dll) 在" })。"
                 } elseif ($found.Count -gt 0 -and -not $dllOk) {
-                    Add-Sys $label '异常' "卸载记录里有 $($found[0])，但关键 DLL $($vc.Dll) 不见了，等于装坏了。去微软官网重装 VC++ $($vc.V) $arch，不要网上下载单个 DLL。" 'OpenUrl:https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist'
+                    Add-Sys $label '异常' "卸载记录里有 $($found[0])，但关键 DLL $($vc.Dll) 不见了，等于装坏了。勾选后软件内静默重装 VC++ $($vc.V) $arch，不要网上下载单个 DLL。" "FixVcRedist:$($vc.V):$arch"
                 } elseif ($vc.Must) {
-                    Add-Sys $label '异常' "没装。绝大多数游戏和软件都要它，报缺 msvcp140/vcruntime140 就是这个。去微软官网装 VC++ 2015-2022 $arch，不要下载单个 DLL。" 'OpenUrl:https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist'
+                    Add-Sys $label '异常' "没装。绝大多数游戏和软件都要它，报缺 msvcp140/vcruntime140 就是这个。勾选后软件内静默装 VC++ 2015-2022 $arch，不要下载单个 DLL。" "FixVcRedist:$($vc.V):$arch"
                 } else {
-                    Add-Sys $label '注意' "没装。不是必需的，老游戏/老软件报缺 DLL 时再去微软官网补装 VC++ $($vc.V) $arch。" 'OpenUrl:https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist'
+                    Add-Sys $label '注意' "没装。不是必需的，老游戏/老软件报缺 DLL 时再勾选软件内静默补装 VC++ $($vc.V) $arch。" "FixVcRedist:$($vc.V):$arch"
                 }
             }
         }
         $rel = (Get-ItemProperty -Path 'HKLM:\SOFTWARE\Microsoft\NET Framework Setup\NDP\v4\Full' -ErrorAction SilentlyContinue).Release
         if ($rel) { Add-Sys '.NET Framework 4.x' '正常' "已装（Release $rel）。" }
-        else { Add-Sys '.NET Framework 4.x' '异常' '没查到。很多软件打不开、报错就是缺它，去微软官网装 .NET Framework 4.8。' 'OpenUrl:https://dotnet.microsoft.com/en-us/download/dotnet-framework' }
+        else { Add-Sys '.NET Framework 4.x' '异常' '没查到。很多软件打不开、报错就是缺它，勾选后软件内下载微软官方包静默装 .NET Framework 4.8，不跳浏览器。' 'FixDotNetFx48' }
         $net35 = (Get-ItemProperty -Path 'HKLM:\SOFTWARE\Microsoft\NET Framework Setup\NDP\v3.5' -ErrorAction SilentlyContinue).Install
         if ($net35 -eq 1) { Add-Sys '.NET Framework 3.5' '正常' '已启用，老游戏老软件能跑。' }
-        else { Add-Sys '.NET Framework 3.5' '注意' '未启用。老游戏/老软件需要时在可选功能里勾上 .NET Framework 3.5。' 'OpenUrl:ms-settings:optionalfeatures' }
+        else { Add-Sys '.NET Framework 3.5' '注意' '未启用。老游戏/老软件需要时勾选，软件内用 DISM 直接启用 .NET Framework 3.5。' 'FixNet35' }
         $dotnetDirs = @(Get-ChildItem -LiteralPath (Join-Path $env:ProgramFiles 'dotnet\shared\Microsoft.NETCore.App') -Directory -ErrorAction SilentlyContinue | ForEach-Object { $_.Name })
         if ($dotnetDirs.Count -gt 0) { Add-Sys '.NET Runtime（新版）' '正常' "已装版本：$($dotnetDirs -join '、')。" }
-        else { Add-Sys '.NET Runtime（新版）' '注意' '没查到。新软件提示要 .NET 时去微软官网装对应版本。' 'OpenUrl:https://dotnet.microsoft.com/en-us/download/dotnet' }
+        else { Add-Sys '.NET Runtime（新版）' '注意' '没查到。新软件提示要 .NET 时勾选，软件内 winget 静默装 .NET 8 Runtime，不跳浏览器。' 'FixWinget:Microsoft.DotNet.Runtime.8:.NET 8 Runtime' }
         $dxTable = @(
             @{ N = 'DirectX 11 核心（d3d11/dxgi）'; Dlls = @('d3d11.dll','dxgi.dll'); Must = $true },
             @{ N = 'DirectX 9 老游戏组件（d3dx9_43）'; Dlls = @('d3dx9_43.dll'); Must = $false },
@@ -2257,16 +2259,16 @@ function Scan-System {
             $missing = @($dx.Dlls | Where-Object { -not (Has-Dll $_) })
             if ($missing.Count -eq 0) { Add-Sys $dx.N '正常' "关键 DLL 都在（$($dx.Dlls -join '、')）。" }
             elseif ($dx.Must) { Add-Sys $dx.N '异常' "缺 $($missing -join '、')，这是系统核心组件，缺了多半系统文件损坏。可勾选跑系统文件检查修复，不要下载单个 DLL。" 'FixSfc' }
-            else { Add-Sys $dx.N '注意' "缺 $($missing -join '、')。老游戏报缺 DLL 时装微软 DirectX End-User Runtime（2010）补齐，不要下载单个 DLL。" 'OpenUrl:https://www.microsoft.com/en-us/download/details.aspx?id=35' }
+            else { Add-Sys $dx.N '注意' "缺 $($missing -join '、')。老游戏报缺 DLL 时勾选，软件内 winget 静默装微软 DirectX（2010）补齐，不要下载单个 DLL。" 'FixWinget:Microsoft.DirectX:DirectX End-User Runtime' }
         }
         if (Has-Dll 'OpenAL32.dll') { Add-Sys 'OpenAL 游戏音频' '正常' '已装。' }
-        else { Add-Sys 'OpenAL 游戏音频' '注意' '未装。部分老游戏没声音/报缺 OpenAL32.dll 时装官方 OpenAL。' 'OpenUrl:https://www.openal.org/downloads/' }
+        else { Add-Sys 'OpenAL 游戏音频' '注意' '未装。部分老游戏没声音/报缺 OpenAL32.dll 时勾选软件内 winget 静默装 OpenAL。' 'FixWinget:OpenAL.OpenAL:OpenAL' }
         $xna = $null -ne (Get-ChildItem -LiteralPath (Join-Path $env:SystemRoot 'Microsoft.NET\assembly\GAC_32') -Directory -Filter 'Microsoft.Xna.Framework*' -ErrorAction SilentlyContinue | Select-Object -First 1)
         if ($xna) { Add-Sys 'XNA 游戏框架' '正常' '已装。' }
-        else { Add-Sys 'XNA 游戏框架' '注意' '未装。少数老游戏需要时装 Microsoft XNA Framework Redistributable 4.0。' 'OpenUrl:https://www.microsoft.com/en-us/download/details.aspx?id=20914' }
+        else { Add-Sys 'XNA 游戏框架' '注意' '未装。少数老游戏需要时勾选软件内 winget 静默装 XNA Framework 4.0。' 'FixWinget:Microsoft.XNARedist:XNA Framework Redistributable 4.0' }
         $physx = Find-App 'PhysX'
         if ($physx.Count -gt 0 -or (Has-Dll 'PhysXLoader.dll')) { Add-Sys 'NVIDIA PhysX 物理引擎' '正常' "已装$(if ($physx.Count -gt 0) { '：' + $physx[0] })。" }
-        else { Add-Sys 'NVIDIA PhysX 物理引擎' '注意' '没查到。老游戏报缺 PhysX 时去 NVIDIA 官网装 PhysX System Software。' 'OpenUrl:https://www.nvidia.com/en-us/drivers/' }
+        else { Add-Sys 'NVIDIA PhysX 物理引擎' '注意' '没查到。老游戏报缺 PhysX 时勾选软件内 winget 静默装 PhysX。' 'FixWinget:Nvidia.PhysX:NVIDIA PhysX System Software' }
         $java = Find-App '^Java|Java\(TM\)|JDK|JRE'
         if ($java.Count -gt 0) { Add-Sys 'Java 运行环境' '正常' "已装：$($java[0])。不用 Java 的软件可不管它，装了记得保持更新。" }
         else { Add-Sys 'Java 运行环境' '正常' '未装。没软件需要就不用装，少一个攻击面。' }
@@ -2326,7 +2328,7 @@ function Scan-System {
         if ($gateways.Count -eq 0) { Add-Sys '默认网关' '注意' '没拿到网关地址，上不了网多半卡在这。重启路由器，或断开重连 WiFi；也可勾选刷新 DNS 缓存试试。' 'FixDnsFlush' }
         foreach ($gw in $gateways) {
             $pingOk = $false
-            try { $pingOk = Test-Connection -ComputerName $gw -Count 1 -Quiet -ErrorAction Stop } catch { $pingOk = $false }
+            try { & ping.exe -n 1 -w 800 $gw | Out-Null; $pingOk = ($LASTEXITCODE -eq 0) } catch { $pingOk = $false }  # v66 ping限时800ms, 不卡检测
             if ($pingOk) { Add-Sys "网关连通性（$gw）" '正常' '能 ping 通路由器，本地网络通。' }
             else { Add-Sys "网关连通性（$gw）" '注意' 'ping 不通路由器（也可能是路由器禁 ping）。上不了网先重启路由器和电脑网卡，也可勾选刷新 DNS 缓存。' 'FixDnsFlush' }
         }
@@ -2352,7 +2354,7 @@ function Scan-System {
             else { Add-Sys "显卡：$($g.Name)" '异常' "设备状态 $($g.Status)，驱动 $($g.DriverVersion)$dateText。去官网重装显卡驱动。" 'OpenDeviceMgr' }
         }
         if (Test-Path -LiteralPath (Join-Path $sys32 'GameInput.dll')) { Add-Sys 'GameInput 手柄组件' '正常' '在，手柄输入正常。' }
-        else { Add-Sys 'GameInput 手柄组件' '注意' '没查到。手柄异常时在微软商店装 Xbox 配件/GameInput。' 'OpenUrl:https://apps.microsoft.com/search?query=GameInput' }
+        else { Add-Sys 'GameInput 手柄组件' '注意' '没查到。手柄异常时勾选软件内 winget 静默装 GameInput。' 'FixWinget:Microsoft.GameInput:GameInput 手柄组件' }
         $xbox = $null -ne (Get-AppxPackage -Name 'Microsoft.GamingApp' -ErrorAction SilentlyContinue)
         if ($xbox) { Add-Sys 'Xbox 应用' '正常' '已装，PC Game Pass 能用。' }
         else { Add-Sys 'Xbox 应用' '正常' '未装。不玩 Xbox/PC Game Pass 就不用装。' }
@@ -2386,7 +2388,7 @@ function Scan-System {
             $phys = @(Get-PhysicalDisk -ErrorAction Stop)
             foreach ($pd in $phys) {
                 if ($pd.HealthStatus -eq 'Healthy') { Add-Sys "硬盘健康：$($pd.FriendlyName)" '正常' "$($pd.MediaType) 硬盘，健康状态 Healthy。" }
-                else { Add-Sys "硬盘健康：$($pd.FriendlyName)" '异常' "健康状态 $($pd.HealthStatus)。先备份重要文件，再用联想/硬盘厂商工具深查，坏盘别拖。" 'OpenUrl:https://support.lenovo.com/' }
+                else { Add-Sys "硬盘健康：$($pd.FriendlyName)" '异常' "健康状态 $($pd.HealthStatus)。先备份重要文件，再用联想/硬盘厂商工具深查，坏盘别拖；勾选打开设备管理器。" 'OpenDeviceMgr' }
             }
         } catch { Add-Sys '硬盘健康' '注意' '这台机器没查到硬盘健康状态（SMART），不代表硬盘有问题，卡顿明显时用厂商工具查。' }
         $os = Get-CimInstance Win32_OperatingSystem -Property TotalVisibleMemorySize,FreePhysicalMemory -ErrorAction SilentlyContinue
@@ -2472,6 +2474,9 @@ function Scan-System {
         [void](Svc-Row 'BITS' '后台传输 BITS' '它停了 Windows 更新下载会卡。' 'Manual')
         [void](Svc-Row 'Dhcp' 'DHCP 自动获取 IP' '它停了拿不到 IP 上不了网，到 services.msc 设为自动并启动。')
         [void](Svc-Row 'Dnscache' 'DNS 客户端缓存' '它停了网页解析会出问题，到 services.msc 设为自动并启动。')
+        # v66 事件日志只查一次共用(MMCSS/DCOM/总数), 旧版查三次拖慢
+        $sysErrEvents = @()
+        try { $sysErrEvents = @(Get-WinEvent -FilterHashtable @{ LogName='System'; Level=2; StartTime=(Get-Date).AddDays(-7) } -MaxEvents 200 -ErrorAction Stop) } catch { $sysErrEvents = @() }
         # v63: 事件日志两项专项检测(MMCSS文件找不到 / Camera Frame Server DCOM报错)
         try {
             $mmDll = Join-Path $sys32 'mmcss.dll'
@@ -2479,7 +2484,7 @@ function Scan-System {
             $mmReg = Get-ItemProperty -Path 'HKLM:\SYSTEM\CurrentControlSet\Services\MMCSS' -ErrorAction SilentlyContinue
             $mmParam = Get-ItemProperty -Path 'HKLM:\SYSTEM\CurrentControlSet\Services\MMCSS\Parameters' -ErrorAction SilentlyContinue
             $mmEvents = 0
-            try { $mmEvents = @((Get-WinEvent -FilterHashtable @{ LogName='System'; ProviderName='Service Control Manager'; Level=2; StartTime=(Get-Date).AddDays(-7) } -MaxEvents 100 -ErrorAction Stop) | Where-Object { $_.Message -match 'Multimedia Class Scheduler|MMCSS' }).Count } catch { }
+            $mmEvents = @($sysErrEvents | Where-Object { $_.ProviderName -eq 'Service Control Manager' -and $_.Message -match 'Multimedia Class Scheduler|MMCSS' }).Count
             if (-not (Test-Path -LiteralPath $mmDll)) {
                 Add-Sys '多媒体调度服务 MMCSS' '异常' "系统文件 mmcss.dll 不见了（$mmDll），所以事件日志反复报「Multimedia Class Scheduler 服务文件找不到」，近7天同类错误约 $mmEvents 条。勾选修复会先备份注册表，再跑官方 sfc+DISM 把文件补回，最后恢复服务注册并启动；不要网上下载单个 DLL。" 'FixMmcss'
             } elseif (-not $mmSvc -or -not $mmReg) {
@@ -2496,7 +2501,7 @@ function Scan-System {
             $camSvc = $svcMap['FrameServer']; $camMon = $svcMap['FrameServerMonitor']
             $camDll = Join-Path $sys32 'FrameServer.dll'
             $dcomEvents = 0
-            try { $dcomEvents = @((Get-WinEvent -FilterHashtable @{ LogName='System'; ProviderName='Microsoft-Windows-DistributedCOM'; Level=2; StartTime=(Get-Date).AddDays(-7) } -MaxEvents 100 -ErrorAction Stop) | Where-Object { $_.Message -match 'B41DB860-64E4-11D2-9906-E49FADC173CA' }).Count } catch { }
+            $dcomEvents = @($sysErrEvents | Where-Object { $_.ProviderName -eq 'Microsoft-Windows-DistributedCOM' -and $_.Message -match 'B41DB860-64E4-11D2-9906-E49FADC173CA' }).Count
             $aclNote = 'DCOM 注册表权限只读检查：未改动'
             try {
                 $clsidPath = 'HKLM:\SOFTWARE\Classes\CLSID\{B41DB860-64E4-11D2-9906-E49FADC173CA}'
@@ -2513,28 +2518,19 @@ function Scan-System {
                 Add-Sys '摄像头帧服务 Camera/DCOM' '正常' "服务状态 $camState，监控 $monState，近7天 DCOM {B41DB860} 错误约 $dcomEvents 条。$aclNote。"
             }
         } catch { Add-Sys '摄像头帧服务 Camera/DCOM' '注意' "这一项没查完：$($_.Exception.Message)。勾选修复只重启服务并只读核对权限，不硬改 DCOM。" 'FixCameraDcom' }
-        $badDevs = @(Get-CimInstance Win32_PnPEntity -Property Name,ConfigManagerErrorCode,Status -ErrorAction SilentlyContinue | Where-Object { $_.ConfigManagerErrorCode -ne 0 })
+        $badDevs = @(Get-CimInstance Win32_PnPEntity -Filter 'ConfigManagerErrorCode <> 0' -Property Name,ConfigManagerErrorCode,Status -ErrorAction SilentlyContinue)  # v66 服务端过滤, 不全量枚举所有设备
         if ($badDevs.Count -eq 0) { Add-Sys '驱动异常设备' '正常' '设备管理器里没有报错的设备，驱动都正常。' }
         foreach ($bd in ($badDevs | Select-Object -First 10)) {
             Add-Sys "异常设备：$($bd.Name)" '异常' "驱动错误代码 $($bd.ConfigManagerErrorCode)。设备管理器里右键更新驱动，或去联想官网按机型下对应驱动。代码 28=没装驱动，10=设备无法启动，43=设备被系统停用。" 'OpenDeviceMgr'
         }
         if ($badDevs.Count -gt 10) { Add-Sys '异常设备（其余）' '异常' "还有 $($badDevs.Count - 10) 个异常设备没列完，去设备管理器看黄色感叹号。" 'OpenDeviceMgr' }
         try {
-            $errEvents = @(Get-WinEvent -FilterHashtable @{ LogName = 'System'; Level = 2; StartTime = (Get-Date).AddDays(-7) } -MaxEvents 50 -ErrorAction Stop)
+            $errEvents = $sysErrEvents
             if ($errEvents.Count -eq 0) { Add-Sys '系统事件日志（近7天错误）' '正常' '近 7 天系统日志没有错误记录，稳。' }
-            elseif ($errEvents.Count -ge 50) { Add-Sys '系统事件日志（近7天错误）' '注意' '近 7 天系统错误至少 50 条（只数了前 50）。勾选修复可导出最近错误到桌面，发给小鱼看。' 'FixEventLog' }
+            elseif ($errEvents.Count -ge 50) { Add-Sys '系统事件日志（近7天错误）' '注意' "近 7 天系统错误至少 $($errEvents.Count) 条（最多数前 200）。勾选修复可导出最近错误到桌面，发给小鱼看。" 'FixEventLog' }
             else { Add-Sys '系统事件日志（近7天错误）' '正常' "近 7 天系统错误 $($errEvents.Count) 条，少量错误很常见，电脑用着没事就不用管。" }
         } catch { Add-Sys '系统事件日志' '正常' '事件日志没读到或无错误记录，不用管。' }
-        try {
-            $signed = @(Get-CimInstance Win32_PnPSignedDriver -Property DeviceName,DriverVersion,DriverDate,DeviceClass -ErrorAction Stop |
-                Where-Object { $_.DeviceClass -in @('DISPLAY','NET','MEDIA','SCSIADAPTER') -and $_.DeviceName } |
-                Select-Object -First 12)
-            foreach ($sd in $signed) {
-                $dText = ''
-                try { if ($sd.DriverDate) { $dText = '，日期 ' + ([Management.ManagementDateTimeConverter]::ToDateTime($sd.DriverDate)).ToString('yyyy-MM-dd') } } catch { $dText = '' }
-                Add-Sys "驱动：$($sd.DeviceName)" '正常' "类别 $($sd.DeviceClass)，版本 $($sd.DriverVersion)$dText。更新只去联想/NVIDIA 官网，勾选可打开设备管理器。" 'OpenDeviceMgr'
-            }
-        } catch { }
+        # v66 去掉签名驱动全量枚举(纯信息正常行, CIM最慢一档); 驱动状态已由显卡/声卡/异常设备覆盖
         Add-Sys '系统文件完整性' '正常' '怀疑系统文件损坏（老报错/功能缺失）时，勾选本行点修复，会依次跑 sfc 和 DISM（可能十几分钟），输出存日志。' 'FixSfc'
     } catch { Add-Sys '系统异常检测' '注意' "这一类没查完：$($_.Exception.Message)。" }
 
@@ -3220,8 +3216,9 @@ $script:ScanTimer.Add_Tick({
                 }
             }
         } finally { $list.EndUpdate() }
+        if ($script:LastScanCall -eq 'Scan-System') { Sort-Rows; try { if ($list.Items.Count -gt 0) { $list.TopItem = $list.Items[0] } } catch { } }  # v66 检测中异常实时排最前
         Update-EmptyHint
-        if ($topIndex -ge 0 -and $topIndex -lt $list.Items.Count) {
+        if ($script:LastScanCall -ne 'Scan-System' -and $topIndex -ge 0 -and $topIndex -lt $list.Items.Count) {
             try { $list.TopItem = $list.Items[$topIndex] } catch { if ($_.Exception.Message -eq 'XIAOYU_USER_CANCEL') { throw } }
         }
     }
@@ -3702,7 +3699,11 @@ function Invoke-ComponentCleanup {
 function Get-FixDescription([string]$code) {
     switch -Regex ($code) {
         '^FixService:(.+):(.+)$' { return "启动服务 $($Matches[1]) 并设为 $($Matches[2])（可逆：服务管理器里能改回）" }
-        '^OpenUrl:' { return '打开官方页面/系统设置（不自动安装任何东西）' }
+        '^FixVcRedist:(.+):(x86|x64)$' { return "软件内静默安装 VC++ $($Matches[1]) $($Matches[2]) 运行库（winget，2015-2022 无 winget 时下微软官方包静默装，不跳浏览器）" }
+        '^FixWinget:([^:]+):(.+)$' { return "软件内 winget 静默安装 $($Matches[2])（不跳浏览器）" }
+        '^FixDotNetFx48$' { return '软件内下载微软官方包静默安装 .NET Framework 4.8（校验微软签名，不跳浏览器）' }
+        '^FixNet35$' { return '软件内 DISM 启用 .NET Framework 3.5（可能要联网下组件，不重启）' }
+        '^OpenUrl:' { return '打开系统设置页（不跳浏览器、不自动安装）' }
         '^OpenDeviceMgr$' { return '打开设备管理器（自己看驱动状态）' }
         '^OpenCleanMgr$' { return '打开系统磁盘清理' }
         '^OpenTaskMgr$' { return '打开任务管理器' }
@@ -3721,81 +3722,6 @@ function Get-FixDescription([string]$code) {
         '^FixSfc$' { return '运行系统文件检查 sfc + DISM（可能十几分钟，输出存日志，不要关机）' }
         '^FixMmcss$' { return '备份 MMCSS 注册表；缺 mmcss.dll 先跑官方 sfc+DISM 补回，再恢复服务注册并启动（修不了给官方步骤）' }
         '^FixCameraDcom$' { return '备份摄像头/DCOM 相关注册表；缺文件跑官方 sfc+DISM，恢复手动启动并重启 FrameServer/Monitor；DCOM 权限只读核对不硬改' }
-        '^FixMmcss$' {
-            if (-not (Test-IsAdmin)) { throw '修复 MMCSS 需要管理员权限，请先点「管理员重启」' }
-            $backupDir = Join-Path $env:USERPROFILE 'XiaoyuCleaner-backup'
-            if (-not (Test-Path -LiteralPath $backupDir)) { New-Item -ItemType Directory -Path $backupDir -Force | Out-Null }
-            $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
-            $regBak = Join-Path $backupDir "MMCSS-$stamp.reg"
-            $svchostBak = Join-Path $backupDir "Svchost-$stamp.reg"
-            & reg.exe export 'HKLM\SYSTEM\CurrentControlSet\Services\MMCSS' $regBak /y 2>$null | Out-Null
-            if (-not (Test-Path -LiteralPath $regBak)) { Set-Content -LiteralPath ($regBak + '.txt') -Value '修复前 MMCSS 服务注册表键不存在' -Encoding UTF8; $regBak = $regBak + '.txt' }
-            & reg.exe export 'HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Svchost' $svchostBak /y 2>$null | Out-Null
-            $mmDll = Join-Path $env:SystemRoot 'System32\mmcss.dll'
-            if (-not (Test-Path -LiteralPath $mmDll)) {
-                Set-Status 'mmcss.dll 缺失，先跑官方 sfc+DISM 补回系统文件（可能十几分钟）……'; Pump-UI
-                [void](Invoke-OneFix 'FixSfc')
-                if (-not (Test-Path -LiteralPath $mmDll)) { throw "sfc+DISM 后 mmcss.dll 仍缺失，没硬改。官方步骤：管理员终端依次跑 DISM /Online /Cleanup-Image /RestoreHealth 和 sfc /scannow，装齐 Windows 更新后重启；仍缺就用微软官方镜像做修复安装。注册表备份在 $regBak，不要网上下载单个 DLL。" }
-            }
-            $svcKey = 'HKLM:\SYSTEM\CurrentControlSet\Services\MMCSS'
-            if (-not (Test-Path -LiteralPath $svcKey)) {
-                & sc.exe create MMCSS binPath= '%SystemRoot%\System32\svchost.exe -k netsvcs' type= share start= auto obj= LocalSystem DisplayName= 'Multimedia Class Scheduler' | Out-Null
-                if (-not (Test-Path -LiteralPath $svcKey)) { New-Item -Path $svcKey -Force | Out-Null }
-            }
-            New-ItemProperty -Path $svcKey -Name 'ImagePath' -Value '%SystemRoot%\System32\svchost.exe -k netsvcs' -PropertyType ExpandString -Force | Out-Null
-            New-ItemProperty -Path $svcKey -Name 'Type' -Value 32 -PropertyType DWord -Force | Out-Null
-            New-ItemProperty -Path $svcKey -Name 'Start' -Value 2 -PropertyType DWord -Force | Out-Null
-            New-ItemProperty -Path $svcKey -Name 'ErrorControl' -Value 1 -PropertyType DWord -Force | Out-Null
-            New-ItemProperty -Path $svcKey -Name 'ObjectName' -Value 'LocalSystem' -PropertyType String -Force | Out-Null
-            New-ItemProperty -Path $svcKey -Name 'DisplayName' -Value 'Multimedia Class Scheduler' -PropertyType String -Force | Out-Null
-            $paramKey = Join-Path $svcKey 'Parameters'
-            if (-not (Test-Path -LiteralPath $paramKey)) { New-Item -Path $paramKey -Force | Out-Null }
-            New-ItemProperty -Path $paramKey -Name 'ServiceDll' -Value '%SystemRoot%\System32\mmcss.dll' -PropertyType ExpandString -Force | Out-Null
-            New-ItemProperty -Path $paramKey -Name 'ServiceDllUnloadOnStop' -Value 1 -PropertyType DWord -Force | Out-Null
-            try {
-                $svchostKey = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Svchost'
-                $netsvcs = @((Get-ItemProperty -Path $svchostKey -Name 'netsvcs' -ErrorAction Stop).netsvcs)
-                if ($netsvcs -notcontains 'MMCSS') { New-ItemProperty -Path $svchostKey -Name 'netsvcs' -Value @($netsvcs + 'MMCSS') -PropertyType MultiString -Force | Out-Null }
-            } catch { }
-            try { Set-Service -Name 'MMCSS' -StartupType Automatic -ErrorAction Stop } catch { }
-            try { Start-Service -Name 'MMCSS' -ErrorAction Stop } catch { throw "MMCSS 注册已恢复但启动失败：$($_.Exception.Message)。注册表备份在 $regBak。官方步骤：重启后再看，仍失败跑 DISM/sfc 并装齐 Windows 更新，不要下载单个 DLL。" }
-            $now = Get-Service -Name 'MMCSS' -ErrorAction SilentlyContinue
-            if (-not $now -or $now.Status -ne 'Running') { throw "MMCSS 还是 $($now.Status)，注册表备份在 $regBak。重启后复检，仍不行走官方 DISM/sfc+更新。" }
-            return "MMCSS 已恢复并启动，注册表备份在 $regBak"
-        }
-        '^FixCameraDcom$' {
-            if (-not (Test-IsAdmin)) { throw '修复摄像头帧服务需要管理员权限，请先点「管理员重启」' }
-            $backupDir = Join-Path $env:USERPROFILE 'XiaoyuCleaner-backup'
-            if (-not (Test-Path -LiteralPath $backupDir)) { New-Item -ItemType Directory -Path $backupDir -Force | Out-Null }
-            $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
-            foreach ($rk in @(@('HKLM\SYSTEM\CurrentControlSet\Services\FrameServer',"FrameServer-$stamp.reg"),@('HKLM\SYSTEM\CurrentControlSet\Services\FrameServerMonitor',"FrameServerMonitor-$stamp.reg"),@('HKLM\SOFTWARE\Classes\CLSID\{B41DB860-64E4-11D2-9906-E49FADC173CA}',"CameraDcomClsid-$stamp.reg"))) {
-                & reg.exe export $rk[0] (Join-Path $backupDir $rk[1]) /y 2>$null | Out-Null
-            }
-            $aclNote = 'DCOM 权限只读核对：未改动'
-            try { $null = Get-Acl -LiteralPath 'HKLM:\SOFTWARE\Classes\CLSID\{B41DB860-64E4-11D2-9906-E49FADC173CA}' -ErrorAction Stop; $aclNote = 'DCOM 权限只读核对：可读，未改动' } catch { $aclNote = "DCOM 权限只读核对：读不到（$($_.Exception.Message)），未硬改权限" }
-            $camDll = Join-Path $env:SystemRoot 'System32\FrameServer.dll'
-            if (-not (Test-Path -LiteralPath $camDll)) {
-                Set-Status 'FrameServer.dll 缺失，先跑官方 sfc+DISM 补回系统文件（可能十几分钟）……'; Pump-UI
-                [void](Invoke-OneFix 'FixSfc')
-                if (-not (Test-Path -LiteralPath $camDll)) { throw "sfc+DISM 后 FrameServer.dll 仍缺失，没硬改 DCOM。官方步骤：装齐 Windows 更新、重装摄像头驱动（联想官网按机型），管理员终端跑 DISM /Online /Cleanup-Image /RestoreHealth 与 sfc /scannow 后重启。备份在 $backupDir，不要下载单个 DLL。" }
-            }
-            foreach ($sn in @('FrameServerMonitor','FrameServer')) {
-                $sv = Get-Service -Name $sn -ErrorAction SilentlyContinue
-                if ($sv) {
-                    if ($sv.StartType -eq 'Disabled') { try { Set-Service -Name $sn -StartupType Manual -ErrorAction Stop } catch { } }
-                    if ($sv.Status -eq 'Running') { try { Stop-Service -Name $sn -Force -Confirm:$false -ErrorAction Stop } catch { } }
-                }
-            }
-            $started = @()
-            foreach ($sn in @('FrameServer','FrameServerMonitor')) {
-                $sv = Get-Service -Name $sn -ErrorAction SilentlyContinue
-                if ($sv) {
-                    try { Start-Service -Name $sn -ErrorAction Stop; $started += $sn } catch { throw "摄像头服务 $sn 启动失败：$($_.Exception.Message)。$aclNote。备份在 $backupDir。官方步骤：services.msc 里把 Windows Camera Frame Server 设手动并启动；设置-隐私-相机确认权限；联想官网重装摄像头驱动；装齐 Windows 更新后重启。DCOM 权限不要照网帖乱改。" }
-                }
-            }
-            if ($started.Count -eq 0) { throw "没查到 FrameServer 服务，没硬改。官方步骤：装齐 Windows 更新并重启，联想官网重装摄像头驱动，仍不行跑 DISM/sfc。备份在 $backupDir。" }
-            return "摄像头帧服务已重启（$($started -join '、')），$aclNote，备份在 $backupDir"
-        }
         '^RestartAdapter:(.+)$' { return "重启网卡 $($Matches[1])（断网几秒）" }
         '^StartupDisable' { return '禁用这个开机启动项（先备份记录，可恢复）' }
         '^StartupEnable' { return '恢复启用这个开机启动项' }
@@ -3813,6 +3739,43 @@ function Get-FixDescription([string]$code) {
         '^FixUltimatePlan$' { return '添加并切换卓越性能计划（耗电发热，插电用）' }
         default { return $code }
     }
+}
+
+# ---------- v66 软件内静默安装(winget优先, 官方包兜底, 不跳浏览器) ----------
+function Get-WingetExe {
+    $cmd = Get-Command winget.exe -ErrorAction SilentlyContinue
+    if ($cmd) { return $cmd.Source }
+    $p = Join-Path $env:LOCALAPPDATA 'Microsoft\WindowsApps\winget.exe'
+    if (Test-Path -LiteralPath $p) { return $p }
+    return $null
+}
+function Invoke-WingetInstall([string]$id, [string]$label) {
+    $winget = Get-WingetExe
+    if (-not $winget) { throw "这台电脑没找到 winget（应用安装程序），软件内装不了 $label。去微软商店装/更新「应用安装程序」后再点修复，或让小鱼给你官方包直装。" }
+    Set-Status "正在软件内静默安装 $label（winget 下载中，可能几分钟，别关窗口）……"; Pump-UI
+    $log = Join-Path $env:TEMP ('XiaoyuCleaner-winget-' + (Get-Date -Format 'yyyyMMdd-HHmmss') + '.log')
+    $args = @('install','--id',$id,'--exact','--silent','--accept-package-agreements','--accept-source-agreements','--disable-interactivity')
+    $proc = Start-Process -FilePath $winget -ArgumentList $args -RedirectStandardOutput $log -RedirectStandardError ($log + '.err') -NoNewWindow -PassThru
+    while (-not $proc.HasExited) { Pump-UI; Start-Sleep -Milliseconds 500 }
+    $code = $proc.ExitCode
+    Write-Log "winget install $id 退出码 $code 日志 $log"
+    if ($code -eq 0 -or $code -eq 3010) { return "$label 已在软件内静默装好$(if ($code -eq 3010) { '（重启后完全生效）' })" }
+    $tail = ''
+    try { $tail = ((Get-Content -LiteralPath $log -Tail 3 -ErrorAction SilentlyContinue) -join ' ') } catch { }
+    throw "winget 装 $label 失败（退出码 $code）。多半是网络/代理挡了下载，或包源暂时不可用，换个网络重试。日志在 $log。$tail"
+}
+function Install-OfficialPackage([string]$url, [string]$label, [string[]]$silentArgs) {
+    Set-Status "正在软件内下载微软官方包：$label（可能几分钟）……"; Pump-UI
+    $file = Join-Path $env:TEMP ('XiaoyuCleaner-' + [IO.Path]::GetFileName(([Uri]$url).AbsolutePath))
+    Invoke-WebRequest -Uri $url -OutFile $file -UseBasicParsing -TimeoutSec 600 -ErrorAction Stop
+    if (-not (Test-Path -LiteralPath $file) -or (Get-Item -LiteralPath $file).Length -lt 1MB) { throw "$label 官方包下载不完整，没安装。检查网络/代理后重试。" }
+    $sig = Get-AuthenticodeSignature -LiteralPath $file -ErrorAction SilentlyContinue
+    if (-not $sig -or $sig.Status -ne 'Valid' -or $sig.SignerCertificate.Subject -notmatch 'Microsoft') { throw "$label 安装包签名校验没过（不是微软有效签名），已拒绝安装，文件在 $file。" }
+    Set-Status "正在静默安装 $label……"; Pump-UI
+    $proc = Start-Process -FilePath $file -ArgumentList $silentArgs -PassThru
+    while (-not $proc.HasExited) { Pump-UI; Start-Sleep -Milliseconds 500 }
+    if ($proc.ExitCode -eq 0 -or $proc.ExitCode -eq 3010) { return "$label 已在软件内静默装好$(if ($proc.ExitCode -eq 3010) { '（重启后完全生效）' })" }
+    throw "$label 静默安装失败（退出码 $($proc.ExitCode)）。重启后再试，或先装齐 Windows 更新。"
 }
 function Invoke-OneFix([string]$code) {
     switch -Regex ($code) {
@@ -3832,7 +3795,25 @@ function Invoke-OneFix([string]$code) {
             if ($now.Status -ne 'Running') { throw "服务 $svcName 还是 $($now.Status)，可能被第三方软件接管或策略禁用，没强行改注册表。" }
             return "服务 $svcName 已启动（$startType）"
         }
-        '^OpenUrl:(.+)$' { Start-Process $Matches[1]; return '已打开官方页面/设置' }
+        '^FixVcRedist:(.+):(x86|x64)$' {
+            $ver = $Matches[1]; $arch = $Matches[2]
+            $id = if ($ver -eq '2015-2022') { "Microsoft.VCRedist.2015+.$arch" } else { "Microsoft.VCRedist.$ver.$arch" }
+            if (Get-WingetExe) { return Invoke-WingetInstall $id "VC++ $ver $arch 运行库" }
+            if ($ver -eq '2015-2022') { return Install-OfficialPackage "https://aka.ms/vs/17/release/vc_redist.$arch.exe" "VC++ 2015-2022 $arch 运行库" @('/install','/quiet','/norestart') }
+            throw "没找到 winget，VC++ $ver $arch 没法软件内静默装。去微软商店装/更新「应用安装程序」后再点修复。"
+        }
+        '^FixWinget:([^:]+):(.+)$' { return Invoke-WingetInstall $Matches[1] $Matches[2] }
+        '^FixDotNetFx48$' { return Install-OfficialPackage 'https://go.microsoft.com/fwlink/?linkid=2088631' '.NET Framework 4.8' @('/q','/norestart') }
+        '^FixNet35$' {
+            if (-not (Test-IsAdmin)) { throw '启用 .NET Framework 3.5 需要管理员权限，请先点「管理员重启」' }
+            Set-Status '正在软件内启用 .NET Framework 3.5（DISM，可能联网下组件）……'; Pump-UI
+            $log = Join-Path $env:TEMP ('XiaoyuCleaner-net35-' + (Get-Date -Format 'yyyyMMdd-HHmmss') + '.log')
+            $proc = Start-Process -FilePath (Join-Path $env:SystemRoot 'System32\DISM.exe') -ArgumentList '/Online','/Enable-Feature','/FeatureName:NetFx3','/All','/NoRestart' -RedirectStandardOutput $log -NoNewWindow -PassThru
+            while (-not $proc.HasExited) { Pump-UI; Start-Sleep -Milliseconds 500 }
+            if ($proc.ExitCode -eq 0 -or $proc.ExitCode -eq 3010) { return ".NET Framework 3.5 已启用$(if ($proc.ExitCode -eq 3010) { '（重启后完全生效）' })" }
+            throw "启用 .NET Framework 3.5 失败（退出码 $($proc.ExitCode)），多半是 Windows 更新源被代理/策略挡了。日志在 $log。"
+        }
+        '^OpenUrl:(.+)$' { Start-Process $Matches[1]; return '已打开系统设置页' }
         '^OpenDeviceMgr$' { Start-Process 'devmgmt.msc'; return '已打开设备管理器' }
         '^OpenCleanMgr$' { Run-CleanMgr; return '已打开系统磁盘清理' }
         '^OpenTaskMgr$' { Start-Process 'taskmgr.exe'; return '已打开任务管理器' }
@@ -3914,6 +3895,81 @@ function Invoke-OneFix([string]$code) {
             $p2 = Start-Process -FilePath (Join-Path $env:SystemRoot 'System32\DISM.exe') -ArgumentList '/Online','/Cleanup-Image','/RestoreHealth' -RedirectStandardOutput $dismLog -NoNewWindow -PassThru
             while (-not $p2.HasExited) { Pump-UI; Start-Sleep -Milliseconds 500 }
             return "系统文件检查完成，日志在 $log 和 $dismLog"
+        }
+        '^FixMmcss$' {
+            if (-not (Test-IsAdmin)) { throw '修复 MMCSS 需要管理员权限，请先点「管理员重启」' }
+            $backupDir = Join-Path $env:USERPROFILE 'XiaoyuCleaner-backup'
+            if (-not (Test-Path -LiteralPath $backupDir)) { New-Item -ItemType Directory -Path $backupDir -Force | Out-Null }
+            $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
+            $regBak = Join-Path $backupDir "MMCSS-$stamp.reg"
+            $svchostBak = Join-Path $backupDir "Svchost-$stamp.reg"
+            & reg.exe export 'HKLM\SYSTEM\CurrentControlSet\Services\MMCSS' $regBak /y 2>$null | Out-Null
+            if (-not (Test-Path -LiteralPath $regBak)) { Set-Content -LiteralPath ($regBak + '.txt') -Value '修复前 MMCSS 服务注册表键不存在' -Encoding UTF8; $regBak = $regBak + '.txt' }
+            & reg.exe export 'HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Svchost' $svchostBak /y 2>$null | Out-Null
+            $mmDll = Join-Path $env:SystemRoot 'System32\mmcss.dll'
+            if (-not (Test-Path -LiteralPath $mmDll)) {
+                Set-Status 'mmcss.dll 缺失，先跑官方 sfc+DISM 补回系统文件（可能十几分钟）……'; Pump-UI
+                [void](Invoke-OneFix 'FixSfc')
+                if (-not (Test-Path -LiteralPath $mmDll)) { throw "sfc+DISM 后 mmcss.dll 仍缺失，没硬改。官方步骤：管理员终端依次跑 DISM /Online /Cleanup-Image /RestoreHealth 和 sfc /scannow，装齐 Windows 更新后重启；仍缺就用微软官方镜像做修复安装。注册表备份在 $regBak，不要网上下载单个 DLL。" }
+            }
+            $svcKey = 'HKLM:\SYSTEM\CurrentControlSet\Services\MMCSS'
+            if (-not (Test-Path -LiteralPath $svcKey)) {
+                & sc.exe create MMCSS binPath= '%SystemRoot%\System32\svchost.exe -k netsvcs' type= share start= auto obj= LocalSystem DisplayName= 'Multimedia Class Scheduler' | Out-Null
+                if (-not (Test-Path -LiteralPath $svcKey)) { New-Item -Path $svcKey -Force | Out-Null }
+            }
+            New-ItemProperty -Path $svcKey -Name 'ImagePath' -Value '%SystemRoot%\System32\svchost.exe -k netsvcs' -PropertyType ExpandString -Force | Out-Null
+            New-ItemProperty -Path $svcKey -Name 'Type' -Value 32 -PropertyType DWord -Force | Out-Null
+            New-ItemProperty -Path $svcKey -Name 'Start' -Value 2 -PropertyType DWord -Force | Out-Null
+            New-ItemProperty -Path $svcKey -Name 'ErrorControl' -Value 1 -PropertyType DWord -Force | Out-Null
+            New-ItemProperty -Path $svcKey -Name 'ObjectName' -Value 'LocalSystem' -PropertyType String -Force | Out-Null
+            New-ItemProperty -Path $svcKey -Name 'DisplayName' -Value 'Multimedia Class Scheduler' -PropertyType String -Force | Out-Null
+            $paramKey = Join-Path $svcKey 'Parameters'
+            if (-not (Test-Path -LiteralPath $paramKey)) { New-Item -Path $paramKey -Force | Out-Null }
+            New-ItemProperty -Path $paramKey -Name 'ServiceDll' -Value '%SystemRoot%\System32\mmcss.dll' -PropertyType ExpandString -Force | Out-Null
+            New-ItemProperty -Path $paramKey -Name 'ServiceDllUnloadOnStop' -Value 1 -PropertyType DWord -Force | Out-Null
+            try {
+                $svchostKey = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Svchost'
+                $netsvcs = @((Get-ItemProperty -Path $svchostKey -Name 'netsvcs' -ErrorAction Stop).netsvcs)
+                if ($netsvcs -notcontains 'MMCSS') { New-ItemProperty -Path $svchostKey -Name 'netsvcs' -Value @($netsvcs + 'MMCSS') -PropertyType MultiString -Force | Out-Null }
+            } catch { }
+            try { Set-Service -Name 'MMCSS' -StartupType Automatic -ErrorAction Stop } catch { }
+            try { Start-Service -Name 'MMCSS' -ErrorAction Stop } catch { throw "MMCSS 注册已恢复但启动失败：$($_.Exception.Message)。注册表备份在 $regBak。官方步骤：重启后再看，仍失败跑 DISM/sfc 并装齐 Windows 更新，不要下载单个 DLL。" }
+            $now = Get-Service -Name 'MMCSS' -ErrorAction SilentlyContinue
+            if (-not $now -or $now.Status -ne 'Running') { throw "MMCSS 还是 $($now.Status)，注册表备份在 $regBak。重启后复检，仍不行走官方 DISM/sfc+更新。" }
+            return "MMCSS 已恢复并启动，注册表备份在 $regBak"
+        }
+        '^FixCameraDcom$' {
+            if (-not (Test-IsAdmin)) { throw '修复摄像头帧服务需要管理员权限，请先点「管理员重启」' }
+            $backupDir = Join-Path $env:USERPROFILE 'XiaoyuCleaner-backup'
+            if (-not (Test-Path -LiteralPath $backupDir)) { New-Item -ItemType Directory -Path $backupDir -Force | Out-Null }
+            $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
+            foreach ($rk in @(@('HKLM\SYSTEM\CurrentControlSet\Services\FrameServer',"FrameServer-$stamp.reg"),@('HKLM\SYSTEM\CurrentControlSet\Services\FrameServerMonitor',"FrameServerMonitor-$stamp.reg"),@('HKLM\SOFTWARE\Classes\CLSID\{B41DB860-64E4-11D2-9906-E49FADC173CA}',"CameraDcomClsid-$stamp.reg"))) {
+                & reg.exe export $rk[0] (Join-Path $backupDir $rk[1]) /y 2>$null | Out-Null
+            }
+            $aclNote = 'DCOM 权限只读核对：未改动'
+            try { $null = Get-Acl -LiteralPath 'HKLM:\SOFTWARE\Classes\CLSID\{B41DB860-64E4-11D2-9906-E49FADC173CA}' -ErrorAction Stop; $aclNote = 'DCOM 权限只读核对：可读，未改动' } catch { $aclNote = "DCOM 权限只读核对：读不到（$($_.Exception.Message)），未硬改权限" }
+            $camDll = Join-Path $env:SystemRoot 'System32\FrameServer.dll'
+            if (-not (Test-Path -LiteralPath $camDll)) {
+                Set-Status 'FrameServer.dll 缺失，先跑官方 sfc+DISM 补回系统文件（可能十几分钟）……'; Pump-UI
+                [void](Invoke-OneFix 'FixSfc')
+                if (-not (Test-Path -LiteralPath $camDll)) { throw "sfc+DISM 后 FrameServer.dll 仍缺失，没硬改 DCOM。官方步骤：装齐 Windows 更新、重装摄像头驱动（联想官网按机型），管理员终端跑 DISM /Online /Cleanup-Image /RestoreHealth 与 sfc /scannow 后重启。备份在 $backupDir，不要下载单个 DLL。" }
+            }
+            foreach ($sn in @('FrameServerMonitor','FrameServer')) {
+                $sv = Get-Service -Name $sn -ErrorAction SilentlyContinue
+                if ($sv) {
+                    if ($sv.StartType -eq 'Disabled') { try { Set-Service -Name $sn -StartupType Manual -ErrorAction Stop } catch { } }
+                    if ($sv.Status -eq 'Running') { try { Stop-Service -Name $sn -Force -Confirm:$false -ErrorAction Stop } catch { } }
+                }
+            }
+            $started = @()
+            foreach ($sn in @('FrameServer','FrameServerMonitor')) {
+                $sv = Get-Service -Name $sn -ErrorAction SilentlyContinue
+                if ($sv) {
+                    try { Start-Service -Name $sn -ErrorAction Stop; $started += $sn } catch { throw "摄像头服务 $sn 启动失败：$($_.Exception.Message)。$aclNote。备份在 $backupDir。官方步骤：services.msc 里把 Windows Camera Frame Server 设手动并启动；设置-隐私-相机确认权限；联想官网重装摄像头驱动；装齐 Windows 更新后重启。DCOM 权限不要照网帖乱改。" }
+                }
+            }
+            if ($started.Count -eq 0) { throw "没查到 FrameServer 服务，没硬改。官方步骤：装齐 Windows 更新并重启，联想官网重装摄像头驱动，仍不行跑 DISM/sfc。备份在 $backupDir。" }
+            return "摄像头帧服务已重启（$($started -join '、')），$aclNote，备份在 $backupDir"
         }
         '^RestartAdapter:(.+)$' {
             $adapterName = $Matches[1]
@@ -4024,7 +4080,9 @@ function Invoke-OneFix([string]$code) {
     }
 }
 function Invoke-SysRepair {
-    $checked = @($list.CheckedItems | Where-Object { $_.Tag.Action -eq 'SysFix' -and $_.Tag.Extra })
+    $checkedAll = @($list.CheckedItems | Where-Object { $_.Tag.Action -eq 'SysFix' -and $_.Tag.Extra })
+    $seenFix = @{}; $checked = @()
+    foreach ($ci in $checkedAll) { if (-not $seenFix.ContainsKey($ci.Tag.Extra)) { $seenFix[$ci.Tag.Extra] = $true; $checked += $ci } }  # v66 同一修复只跑一次(如多行DNS/运行库)
     if ($checked.Count -eq 0) {
         [void][System.Windows.Forms.MessageBox]::Show('先在检测/开机加速/软件卸载等列表里勾选要修复的项，再点这个按钮。', '修复已勾选异常')
         return
