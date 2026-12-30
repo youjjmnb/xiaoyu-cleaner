@@ -1,6 +1,6 @@
 ﻿@echo off
 chcp 65001 >nul
-title 小鱼电脑清理 v61
+title 小鱼电脑清理 v62
 set "XIAOYU_BAT=%~f0"
 echo 正在打开小鱼电脑清理，请稍等一下...
 powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -STA -Command "try { $code=[IO.File]::ReadAllText($env:XIAOYU_BAT,[Text.Encoding]::UTF8); $code=$code.Substring($code.IndexOf('#__PS_'+'START__')); Invoke-Expression $code } catch { $msg=$_.Exception.Message + [Environment]::NewLine + $_.ScriptStackTrace; Set-Content -LiteralPath (Join-Path ([Environment]::GetFolderPath('Desktop')) 'XiaoyuCleaner-error.txt') -Value $msg -Encoding UTF8; Write-Host $msg -ForegroundColor Red; exit 1 }"
@@ -19,6 +19,7 @@ exit /b
 # v55: 检测异常/注意行可勾选自行修复(修复按钮与删除分开,默认不勾,修复前确认+还原点,逐项报结果修完复检); 界面深色玻璃感(渐变标题/圆角悬停/统计卡/进度条)布局加宽防截断; 同类功能:开机加速(可禁用可恢复)/隐私痕迹/大文件/软件卸载器/驱动列表/网络急救。
 # v56: 界面重做(左侧导航真切换9页/首页健康分大字+三统计卡/深色克制配色表格去整行填充只留徽章色/圆角大按钮每页<=6/工具箱分组); 功能防线修复检查更新全保留。
 # v57 界面再优化(Linear/便当卡: 首页只留健康分大卡+三统计卡+两大按钮大量留白/导航窄胶囊高亮/卡片圆角16细边框/按钮胶囊渐变只主按钮/表格无网格行高36/删除改描边红字删刺眼大块)。
+# v62: 穷尽审计修复——列宽动态适配说明列不再截断; 最小窗口=默认尺寸防150%缩放卡片溢出; AutoScaleMode=None防字体缩放错位; 缓存/大文件页按钮加宽; 排序保留徽章字体并重刷隔行色; 清理/忽略后刷新空状态; 非检测修复不再跳异常页复检。
 # v57: 紧急修启动崩溃——UseItemStyleForSubItems 是 ListViewItem 的属性, v56 误设到 ListView 上真机报错; 改为每行 $item 上设 $false(Add-Row 与 Sort-Rows 重建行两处), 徽章色才生效; bat 头 title 改 v57。
 # v54: 系统检测扩全(运行库逐版逐架构/DLL/声音/打印机逐台/网络/游戏/卡慢/优化现状/关键服务/异常设备/事件日志/常用软件,约60项,异常排前双击看详情); 提速(服务/卸载清单/进程批量预加载共用,CIM只取所需字段); 自动升级(检查更新按钮+启动静默提示,主人确认才下载校验备份原地替换,失败不替换); 版本号单一变量 $script:Version。
 # v53: 已装词表分强/弱(进程/服务/计划任务只作弱证据,不再洗白残留文件夹); 白名单收紧(unrealengine/unity 未装就报,厂商父目录子目录逐个判,子串误杀收紧); 已知残留名单(清理大师/迅游/雷神/com.follow等未装直接中置信,com.follow\clash 近7天改动标低可能在用); 最近改动仅含exe才扣分; 残留按置信度排序低置信截断报数; 一键清理只清绿色非高危缓存; 防火墙备份不覆盖; 驱动包/设备/PATH参数校验; 计划任务/Run项删除前复查程序仍不存在; 管理员重启取消不关窗口; 界面配色分组美化。
@@ -45,7 +46,7 @@ $ConfirmPreference = 'None'
 $script:QuarantineRoot = Join-Path $env:USERPROFILE 'XiaoyuCleanerQuarantine'
 $script:LogFile = Join-Path $env:USERPROFILE 'XiaoyuCleaner.log'
 # v54 版本号单一变量: 以后升级只改这一处, 标题/窗口/更新比对都引用它
-$script:Version = 61
+$script:Version = 62
 # v54 更新源(可配置): 主人 GitHub 仓 raw 地址, 仓里放 XiaoyuCleaner.bat + version.txt(纯数字版本号)
 $script:UpdateBatUrl = 'https://raw.githubusercontent.com/youjjmnb/xiaoyu-cleaner/main/XiaoyuCleaner.bat'
 $script:UpdateVersionUrl = 'https://raw.githubusercontent.com/youjjmnb/xiaoyu-cleaner/main/version.txt'
@@ -293,7 +294,8 @@ function Style-Card($ctl) {
 $form = New-Object System.Windows.Forms.Form
 $form.Text = "小鱼电脑清理 v$($script:Version)"
 $form.Size = New-Object System.Drawing.Size(1280, 800)
-$form.MinimumSize = New-Object System.Drawing.Size(1080, 680)
+$form.MinimumSize = New-Object System.Drawing.Size(1280, 800)
+$form.AutoScaleMode = 'None'  # v62: 固定布局, 防150%缩放字体放大错位截断(系统位图缩放保布局)
 $form.StartPosition = 'CenterScreen'
 $form.Font = New-Object System.Drawing.Font('Microsoft YaHei UI', 10.5)
 $form.BackColor = $script:C_BG
@@ -557,10 +559,10 @@ $btnScanAll = New-Button '扫描全部（含深度）' $pgHome 36 524 220 40 'gh
 New-PageTitle $script:Pages['Cache'] '垃圾清理' '绿色安全缓存可一键清；推测项默认不勾，逐项看路径。'
 $btnCache = New-Button '只扫缓存' $script:Pages['Cache'] 28 104 190 52 'primary'
 $btnDeep = New-Button '深度扫描' $script:Pages['Cache'] 234 104 190 52
-$btnCleanMgr = New-Button '系统磁盘清理' $script:Pages['Cache'] 440 104 200 52
-$btnAll = New-Button '全选安全项' $script:Pages['Cache'] 656 104 160 52 'ghost'
-$btnNone = New-Button '全不选' $script:Pages['Cache'] 832 104 110 52 'ghost'
-$btnClean = New-Button '删除已勾选' $script:Pages['Cache'] 958 104 104 52 'danger'
+$btnCleanMgr = New-Button '系统磁盘清理' $script:Pages['Cache'] 440 104 190 52
+$btnAll = New-Button '全选安全项' $script:Pages['Cache'] 646 104 150 52 'ghost'
+$btnNone = New-Button '全不选' $script:Pages['Cache'] 812 104 100 52 'ghost'
+$btnClean = New-Button '删除已勾选' $script:Pages['Cache'] 928 104 128 52 'danger'
 
 New-PageTitle $script:Pages['Residue'] '卸载残留' '卸了软件留下的尾巴，默认不勾，先进隔离区可恢复。'
 $btnResidue = New-Button '只扫卸载残留' $script:Pages['Residue'] 28 104 240 52 'primary'
@@ -586,12 +588,11 @@ $btnClean3 = New-Button '删除已勾选' $script:Pages['Privacy'] 540 104 200 5
 $btnRepair3 = New-Button '应用已勾选开关' $script:Pages['Privacy'] 756 104 240 52 'repair'
 
 New-PageTitle $script:Pages['Big'] '大文件' '只列不删，勾选后进隔离区；重复文件每组至少留一份。'
-$btnBigFiles = New-Button '大文件查找' $script:Pages['Big'] 28 104 220 52 'primary'
-$btnDiskMap = New-Button '磁盘空间分析' $script:Pages['Big'] 264 104 220 52
-$btnDup = New-Button '重复文件' $script:Pages['Big'] 500 104 200 52
-$btnEmpty = New-Button '空文件/空文件夹' $script:Pages['Big'] 716 104 240 52
-$btnClean4 = New-Button '删除已勾选' $script:Pages['Big'] 28 104 200 52 'danger'
-$btnClean4.Location = New-Object System.Drawing.Point(972,104); $btnClean4.Size=New-Object System.Drawing.Size(80,52); $btnClean4.Text='删除'
+$btnBigFiles = New-Button '大文件查找' $script:Pages['Big'] 28 104 200 52 'primary'
+$btnDiskMap = New-Button '磁盘空间分析' $script:Pages['Big'] 244 104 200 52
+$btnDup = New-Button '重复文件' $script:Pages['Big'] 460 104 180 52
+$btnEmpty = New-Button '空文件/空文件夹' $script:Pages['Big'] 656 104 220 52
+$btnClean4 = New-Button '删除已勾选' $script:Pages['Big'] 892 104 128 52 'danger'
 
 New-PageTitle $script:Pages['Software'] '软件卸载' '调软件自己的官方卸载程序，卸完去残留页清尾巴。'
 $btnSoftware = New-Button '扫描已装软件' $script:Pages['Software'] 28 104 240 52 'primary'
@@ -662,7 +663,7 @@ $list.SmallImageList = $rowImg
 [void]$list.Columns.Add('建议', 90)
 [void]$list.Columns.Add('名称 / 路径', 380)
 [void]$list.Columns.Add('大小', 70)
-[void]$list.Columns.Add('说明', 460)
+[void]$list.Columns.Add('说明', 378)  # v62: 五列合计1008<=列表宽1028, 说明列不再被截断
 $script:ListCard.Controls.Add($list)
 $script:EmptyHint = New-Object System.Windows.Forms.Label
 $script:EmptyHint.Text = '还没有结果——点上面的扫描/检测按钮，结果会列在这里。'
@@ -682,6 +683,7 @@ function Layout-ListCard {
         $h = [Math]::Max(160, $form.ClientSize.Height - $top - 64)
         $script:ListCard.Bounds = New-Object System.Drawing.Rectangle($x, $top, $w, $h)
         $list.Bounds = New-Object System.Drawing.Rectangle(10, 10, [Math]::Max(300,$w-20), [Math]::Max(140,$h-20))
+        try { if ($list.Columns.Count -ge 5) { $list.Columns[4].Width = [Math]::Max(200, $list.Width - 110 - 90 - 380 - 70 - 24) } } catch { }  # v62 说明列随窗宽伸缩
         if ($script:EmptyHint) { $script:EmptyHint.Bounds = New-Object System.Drawing.Rectangle(10, 60, [Math]::Max(300,$w-20), 60) }
     } catch { }
 }
@@ -787,21 +789,22 @@ function Sort-Rows {
     $rows = @()
     foreach ($i in $list.Items) {
         $rows += @{ Texts = @($i.SubItems | ForEach-Object { $_.Text }); Checked = $i.Checked;
-                    Tag = $i.Tag; Back = $i.BackColor; Fore = $i.ForeColor; SubFore = @($i.SubItems | ForEach-Object { $_.ForeColor }) }
+                    Tag = $i.Tag; Back = $i.BackColor; Fore = $i.ForeColor; SubFore = @($i.SubItems | ForEach-Object { $_.ForeColor }); SubFont = @($i.SubItems | ForEach-Object { $_.Font }) }
     }
     $sorted = $rows | Sort-Object @{ Expression = { $_.Tag.Level } }, @{ Expression = { $_.Tag.Rank } }, @{ Expression = { -[long]$_.Tag.Size } }
     $list.BeginUpdate()
     try {
         $list.Items.Clear()
+        $rowIdx = 0
         foreach ($r in $sorted) {
             $item = New-Object System.Windows.Forms.ListViewItem($r.Texts[0])
             for ($k = 1; $k -lt $r.Texts.Count; $k++) { [void]$item.SubItems.Add($r.Texts[$k]) }
             $item.UseItemStyleForSubItems = $false  # v57: 重建行也要设, 否则排序后徽章色失效
             $item.Checked = $r.Checked
             $item.Tag = $r.Tag
-            $item.BackColor = $r.Back
+            $item.BackColor = if (($rowIdx % 2) -eq 0) { $script:C_CARD } else { $script:C_CARD2 }; $rowIdx++  # v62 排序后重刷隔行色
             $item.ForeColor = $r.Fore
-            for ($k = 0; $k -lt [Math]::Min($r.SubFore.Count, $item.SubItems.Count); $k++) { $item.SubItems[$k].ForeColor = $r.SubFore[$k] }
+            for ($k = 0; $k -lt [Math]::Min($r.SubFore.Count, $item.SubItems.Count); $k++) { $item.SubItems[$k].ForeColor = $r.SubFore[$k]; if ($r.SubFont[$k]) { $item.SubItems[$k].Font = $r.SubFont[$k] } }  # v62 保留徽章粗体
             [void]$list.Items.Add($item)
         }
     } finally { $list.EndUpdate() }
@@ -3018,6 +3021,7 @@ function Clean-Selected {
         $list.Items.Remove($i)
     }
     $script:SizeCache = @{}
+    Update-EmptyHint
     $note = if ($chkPermanent.Checked) { '' } else { ' 残留已进隔离区，确认电脑正常后删掉隔离区即可真正释放空间。' }
     Set-ScanButtons $true
     Set-Status ("清理完成：成功 {0} 项，失败/跳过 {1} 项，实际释放约 {2}。{3}" -f $done.Count, $failed, (Format-Size $freed), $note)
@@ -3849,8 +3853,12 @@ function Invoke-SysRepair {
     if ($okList.Count -gt 0) { $summary += "`n`n成功：`n" + ($okList -join "`n") }
     if ($failList.Count -gt 0) { $summary += "`n`n失败：`n" + ($failList -join "`n") }
     [void][System.Windows.Forms.MessageBox]::Show($summary, '修复结果')
-    Set-Status '修复完成，正在复检刷新状态……'
-    Start-BackgroundScan 'Scan-System' $null
+    if (@($checked | Where-Object { $_.Tag.Type -eq '系统检测' }).Count -gt 0) {
+        Set-Status '修复完成，正在复检刷新状态……'
+        Start-BackgroundScan 'Scan-System' $null
+    } else {
+        Set-Status '修复完成。重新扫描对应页面可看最新状态。'  # v62 非检测修复不跳页
+    }
 }
 
 
@@ -3902,6 +3910,7 @@ $btnIgnore.Add_Click({
     for ($idx = $list.Items.Count - 1; $idx -ge 0; $idx--) {
         if ($list.Items[$idx].Checked -and $list.Items[$idx].Tag.Path) { $list.Items.RemoveAt($idx) }
     }
+    Update-EmptyHint
     Set-Status "已忽略 $($toIgnore.Count) 项，以后扫描不再报它们。"
 })
 $btnRestore.Add_Click({
