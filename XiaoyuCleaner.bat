@@ -1,6 +1,6 @@
 ﻿@echo off
 chcp 65001 >nul
-title 小鱼电脑清理 v73
+title 小鱼电脑清理 v75
 if not defined XIAOYU_HIDDEN (set "XIAOYU_HIDDEN=1" & start "" /min "%~f0" & exit /b)
 set "XIAOYU_BAT=%~f0"
 echo 正在打开小鱼电脑清理，请稍等一下...
@@ -12,6 +12,7 @@ pause
 :done
 exit /b
 #__PS_START__
+# 小鱼电脑清理 v75（界面bug修复: 列表卡是窗体坐标、页面按钮是页面坐标(差标题栏64px), 旧Layout-ListCard顶边少算一截, 系统修复/垃圾清理/大文件/磁盘瘦身/硬件监控页按钮行被列表压住只露边; 改逐页按按钮区底边+12间距算列表顶边, 底部预留改104给进度条+状态栏留位不浪费; 切页状态栏随页更新(扫描/清理中不覆盖进度文案, 有结果时带项数); 页副标题定宽防长文案溢出; 其余功能防线同v74）
 # 小鱼电脑清理 v73（深色高级界面: 深蓝灰底+蓝紫渐变, 左导航图标格, 顶部分类页签, 卡片网格圆角按钮; A级深挖补齐: 硬件监控/驱动备份回滚/游戏加速/Defender扫描/网络测速占用/蓝屏解析/护眼, 固件类只读显示不写; 照主人截图全挖 Legion Zone/联想管家磁盘清理: 新增磁盘瘦身页六大项——C盘清理分类(推荐清理/需确认清理/不常用系统应用, 安全项才预勾)、C盘游戏搬家、C盘软件/大文件搬家(目录用junction联接, 复制校验后才切换, 备份记录可回滚; 大文件复制哈希校验后才删源)、碎片清理(SSD只TRIM绝不碎片整理, 机械盘才整理)、大文件/重复文件专清、微信/QQ专清(只清cache/temp/AppWebCache, 聊天数据只提示不删); 系统修复六分类同v72; 其余防线同v72）
 # 小鱼电脑清理 v72（照 Legion Zone 系统修复分类: 异常修复页加页签 全部/游戏异常修复/DLL修复/运行库修复/系统优化/电脑卡慢优化/电脑声音, 点哪类只查哪类(预取按类裁剪, 分类扫描不冒充全面体检健康分); 行名带分类前缀; 声音专项: 声卡驱动厂商/版本/日期/错误码检测+微软通用驱动提示+RPC依赖+一键声音修复(重启音频服务链/重扫设备, 驱动仍异常引导Windows可选更新与联想官网, 不乱下驱动不下单个DLL); DLL专项: 系统核心DLL/UCRT/媒体基础DLL缺失分组检测, 缺核心走SFC+DISM; 游戏补GameDVR后台录制/游戏服务/显卡驱动新旧; 运行库补.NET桌面运行时; 卡慢补最近开机耗时; 优化补系统版本/视觉效果现状; 其余功能防线同v71）
 # 小鱼电脑清理 v71（更新机制优化: raw破缓存时间戳+no-cache头/主备双地址/失败自动重试/点一下直接下载校验替换并自动重启新版不再二次确认/静默检查按钮变一键升级/按钮显示当前版本/原地替换失败落同目录新版文件自动打开; 其余功能防线同v70）
@@ -52,7 +53,7 @@ $ConfirmPreference = 'None'
 $script:QuarantineRoot = Join-Path $env:USERPROFILE 'XiaoyuCleanerQuarantine'
 $script:LogFile = Join-Path $env:USERPROFILE 'XiaoyuCleaner.log'
 # v54 版本号单一变量: 以后升级只改这一处, 标题/窗口/更新比对都引用它
-$script:Version = 74
+$script:Version = 75
 # v54 更新源(可配置): 主人 GitHub 仓 raw 地址, 仓里放 XiaoyuCleaner.bat + version.txt(纯数字版本号)
 $script:UpdateBatUrl = 'https://raw.githubusercontent.com/youjjmnb/xiaoyu-cleaner/main/XiaoyuCleaner.bat'
 $script:UpdateVersionUrl = 'https://raw.githubusercontent.com/youjjmnb/xiaoyu-cleaner/main/version.txt'
@@ -947,7 +948,7 @@ function New-PageTitle($parent,[string]$text,[string]$sub) {
     $t=New-Object System.Windows.Forms.Label; $t.Text=$text; $t.Location=New-Object System.Drawing.Point(46,18); $t.AutoSize=$true
     $t.Font=New-Object System.Drawing.Font('Microsoft YaHei UI',20,[System.Drawing.FontStyle]::Bold); $t.ForeColor=$script:C_TEXT; $t.BackColor=$script:C_BG
     $parent.Controls.Add($t)
-    $s=New-Object System.Windows.Forms.Label; $s.Text=$sub; $s.Location=New-Object System.Drawing.Point(48,58); $s.AutoSize=$true
+    $s=New-Object System.Windows.Forms.Label; $s.Text=$sub; $s.Location=New-Object System.Drawing.Point(48,58); $s.AutoSize=$false; $s.Size=New-Object System.Drawing.Size(1048,24); $s.Anchor='Top,Left,Right'; $s.AutoEllipsis=$true  # v75 定宽防长副标题溢出页面
     $s.Font=New-Object System.Drawing.Font('Microsoft YaHei UI',11); $s.ForeColor=$script:C_SUB; $s.BackColor=$script:C_BG; $parent.Controls.Add($s)
     $div=New-Object System.Windows.Forms.Panel; $div.Location=New-Object System.Drawing.Point(28,92); $div.Size=New-Object System.Drawing.Size(1048,1)
     $div.Anchor='Top,Left,Right'; $div.BackColor=$script:C_BORDER; $parent.Controls.Add($div)
@@ -986,7 +987,25 @@ function Show-Page([string]$name) {
         elseif ($script:ListCard.Visible) { Layout-ListCard; $script:ListCard.BringToFront(); Update-EmptyHint }
     }
     if ($progress) { $progress.BringToFront() }
-    if ($lblStatus) { $lblStatus.BringToFront() }
+    if ($lblStatus) {
+        $lblStatus.BringToFront()
+        # v75 状态栏随页更新; 扫描/清理修复中不覆盖进度文案
+        if (-not $script:BusyDestructive -and -not $script:ScanPowerShell) {
+            $pageHints = @{
+                Home='先点「一键体检」看健康分，或「一键清理安全垃圾」。'; Cache='垃圾清理：点「只扫缓存」或「深度扫描」，结果列在下面，勾好再点「删除已勾选」。'
+                Disk='磁盘瘦身：点上面六项之一扫描，清理/搬家/碎片都在下面列表勾选应用。'; Monitor='硬件监控：点上面按钮看温度占用、驱动备份、游戏加速等，结果列在下面。'
+                Residue='卸载残留：点「只扫卸载残留」，默认不勾，逐项确认后再删（先进隔离区）。'; Repair='系统修复：点分类页签只查一类，或点「全面检测」；异常排最前，勾选后点「修复已勾选异常」。'
+                Startup='开机加速：点「扫描启动项」，勾选要禁用的再点「禁用/启用已勾选」（可恢复）。'; Privacy='隐私清理：扫痕迹或看加固开关，逐项勾选应用，绝不清保存的密码。'
+                Big='大文件：点上面按钮查找，勾选删除先进隔离区；重复文件每组至少留一份。'; Software='软件卸载：点「扫描已装软件」，勾选后走官方卸载程序。'
+                Toolbox='工具箱：点哪个扫哪个，结果列在下面，勾选后点「应用已勾选」。'
+            }
+            if ($pageHints.ContainsKey($name)) {
+                $hint = $pageHints[$name]
+                if ($name -ne 'Home' -and $list -and $list.Items.Count -gt 0) { $hint = $hint + "（列表里现有 $($list.Items.Count) 项）" }
+                $lblStatus.Text = $hint
+            }
+        }
+    }
 }
 $navDefs = @(@('Home','首页体检','首'),@('Cache','垃圾清理','垃'),@('Disk','磁盘瘦身','瘦'),@('Monitor','硬件监控','监'),@('Residue','卸载残留','卸'),@('Repair','系统修复','修'),@('Startup','开机加速','开'),@('Privacy','隐私清理','隐'),@('Big','大文件','大'),@('Software','软件卸载','软'),@('Toolbox','工具箱','工'))
 $ny = 20
@@ -1257,9 +1276,12 @@ function Layout-ListCard {
     try {
         if (-not $script:ListCard) { return }
         if ($script:CurrentPage -eq 'Home') { $script:ListCard.Visible = $false; if ($script:EmptyHint) { $script:EmptyHint.Visible = $false }; return }
-        $top = if ($script:CurrentPage -eq 'Toolbox') { 364 } elseif ($script:CurrentPage -in @('Disk','Monitor')) { 316 } else { 240 }
+        # v75 列表卡在窗体上(窗体坐标), 按钮在页面里(页面坐标, 页面顶=64): 顶边=64+按钮区底边+12间距, 逐页算死防压按钮
+        # Cache/Big 按钮两行底232; Disk/Monitor 三行底302; Repair 页签104+按钮168底220; Toolbox 底252; 其余单行底156
+        $btnBottom = switch ($script:CurrentPage) { 'Cache' { 232 } 'Big' { 232 } 'Disk' { 302 } 'Monitor' { 302 } 'Repair' { 220 } 'Toolbox' { 252 } default { 156 } }
+        $top = 64 + $btnBottom + 12
         $x = 204; $w = [Math]::Max(320, $form.ClientSize.Width - $x - 28)
-        $h = [Math]::Max(160, $form.ClientSize.Height - $top - 140)  # v69 给进度条+状态栏留位
+        $h = [Math]::Max(140, $form.ClientSize.Height - $top - 104)  # v75 底部留104: 进度条+状态栏+间距, 列表不压状态栏
         $script:ListCard.Bounds = New-Object System.Drawing.Rectangle($x, $top, $w, $h)
         $list.Bounds = New-Object System.Drawing.Rectangle(10, 10, [Math]::Max(300,$w-20), [Math]::Max(140,$h-20))
         try { if ($list.Columns.Count -ge 5) { $list.Columns[4].Width = [Math]::Max(240, $list.Width - 96 - 84 - 330 - 64 - 24) } } catch { }  # v62 说明列随窗宽伸缩
