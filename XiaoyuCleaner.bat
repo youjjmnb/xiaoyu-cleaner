@@ -1,0 +1,3032 @@
+﻿@echo off
+chcp 65001 >nul
+title 小鱼电脑清理 v54
+set "XIAOYU_BAT=%~f0"
+echo 正在打开小鱼电脑清理，请稍等一下...
+powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -STA -Command "try { $code=[IO.File]::ReadAllText($env:XIAOYU_BAT,[Text.Encoding]::UTF8); $code=$code.Substring($code.IndexOf('#__PS_'+'START__')); Invoke-Expression $code } catch { $msg=$_.Exception.Message + [Environment]::NewLine + $_.ScriptStackTrace; Set-Content -LiteralPath (Join-Path ([Environment]::GetFolderPath('Desktop')) 'XiaoyuCleaner-error.txt') -Value $msg -Encoding UTF8; Write-Host $msg -ForegroundColor Red; exit 1 }"
+if not errorlevel 1 goto done
+echo.
+echo 打开失败了，错误已经存到桌面 XiaoyuCleaner-error.txt，把它发给小鱼就行。
+pause
+:done
+exit /b
+#__PS_START__
+# 小鱼电脑清理 v54（电脑异常修复检测做全+自动升级，保留 v53 残留漏检修复/界面、v52 注册表防线与 v43 真机假死修复整套）
+# v54: 系统检测扩全(运行库逐版逐架构/DLL/声音/打印机逐台/网络/游戏/卡慢/优化现状/关键服务/异常设备/事件日志/常用软件,约60项,异常排前双击看详情); 提速(服务/卸载清单/进程批量预加载共用,CIM只取所需字段); 自动升级(检查更新按钮+启动静默提示,主人确认才下载校验备份原地替换,失败不替换); 版本号单一变量 $script:Version。
+# v53: 已装词表分强/弱(进程/服务/计划任务只作弱证据,不再洗白残留文件夹); 白名单收紧(unrealengine/unity 未装就报,厂商父目录子目录逐个判,子串误杀收紧); 已知残留名单(清理大师/迅游/雷神/com.follow等未装直接中置信,com.follow\clash 近7天改动标低可能在用); 最近改动仅含exe才扣分; 残留按置信度排序低置信截断报数; 一键清理只清绿色非高危缓存; 防火墙备份不覆盖; 驱动包/设备/PATH参数校验; 计划任务/Run项删除前复查程序仍不存在; 管理员重启取消不关窗口; 界面配色分组美化。
+# v52: 文件关联扫描跳过系统外壳对象(*/Directory/Drive/Folder等15叶); 注册表删除名单拒绝 SOFTWARE/WOW6432Node 本身与 HKCR 系统叶; RegistryValue 白名单(只许 Run 开机项/IFEO Debugger/AppInit_DLLs); AppInit_DLLs 全部 DLL 都不存在才报; 计划任务删除前复查非微软任务; 服务名校验防注入; 只提示行(Action=None)在 Add-Row 层全局永不预勾。v43 静默确认整套(-NonInteractive/$ConfirmPreference='None'/全部 -Confirm:$false/Pump-UI/Remove-SafeItem 无 Confirm 回退)原样保留。
+# v43: 根因=Remove-SafeItem 目录删除失败时回退 Remove-Item 无 -Recurse/-Confirm:$false, 非空目录(子项被占用删不掉)触发控制台确认, GUI 等输入显示未响应。修复: 目录/链接回退绝不再用 Remove-Item(只重试非递归 .NET 删除, 删不掉就留着如实报剩余, 也避免 -Recurse 穿透嵌套链接); 所有 Remove-Item/Remove-ItemProperty/Remove-NetFirewallRule/Stop-Service/Clear-RecycleBin/Move-Item/Stop-Process 补 -Confirm:$false; 全局 $ConfirmPreference='None'(用户确认只走 GUI 弹窗); powershell 启动加 -NonInteractive(残余提示直接报错不挂起); Remove-SafeItem 每200节点 Pump-UI 防未响应。
+# v42: 主人上传 v41 审计后定版。
+# v42: 去掉 cacheSubNames 尾逗号(潜在解析风险, 本机无pwsh未实测v41是否整脚本无法解析); 硬拦截命中的缓存行改为只提示(Action=None且强制默认不勾, 如OfficeFileCache/企微WXWork/搜索索引, 不再假装能删); Photoshop系统盘根目录暂存文件窄例外(只删根目录Photoshop Temp*文件); 全文件统一CRLF。
+# v41: Arc/Zen/Floorp/Brave/Vivaldi/OperaGX浏览器缓存补齐、Telegram媒体缓存、石墨/语雀/腾讯文档/夸克网盘/123云盘/VLC缓存、腾讯会议日志、Photoshop暂存临时文件、Copilot/Widgets缓存；腾讯会议录制/IDM未完成下载/OneDrive同步/Telegram tdata只提示；硬拦截扩围(Storable侧边栏/DwnlData/录制目录/tdata本体)；通用扫描跳过硬拦截路径且不再扫Service Worker离线缓存。
+# v40: 剪映/CapCut草稿素材子目录硬跳过、Recall/LarkShell/企微聊天文件硬拦截与大户提示、夸克/UC浏览器缓存、百度网盘纯缓存子目录、WPS本地缓存、下载目录大户与重复文件只提示、修乱码。 - 联想拯救者 Y9000P 2023 (i9 / RTX 4060) 安全优化版
+# v39: 安全递归删除(嵌套链接不穿透)+服务备份校验+事件日志归档过滤修复(v37/v38 均有此三处缺口, 非 v38 独有退化)。
+# v39 正式版另修: 扫描去重键带 Filter(否则归档/图标缓存行被同路径先行项吞掉)、PATH/计划任务备份校验、CacheFiles/DeepFiles 链接目标拦截、删除改迭代防深层递归爆栈。
+# v38: 全网最佳实践融合(微软存储感知/BleachBit/Winapp2/BCU/社区脚本) - 临时文件年龄门槛、登录态硬拦截、浏览器着色器缓存、微信QQ聊天文件分级、Docker/WSL只提示。
+# v37: 全选只选安全缓存; 事件日志整项禁用; 不自动 takeown/icacls; 诊断数据默认不勾; 残留/注册表推测降级; MSI/驱动补查与备份。
+# 功能: 缓存垃圾扫描清理 + 卸载残留(文件夹/注册表)扫描隔离
+# 安全原则: 先扫描预览, 缓存默认勾选, 残留默认不勾选; 残留默认移入隔离区而非直接删除。
+# 无需安装任何东西, Windows 自带 PowerShell 即可运行。
+
+Add-Type -AssemblyName System.Windows.Forms
+Add-Type -AssemblyName System.Drawing
+[System.Windows.Forms.Application]::EnableVisualStyles()
+# v43: GUI 程序绝不弹控制台确认(用户确认只走 MessageBox); 否则删除非空目录等会在黑窗口等输入, GUI 显示未响应
+$ConfirmPreference = 'None'
+
+$script:QuarantineRoot = Join-Path $env:USERPROFILE 'XiaoyuCleanerQuarantine'
+$script:LogFile = Join-Path $env:USERPROFILE 'XiaoyuCleaner.log'
+# v54 版本号单一变量: 以后升级只改这一处, 标题/窗口/更新比对都引用它
+$script:Version = 54
+# v54 更新源(可配置): 主人 GitHub 仓 raw 地址, 仓里放 XiaoyuCleaner.bat + version.txt(纯数字版本号)
+$script:UpdateBatUrl = 'https://raw.githubusercontent.com/youjjmnb/xiaoyu-cleaner/main/XiaoyuCleaner.bat'
+$script:UpdateVersionUrl = 'https://raw.githubusercontent.com/youjjmnb/xiaoyu-cleaner/main/version.txt'
+
+function Write-Log([string]$msg) {
+    try {
+        if ((Test-Path -LiteralPath $script:LogFile) -and (Get-Item -LiteralPath $script:LogFile).Length -gt 2MB) {
+            Move-Item -LiteralPath $script:LogFile -Destination ($script:LogFile + '.old') -Force -Confirm:$false -ErrorAction SilentlyContinue
+        }
+    } catch { if ($_.Exception.Message -eq 'XIAOYU_USER_CANCEL') { throw } }
+    $line = "[{0}] {1}" -f (Get-Date -Format 'yyyy-MM-dd HH:mm:ss'), $msg
+    Add-Content -LiteralPath $script:LogFile -Value $line -Encoding UTF8 -ErrorAction SilentlyContinue
+}
+
+function Format-Size([long]$bytes) {
+    if ($bytes -lt 1KB) { return "$bytes B" }
+    if ($bytes -lt 1MB) { return ('{0:N1} KB' -f ($bytes / 1KB)) }
+    if ($bytes -lt 1GB) { return ('{0:N1} MB' -f ($bytes / 1MB)) }
+    return ('{0:N2} GB' -f ($bytes / 1GB))
+}
+
+$script:SizeCache = @{}
+$script:LastPump = [DateTime]::MinValue
+function Pump-UI {
+    $now = [DateTime]::UtcNow
+    if (($now - $script:LastPump).TotalMilliseconds -ge 80) {
+        $script:LastPump = $now
+        [System.Windows.Forms.Application]::DoEvents()
+    }
+}
+function Get-PathSize([string]$path, [string]$filter, [switch]$NoCache) {
+    if (-not $path) { return [long]0 }
+    $cacheKey = ($path + '|' + $filter).ToLowerInvariant()
+    if (-not $NoCache -and $script:SizeCache.ContainsKey($cacheKey)) { return [long]$script:SizeCache[$cacheKey] }
+    [long]$sum = 0
+    try {
+        if ($filter) {
+            foreach ($f in (Get-ChildItem -LiteralPath $path -Filter $filter -File -Force -ErrorAction SilentlyContinue)) {
+                $sum += [long]$f.Length
+            }
+        } elseif (Test-Path -LiteralPath $path -PathType Leaf) {
+            $sum = [long](Get-Item -LiteralPath $path -Force).Length
+        } else {
+            $stack = New-Object System.Collections.Generic.Stack[string]
+            $stack.Push($path)
+            $dirSeen = 0
+            while ($stack.Count -gt 0) {
+            Pump-UI; if ($script:CancelScan) { throw 'XIAOYU_USER_CANCEL' }
+                $cur = $stack.Pop()
+                $dirSeen++
+                if ($dirSeen % 30 -eq 0) { Pump-UI }
+                try {
+                    foreach ($file in [IO.Directory]::GetFiles($cur)) {
+                        try { $sum += [long](New-Object IO.FileInfo($file)).Length } catch { if ($_.Exception.Message -eq 'XIAOYU_USER_CANCEL') { throw } }
+                    }
+                    foreach ($sub in [IO.Directory]::GetDirectories($cur)) {
+                        try {
+                            $attr = [IO.File]::GetAttributes($sub)
+                            if ($attr -band [IO.FileAttributes]::ReparsePoint) { continue }
+                        } catch { continue }
+                        $stack.Push($sub)
+                    }
+                } catch { if ($_.Exception.Message -eq 'XIAOYU_USER_CANCEL') { throw } }
+            }
+        }
+    } catch { if ($_.Exception.Message -eq 'XIAOYU_USER_CANCEL') { throw } }
+    if (-not $NoCache) { $script:SizeCache[$cacheKey] = $sum }
+    return $sum
+}
+
+function Normalize-Text([string]$s) {
+    if (-not $s) { return '' }
+    return ($s.ToLowerInvariant() -replace '[^a-z0-9\u4e00-\u9fff]', '')
+}
+
+# 绝不允许删除/移动的路径(本身)
+function Test-ProtectedPath([string]$path) {
+    if (-not $path) { return $true }
+    $p = $path.TrimEnd('\').ToLowerInvariant()
+    if ($p.Length -le 3) { return $true }                       # 盘符根目录
+    $protected = @(
+        $env:SystemRoot, $env:ProgramFiles, ${env:ProgramFiles(x86)},
+        $env:ProgramData, $env:USERPROFILE, $env:APPDATA, $env:LOCALAPPDATA, $env:PUBLIC,
+        (Join-Path $env:SystemRoot 'System32'), (Join-Path $env:SystemRoot 'SysWOW64'),
+        (Join-Path $env:SystemDrive 'Users'),
+        (Join-Path $env:USERPROFILE 'Documents'), (Join-Path $env:USERPROFILE 'Desktop'),
+        (Join-Path $env:USERPROFILE 'Downloads'), (Join-Path $env:USERPROFILE 'Pictures'),
+        (Join-Path $env:USERPROFILE 'Videos'), (Join-Path $env:USERPROFILE 'Music'),
+        (Join-Path $env:USERPROFILE 'Saved Games'), $script:QuarantineRoot
+    )
+    foreach ($x in $protected) {
+        if ($x -and $p -eq $x.TrimEnd('\').ToLowerInvariant()) { return $true }
+    }
+    return $false
+}
+
+function Test-DangerousPath([string]$path) {
+    if (-not $path) { return $true }
+    $p = $path.TrimEnd('\').ToLowerInvariant()
+    # v38 硬拦截: 登录态/聊天数据库永不删(BleachBit/社区经验: Cookies/Login Data 与缓存同目录, 整删=登出丢密码; 微信Msg/QQ数据库删了不可恢复)
+    if ($p -match '\\(cookies|login data|bookmarks|history|extensions|local storage|session storage|indexeddb|places\.sqlite|logins\.json|key4\.db|msg|msgattach|db_storage|nt_data\\(file|pic|video))($|\\)') { return $true }
+    if ($p -match 'user data$|\\default$|profiles\\[^\\]+$') { return $true }
+    # v40 硬拦截: Recall快照库/LarkShell重置级数据/企微Documents聊天文件, 只提示不删, 走官方入口
+    if ($p -match 'coreaiplatform|larkshell|documents\\wxwork|officefilecache') { return $true }
+    # v41 硬拦截: Arc侧边栏/Spaces文件、IDM未完成下载分片、腾讯会议录制目录、Telegram tdata本体(只许清user_data下cache/media_cache)、OneDrive同步目录(logs除外)
+    if ($p -match 'storable(sidebar|archive|windows).*\.json$|\\dwnldata($|\\)|documents\\tencentmeeting($|\\)') { return $true }
+    if ($p -match 'telegram desktop\\tdata$|telegram desktop\\tdata\\user_data$') { return $true }
+    if ($p -match '\\onedrive($|\\(?!logs($|\\)))') { return $true }
+    # v41(B/C路复核): 打包应用LocalState/Settings/SystemAppData、Defender隔离区、搜索索引、NGen、WebView2根、Zen会话备份、育碧存档 永不删
+    if ($p -match '\\packages\\[^\\]+\\(localstate|settings|systemappdata)($|\\)|windows defender\\quarantine|microsoft\\search\\data|nativeimages_|\\ebwebview$|zen-sessions-backup|\\savegames($|\\)') { return $true }
+    $allow = @(
+        (Join-Path $env:SystemRoot 'Temp'), (Join-Path $env:SystemRoot 'Logs'),
+        (Join-Path $env:SystemRoot 'Panther'), (Join-Path $env:SystemRoot 'Minidump'),
+        (Join-Path $env:SystemRoot 'LiveKernelReports'), (Join-Path $env:SystemRoot 'Prefetch'),
+        (Join-Path $env:SystemRoot 'SoftwareDistribution'),
+        (Join-Path $env:SystemRoot 'ServiceProfiles'),
+        (Join-Path $env:SystemRoot 'Downloaded Program Files'),
+        (Join-Path $env:SystemRoot 'Fonts'), (Join-Path $env:SystemRoot 'Installer'),
+        (Join-Path $env:SystemRoot 'System32\winevt\Logs'),
+        (Join-Path $env:SystemRoot 'System32\LogFiles'),
+        (Join-Path $env:SystemRoot 'System32\spool\PRINTERS'),
+        (Join-Path $env:SystemRoot 'System32\config\systemprofile'),
+        (Join-Path $env:SystemRoot 'WinSxS\Temp')
+    )
+    foreach ($a in $allow) {
+        $al = $a.TrimEnd('\').ToLowerInvariant()
+        if ($p -eq $al -or $p.StartsWith($al + '\')) { return $false }
+    }
+    $danger = @(
+        (Join-Path $env:SystemRoot 'System32'), (Join-Path $env:SystemRoot 'SysWOW64'),
+        (Join-Path $env:SystemRoot 'WinSxS'),
+        (Join-Path $env:SystemRoot 'System32\DriverStore')
+    )
+    foreach ($d in $danger) {
+        $dl = $d.TrimEnd('\').ToLowerInvariant()
+        if ($p -eq $dl -or $p.StartsWith($dl + '\')) { return $true }
+    }
+    return $false
+}
+
+function Test-IsAdmin {
+    $id = [Security.Principal.WindowsIdentity]::GetCurrent()
+    $pr = New-Object Security.Principal.WindowsPrincipal($id)
+    return $pr.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+}
+
+
+# 路径本身是不是链接(junction/符号链接): 是的话删它里面的东西等于删链接指向的真实目录, 必须拒绝
+function Test-IsReparsePoint([string]$path) {
+    try {
+        $attr = [IO.File]::GetAttributes($path)
+        return [bool]($attr -band [IO.FileAttributes]::ReparsePoint)
+    } catch { return $false }
+}
+
+# 安全删除一个条目: 绝不顺着链接删到目标目录(嵌套链接也只删链接本身)。
+# 用显式栈迭代而非递归, 深层目录(node_modules 等)不会爆调用栈。
+function Remove-SafeItem([string]$path) {
+    $stack = New-Object System.Collections.Generic.Stack[object]
+    $stack.Push(@{ P = $path; Expanded = $false })
+    $nodeCount = 0
+    while ($stack.Count -gt 0) {
+            Pump-UI; if ($script:CancelScan) { throw 'XIAOYU_USER_CANCEL' }
+        $nodeCount++
+        if ($nodeCount % 200 -eq 0) { try { Pump-UI } catch { if ($_.Exception.Message -eq 'XIAOYU_USER_CANCEL') { throw } } }
+        $node = $stack.Pop()
+        $p = [string]$node.P
+        try { $attr = [IO.File]::GetAttributes($p) } catch { continue }
+        if ($attr -band [IO.FileAttributes]::ReparsePoint) {
+            # 链接只删链接本身, 绝不进目标目录; 不用 -Recurse
+            # v43: 链接删除失败也不回退 Remove-Item(无 -Recurse 会弹控制台确认, 带 -Recurse 可能穿透目标); 删不掉就留着
+            try {
+                if ($attr -band [IO.FileAttributes]::Directory) { [IO.Directory]::Delete($p, $false) }
+                else { [IO.File]::Delete($p) }
+            } catch { if ($_.Exception.Message -eq 'XIAOYU_USER_CANCEL') { throw } }
+            continue
+        }
+        if ($attr -band [IO.FileAttributes]::Directory) {
+            if (-not $node.Expanded) {
+                $stack.Push(@{ P = $p; Expanded = $true })
+                foreach ($child in @(Get-ChildItem -LiteralPath $p -Force -ErrorAction SilentlyContinue)) {
+                    $stack.Push(@{ P = $child.FullName; Expanded = $false })
+                }
+            } else {
+                try { [IO.File]::SetAttributes($p, [IO.FileAttributes]::Directory) } catch { if ($_.Exception.Message -eq 'XIAOYU_USER_CANCEL') { throw } }
+                # v43 真机 bug: 子项被占用删不掉时目录非空, 旧回退 Remove-Item 无 -Recurse/-Confirm:$false
+                # 会在控制台弹 Confirm 等输入, GUI 卡未响应(Steam htmlcache\WebStorage 实测)。
+                # 现在只做非递归 .NET 删除, 非空就留着, 由上层按剩余大小如实报失败; 绝不 -Recurse 穿透嵌套链接。
+                try { [IO.Directory]::Delete($p, $false) } catch { if ($_.Exception.Message -eq 'XIAOYU_USER_CANCEL') { throw } }
+            }
+        } else {
+            try { [IO.File]::SetAttributes($p, [IO.FileAttributes]::Normal) } catch { if ($_.Exception.Message -eq 'XIAOYU_USER_CANCEL') { throw } }
+            try { [IO.File]::Delete($p) } catch {
+                try { Remove-Item -LiteralPath $p -Force -Confirm:$false -ErrorAction SilentlyContinue } catch { if ($_.Exception.Message -eq 'XIAOYU_USER_CANCEL') { throw } }
+            }
+        }
+    }
+}
+
+# 安全清空一个文件夹的内容(保留文件夹本身), 不顺着链接删
+function Clear-SafeFolder([string]$path) {
+    foreach ($child in @(Get-ChildItem -LiteralPath $path -Force -ErrorAction SilentlyContinue)) {
+        Remove-SafeItem $child.FullName
+    }
+}
+
+# ---------- 窗口 ----------
+$form = New-Object System.Windows.Forms.Form
+$form.Text = "小鱼电脑清理 v$($script:Version) - 卸载残留 + 缓存垃圾 + 电脑异常修复检测 (拯救者 Y9000P)"
+$form.Size = New-Object System.Drawing.Size(1060, 740)
+$form.MinimumSize = New-Object System.Drawing.Size(900, 620)
+$form.StartPosition = 'CenterScreen'
+$form.Font = New-Object System.Drawing.Font('Microsoft YaHei UI', 10)
+$form.BackColor = [System.Drawing.Color]::FromArgb(247, 249, 251)
+
+$lblTitle = New-Object System.Windows.Forms.Label
+$lblTitle.Text = '最简单：点绿色「一键清理」就行（只清安全缓存）。残留/注册表等推测项请逐项看路径，默认不勾、先进隔离区。'
+$lblTitle.Location = New-Object System.Drawing.Point(14, 10)
+$lblTitle.AutoSize = $true
+$lblTitle.Font = New-Object System.Drawing.Font('Microsoft YaHei UI', 11, [System.Drawing.FontStyle]::Bold)
+$lblTitle.ForeColor = [System.Drawing.Color]::FromArgb(31, 41, 55)
+$form.Controls.Add($lblTitle)
+
+$adminText = if (Test-IsAdmin) { '当前：管理员模式' } else { '当前：普通模式（系统缓存可能清不干净，可点「管理员重启」）' }
+$lblAdmin = New-Object System.Windows.Forms.Label
+$lblAdmin.Text = $adminText
+$lblAdmin.Location = New-Object System.Drawing.Point(12, 34)
+$lblAdmin.AutoSize = $true
+$lblAdmin.ForeColor = [System.Drawing.Color]::FromArgb(107, 114, 128)
+$form.Controls.Add($lblAdmin)
+
+function New-Button([string]$text, [int]$x, [int]$y, [int]$w, [int]$h) {
+    $b = New-Object System.Windows.Forms.Button
+    $b.Text = $text
+    $b.Location = New-Object System.Drawing.Point($x, $y)
+    $b.Size = New-Object System.Drawing.Size($w, $h)
+    $b.FlatStyle = 'Flat'
+    $b.FlatAppearance.BorderColor = [System.Drawing.Color]::FromArgb(203, 213, 225)
+    $b.FlatAppearance.BorderSize = 1
+    $b.BackColor = [System.Drawing.Color]::White
+    $b.ForeColor = [System.Drawing.Color]::FromArgb(31, 41, 55)
+    $b.Cursor = [System.Windows.Forms.Cursors]::Hand
+    $form.Controls.Add($b)
+    return $b
+}
+$btnOneClick = New-Button '一键清理安全垃圾（自动扫描 + 删除）' 12 58 430 46
+$btnOneClick.BackColor = [System.Drawing.Color]::FromArgb(34, 150, 84)
+$btnOneClick.ForeColor = [System.Drawing.Color]::White
+$btnOneClick.FlatAppearance.BorderColor = [System.Drawing.Color]::FromArgb(34, 150, 84)
+$btnOneClick.Font = New-Object System.Drawing.Font('Microsoft YaHei UI', 12, [System.Drawing.FontStyle]::Bold)
+$btnScanAll  = New-Button '扫描全部（含深度）' 452 58 220 46
+$btnClean    = New-Button '删除已勾选' 682 58 150 46
+$btnClean.BackColor = [System.Drawing.Color]::FromArgb(255, 237, 213)
+$btnClean.ForeColor = [System.Drawing.Color]::FromArgb(154, 52, 18)
+$btnClean.Font = New-Object System.Drawing.Font('Microsoft YaHei UI', 11, [System.Drawing.FontStyle]::Bold)
+$btnAll      = New-Button '全选安全项' 842 58 80 46
+$btnNone     = New-Button '全不选' 932 58 80 46
+$btnCache    = New-Button '只扫缓存' 12 112 110 32
+$btnResidue  = New-Button '只扫卸载残留' 132 112 140 32
+$btnDeep     = New-Button '深度扫描（慢，挖到底）' 282 112 210 32
+$btnDeep.BackColor = [System.Drawing.Color]::FromArgb(219, 234, 254)
+$btnResidue.BackColor = [System.Drawing.Color]::FromArgb(219, 234, 254)
+$btnResidue.Font = New-Object System.Drawing.Font('Microsoft YaHei UI', 10, [System.Drawing.FontStyle]::Bold)
+$btnCancel   = New-Button '停止扫描' 502 112 100 32
+$btnCancel.Enabled = $false
+$btnCleanMgr = New-Button '系统磁盘清理' 612 112 140 32
+$btnQuarantine = New-Button '打开隔离区' 762 112 110 32
+$btnAdmin    = New-Button '管理员重启' 882 112 130 32
+foreach ($rb in @($btnAll,$btnNone,$btnAdmin,$btnQuarantine)) { $rb.Anchor = 'Top,Right' }
+$script:CancelScan = $false
+$script:SeenRows = @{}
+function Set-ScanButtons([bool]$enabled) {
+    foreach ($b in @($btnOneClick,$btnScanAll,$btnClean,$btnAll,$btnNone,$btnCache,$btnResidue,$btnDeep,$btnCleanMgr,$btnReport,$btnIgnore,$btnRestore,$btnEmptyQ,$btnQuarantine,$btnAdmin,$btnSystemCheck,$btnUpdate)) {
+        $b.Enabled = $enabled
+    }
+    $btnCancel.Enabled = -not $enabled
+}
+$btnReport = New-Button '导出扫描报告' 12 152 140 30
+$btnIgnore = New-Button '忽略已勾选（以后不再报）' 162 152 230 30
+$btnRestore = New-Button '创建系统还原点' 402 152 160 30
+$btnEmptyQ = New-Button '彻底删除隔离区（真删）' 572 152 200 30
+$btnEmptyQ.ForeColor = [System.Drawing.Color]::FromArgb(185, 28, 28)
+$btnSystemCheck = New-Button '电脑异常修复检测（全面）' 782 152 230 30
+$btnSystemCheck.BackColor = [System.Drawing.Color]::FromArgb(224, 242, 254)
+$btnSystemCheck.Font = New-Object System.Drawing.Font('Microsoft YaHei UI', 10, [System.Drawing.FontStyle]::Bold)
+$btnSystemCheck.Anchor = 'Top,Right'
+$btnUpdate = New-Button '检查更新' 932 32 80 26
+$btnUpdate.Anchor = 'Top,Right'
+$script:IgnoreFile = Join-Path $env:USERPROFILE 'XiaoyuCleaner-ignore.txt'
+$script:IgnorePaths = @{}
+if (Test-Path -LiteralPath $script:IgnoreFile) {
+    foreach ($line in (Get-Content -LiteralPath $script:IgnoreFile -ErrorAction SilentlyContinue)) {
+        if ($line.Trim()) { $script:IgnorePaths[$line.Trim().ToLowerInvariant()] = $true }
+    }
+}
+
+$list = New-Object System.Windows.Forms.ListView
+$list.Location = New-Object System.Drawing.Point(12, 192)
+$list.Size = New-Object System.Drawing.Size(1000, 432)
+$list.View = 'Details'
+$list.CheckBoxes = $true
+$list.FullRowSelect = $true
+$list.GridLines = $true
+$list.Anchor = 'Top,Left,Bottom,Right'
+$list.Font = New-Object System.Drawing.Font('Microsoft YaHei UI', 9.5)
+$list.BackColor = [System.Drawing.Color]::White
+$list.BorderStyle = 'FixedSingle'
+$rowImg = New-Object System.Windows.Forms.ImageList
+$rowImg.ImageSize = New-Object System.Drawing.Size(1, 26)
+$list.SmallImageList = $rowImg
+[void]$list.Columns.Add('类型', 110)
+[void]$list.Columns.Add('建议', 90)
+[void]$list.Columns.Add('名称 / 路径', 340)
+[void]$list.Columns.Add('大小', 70)
+[void]$list.Columns.Add('说明', 390)
+$form.Controls.Add($list)
+# v54 双击看完整说明(检测行说明长, 列宽装不下时双击弹窗看全)
+$list.Add_DoubleClick({
+    if ($list.SelectedItems.Count -gt 0) {
+        $it = $list.SelectedItems[0]
+        [void][System.Windows.Forms.MessageBox]::Show(
+            $it.SubItems[4].Text, ($it.SubItems[0].Text + '｜' + $it.SubItems[2].Text))
+    }
+})
+
+# 简单版: 残留永远先进隔离区, 不提供直接永久删除
+$chkPermanent = New-Object PSObject -Property @{ Checked = $false }
+
+$lblStatus = New-Object System.Windows.Forms.Label
+$lblStatus.Text = '点绿色「一键清理」最省事；想看清楚再删，就点「扫描全部」。'
+$lblStatus.Location = New-Object System.Drawing.Point(12, 640)
+$lblStatus.Size = New-Object System.Drawing.Size(980, 24)
+$lblStatus.Anchor = 'Bottom,Left,Right'
+$lblStatus.BackColor = [System.Drawing.Color]::FromArgb(238, 242, 247)
+$lblStatus.ForeColor = [System.Drawing.Color]::FromArgb(55, 65, 81)
+$lblStatus.BorderStyle = 'FixedSingle'
+$lblStatus.TextAlign = 'MiddleLeft'
+$form.Controls.Add($lblStatus)
+
+$script:LastStatus = [DateTime]::MinValue
+function Set-Status([string]$msg) {
+    $now = [DateTime]::UtcNow
+    if (($now - $script:LastStatus).TotalMilliseconds -ge 120 -or $msg -match '完成|失败|停止') {
+        $script:LastStatus = $now
+        $lblStatus.Text = $msg
+    }
+    Pump-UI
+}
+
+function Get-Recommendation([string]$type, [string]$note, [bool]$checked, [string]$action) {
+    if ($type -eq '系统检测') {
+        if ($note -match '【异常】') { return @{ Text = '需注意'; Level = 2 } }
+        if ($note -match '【注意】') { return @{ Text = '可修复'; Level = 1 } }
+        return @{ Text = '正常'; Level = 0 }
+    }
+    if ($action -eq 'None' -or $type -eq '系统占用') { return @{ Text = '不建议删'; Level = 2 } }
+    if ($note -match '不建议清|别动|不能直接删') { return @{ Text = '不建议删'; Level = 2 } }
+    if ($note -match '置信度低') { return @{ Text = '不建议删'; Level = 2 } }
+    if ($note -match '数据目录|丢数据|个人/根目录|可能是资料') { return @{ Text = '不建议删'; Level = 2 } }
+    if ($type -eq '缓存垃圾' -and $checked) { return @{ Text = '建议删'; Level = 0 } }
+    # v38: 推测类一律不给绿色。置信度高也只是推测, 必须逐项看路径。
+    if ($type -in @('失效快捷方式','开机启动残留','空文件夹','失效链接')) {
+        return @{ Text = '可删'; Level = 1 }
+    }
+    if ($type -eq '缓存垃圾') { return @{ Text = '可删'; Level = 1 } }
+    return @{ Text = '谨慎删'; Level = 1 }
+}
+function Test-HighRiskRow([string]$type, [string]$name, [string]$path, [string]$note, [string]$action) {
+    if ($action -in @('None','Registry','RegistryValue','Service','DriverPackage','DeviceRemove',
+                      'FirewallRule','ScheduledTask','PathEntry','HibernateOff','RecycleBin','DeepFiles','ResidueFolder')) { return $true }
+    if ($type -ne '缓存垃圾') { return $true }
+    $hay = "$type $name $path $note"
+    if ($hay -match 'Windows\.old|FileRecv|MobileSync|iPhone 备份|模型|Ollama|HuggingFace|LM Studio|会话记录|事件日志|搜索索引|Prefetch|预读取|休眠|BaiduNetdisk|Everything|VirtualStore|微信视频|WPS 备份|workspaceStorage|\.android\\avd|Local Storage|leveldb|数据目录|丢数据|聊天文件|收藏表情|Recall|LarkShell|WXWork|草稿|录制|未完成下载|同步目录|Storable|tdata|Photoshop Temp|暂存盘|转储|MEMORY\.DMP|Minidump|LiveKernel|CrashDumps|WER|错误报告|诊断') { return $true }
+    return $false
+}
+function Get-Consequence([string]$type, [string]$name, [string]$action) {
+    if ($type -eq '系统检测') { return '' }  # v54 检测行说明已完整, 不再拼删除后果
+    if ($action -eq 'None' -or $type -eq '系统占用') { return '后果：别删，可能系统异常甚至蓝屏' }
+    if ($name -match '着色器|Shader|DXCache|GLCache|D3DSCache') { return '后果：游戏首次启动重新编译着色器，可能卡几分钟，之后恢复' }
+    if ($name -match 'Chrome|Edge|Firefox|Brave|Opera|Vivaldi|浏览器') { return '后果：网页重新加载缓存，不影响书签/密码/历史' }
+    if ($name -match '缩略图|图标缓存') { return '后果：桌面闪一下，图标重新生成' }
+    if ($name -match '微信|QQ|钉钉|飞书|企业微信') { return '后果：聊天图片/文件缓存重新下载，不删聊天记录（接收文件项除外）' }
+    if ($name -match '剪映|CapCut') { return '后果：素材缓存重新生成，不动草稿' }
+    if ($name -match '搜索索引') { return '后果：Windows 搜索要重建索引，期间搜文件变慢' }
+    if ($name -match '事件日志|系统日志|诊断日志') { return '后果：排查问题时没历史记录' }
+    if ($name -match 'Prefetch|预读取') { return '后果：软件首次启动稍慢，之后恢复' }
+    if ($name -match '模型|Ollama|HuggingFace') { return '后果：模型删了要重新下载，可能几十GB' }
+    switch ($action) {
+        'CacheFolder'   { return '后果：缓存重新生成，一般无影响' }
+        'CacheFiles'    { return '后果：缓存重新生成，一般无影响' }
+        'RecycleBin'    { return '后果：清空后不可恢复' }
+        'ResidueFolder' { return '后果：先进隔离区可恢复；彻底删隔离区后不可恢复，若误判可能丢该软件设置/存档' }
+        'Registry'      { return '后果：先备份 .reg 可恢复；若误判可能丢该软件设置' }
+        'RegistryValue' { return '后果：先备份 .reg 可恢复；该项不再生效（如开机自启）' }
+        'Service'       { return '后果：服务被删，若误判相关软件/硬件功能可能失效' }
+        'DriverPackage' { return '后果：旧驱动包没了，不能回滚到该版本；正在用的驱动不受影响' }
+        'HibernateOff'  { return '后果：关闭休眠，失去快速启动' }
+        'PathEntry'     { return '后果：命令行找不到该目录下的程序（目录本已不存在）' }
+        'DeviceRemove'  { return '后果：下次插入该设备会重新装驱动' }
+        'FirewallRule'  { return '后果：该程序联网时要重新授权' }
+        'ScheduledTask' { return '后果：该定时任务不再运行（已备份 XML）' }
+        'DeepFiles'     { return '后果：tmp/bak 等文件删后不可恢复' }
+        default         { return '后果：确认后再删' }
+    }
+}
+function Sort-Rows {
+    if ($list.Items.Count -lt 2) { return }
+    $rows = @()
+    foreach ($i in $list.Items) {
+        $rows += @{ Texts = @($i.SubItems | ForEach-Object { $_.Text }); Checked = $i.Checked;
+                    Tag = $i.Tag; Back = $i.BackColor; Fore = $i.ForeColor }
+    }
+    $sorted = $rows | Sort-Object @{ Expression = { $_.Tag.Level } }, @{ Expression = { $_.Tag.Rank } }, @{ Expression = { -[long]$_.Tag.Size } }
+    $list.BeginUpdate()
+    try {
+        $list.Items.Clear()
+        foreach ($r in $sorted) {
+            $item = New-Object System.Windows.Forms.ListViewItem($r.Texts[0])
+            for ($k = 1; $k -lt $r.Texts.Count; $k++) { [void]$item.SubItems.Add($r.Texts[$k]) }
+            $item.Checked = $r.Checked
+            $item.Tag = $r.Tag
+            $item.BackColor = $r.Back
+            $item.ForeColor = $r.Fore
+            [void]$list.Items.Add($item)
+        }
+    } finally { $list.EndUpdate() }
+}
+function Add-Row([string]$type, [string]$name, [string]$path, [long]$size,
+                 [string]$note, [bool]$checked, [string]$action, [string]$extra) {
+    if ($path -and $script:IgnorePaths.ContainsKey($path.ToLowerInvariant())) { return }
+    if ($path) {
+        $rowKey = ($path + '|' + $action + '|' + $extra).ToLowerInvariant()
+        if ($script:SeenRows.ContainsKey($rowKey)) { return }
+        $script:SeenRows[$rowKey] = $true
+    }
+    if ($action -eq 'None') { $checked = $false }  # v52: 只提示行永不预勾, 一键清理不会去删它
+    $rec = Get-Recommendation $type $note $checked $action
+    $item = New-Object System.Windows.Forms.ListViewItem($type)
+    [void]$item.SubItems.Add($rec.Text)
+    [void]$item.SubItems.Add($name)
+    [void]$item.SubItems.Add((Format-Size $size))
+    $cons = Get-Consequence $type $name $action
+    [void]$item.SubItems.Add($(if ($cons) { $note + '｜' + $cons } else { $note }))
+    $item.Checked = $checked
+    if ($rec.Level -eq 0) {
+        $item.BackColor = [System.Drawing.Color]::FromArgb(200, 230, 201)
+        $item.ForeColor = [System.Drawing.Color]::FromArgb(27, 94, 32)
+    } elseif ($rec.Level -eq 1) {
+        $item.BackColor = [System.Drawing.Color]::FromArgb(255, 249, 196)
+        $item.ForeColor = [System.Drawing.Color]::FromArgb(121, 85, 0)
+    } else {
+        $item.BackColor = [System.Drawing.Color]::FromArgb(255, 205, 210)
+        $item.ForeColor = [System.Drawing.Color]::FromArgb(183, 28, 28)
+    }
+    $rank = if ($note -match '【异常】') { 0 } elseif ($note -match '【注意】') { 1 } elseif ($note -match '【正常】') { 2 } elseif ($note -match '置信度高') { 0 } elseif ($note -match '置信度中') { 1 } elseif ($note -match '置信度低') { 2 } else { 1 }
+    $item.Tag = @{ Type = $type; Path = $path; Size = $size; Action = $action; Extra = $extra; Level = $rec.Level; Rank = $rank; HighRisk = (Test-HighRiskRow $type $name $path $note $action) }
+    [void]$list.Items.Add($item)
+}
+
+function Remove-RowsByType([string[]]$types) {
+    for ($i = $list.Items.Count - 1; $i -ge 0; $i--) {
+        if ($types -contains $list.Items[$i].Tag.Type) {
+            $tag = $list.Items[$i].Tag
+            if ($tag.Path) {
+                $script:SeenRows.Remove(($tag.Path + '|' + $tag.Action + '|' + $tag.Extra).ToLowerInvariant())
+            }
+            $list.Items.RemoveAt($i)
+        }
+    }
+}
+
+# ---------- 缓存扫描 ----------
+function Scan-Cache {
+    Set-ScanButtons $false
+    $script:SizeCache = @{}
+    Remove-RowsByType @('缓存垃圾', '回收站', '大户提示', '隐私痕迹', '旧安装包', '系统占用')
+    Set-Status '正在扫描缓存垃圾……'
+    $targets = @(
+        @{ N = '用户临时文件';        P = $env:TEMP; Checked = $true;  Note = '只清 1 天前的临时文件（存储感知式年龄门槛），占用中的会跳过' },
+        @{ N = '系统临时文件';        P = (Join-Path $env:SystemRoot 'Temp'); Checked = $true; Note = '需要管理员权限才清得干净' },
+        @{ N = 'Windows 网络缓存';    P = (Join-Path $env:LOCALAPPDATA 'Microsoft\Windows\INetCache'); Checked = $true; Note = '可安全清理' },
+        @{ N = '缩略图缓存';          P = (Join-Path $env:LOCALAPPDATA 'Microsoft\Windows\Explorer'); Filter = 'thumbcache*.db'; Checked = $true; Note = '清理后会自动重建' },
+        @{ N = '崩溃转储';            P = (Join-Path $env:LOCALAPPDATA 'CrashDumps'); Checked = $false; Note = '诊断数据：程序崩溃转储，排查崩溃时别清，确认不用再勾' },
+        @{ N = '错误报告';            P = (Join-Path $env:ProgramData 'Microsoft\Windows\WER\ReportArchive'); Checked = $false; Note = '诊断数据：Windows 错误报告存档，排查问题时别清' },
+        @{ N = 'DirectX 着色器缓存';  P = (Join-Path $env:LOCALAPPDATA 'D3DSCache'); Checked = $false; Note = '游戏首次启动会重新编译' },
+        @{ N = 'NVIDIA DXCache';      P = (Join-Path $env:LOCALAPPDATA 'NVIDIA\DXCache'); Checked = $false; Note = 'RTX 4060 驱动缓存，可重建' },
+        @{ N = 'NVIDIA GLCache';      P = (Join-Path $env:LOCALAPPDATA 'NVIDIA\GLCache'); Checked = $false; Note = 'RTX 4060 驱动缓存，可重建' },
+        @{ N = 'NVIDIA 计算缓存';     P = (Join-Path $env:APPDATA 'NVIDIA\ComputeCache'); Checked = $true; Note = '可重新生成' },
+        @{ N = 'Chrome 缓存';         P = (Join-Path $env:LOCALAPPDATA 'Google\Chrome\User Data\*\Cache'); Checked = $true; Note = '不删书签/密码/历史' },
+        @{ N = 'Chrome 代码缓存';     P = (Join-Path $env:LOCALAPPDATA 'Google\Chrome\User Data\*\Code Cache'); Checked = $true; Note = '可重新生成' },
+        @{ N = 'Edge 缓存';           P = (Join-Path $env:LOCALAPPDATA 'Microsoft\Edge\User Data\*\Cache'); Checked = $true; Note = '不删书签/密码/历史' },
+        @{ N = 'Edge 代码缓存';       P = (Join-Path $env:LOCALAPPDATA 'Microsoft\Edge\User Data\*\Code Cache'); Checked = $true; Note = '可重新生成' },
+        @{ N = 'Firefox 缓存';        P = (Join-Path $env:APPDATA 'Mozilla\Firefox\Profiles\*\cache2'); Checked = $true; Note = '不删书签/密码/历史' },
+        @{ N = 'pip 缓存';            P = (Join-Path $env:LOCALAPPDATA 'pip\Cache'); Checked = $false; Note = '开发缓存，下次装包会重新下载' },
+        @{ N = 'npm 缓存';            P = (Join-Path $env:LOCALAPPDATA 'npm-cache'); Checked = $false; Note = '开发缓存，下次装包会重新下载' },
+        @{ N = 'Windows 更新下载缓存'; P = (Join-Path $env:SystemRoot 'SoftwareDistribution\Download'); Checked = $false; Note = '更新后残留；需管理员，更新进行中勿清' },
+        @{ N = 'LocalLow 临时文件';   P = (Join-Path $env:USERPROFILE 'AppData\LocalLow\Temp'); Checked = $true; Note = '可安全清理' },
+        @{ N = '图标缓存';            P = (Join-Path $env:LOCALAPPDATA 'Microsoft\Windows\Explorer'); Filter = 'iconcache*.db'; Checked = $true; Note = '清理后会自动重建' },
+        @{ N = '系统日志';            P = (Join-Path $env:SystemRoot 'Logs'); Checked = $false; Note = 'Windows 日志，排查问题时有用' },
+        @{ N = '安装日志 Panther';    P = (Join-Path $env:SystemRoot 'Panther'); Checked = $false; Note = '系统安装/升级日志' },
+        @{ N = '蓝屏小转储';          P = (Join-Path $env:SystemRoot 'Minidump'); Checked = $false; Note = '诊断数据：蓝屏记录，不排查蓝屏且确认不用再勾' },
+        @{ N = '蓝屏大转储';          P = $env:SystemRoot; Filter = 'MEMORY.DMP'; Checked = $false; Note = '诊断数据：蓝屏大转储，可能好几个 GB，排查蓝屏时别清' },
+        @{ N = '内核报告';            P = (Join-Path $env:SystemRoot 'LiveKernelReports'); Checked = $false; Note = '诊断数据：系统卡死/崩溃报告，排查问题时别清' },
+        @{ N = '错误报告队列';        P = (Join-Path $env:ProgramData 'Microsoft\Windows\WER\ReportQueue'); Checked = $false; Note = '诊断数据：待发送的错误报告，排查问题时别清' },
+        @{ N = '传递优化缓存';        P = (Join-Path $env:ProgramData 'Microsoft\Windows\DeliveryOptimization\Cache'); Checked = $false; Note = '更新共享缓存，需管理员' },
+        @{ N = '传递优化缓存(系统)';  P = (Join-Path $env:SystemRoot 'ServiceProfiles\NetworkService\AppData\Local\Microsoft\Windows\DeliveryOptimization\Cache'); Checked = $false; Note = '需管理员' },
+        @{ N = 'Defender 扫描历史';   P = (Join-Path $env:ProgramData 'Microsoft\Windows Defender\Scans\History'); Checked = $false; Note = '杀毒扫描记录' },
+        @{ N = '字体缓存';            P = (Join-Path $env:SystemRoot 'ServiceProfiles\LocalService\AppData\Local\FontCache'); Checked = $false; Note = '会重建，占用中删不掉属正常' },
+        @{ N = '预读取 Prefetch';     P = (Join-Path $env:SystemRoot 'Prefetch'); Checked = $false; Note = '不建议清：不大，清了软件首次启动变慢' },
+        @{ N = '旧系统 Windows.old';  P = (Join-Path $env:SystemDrive 'Windows.old'); Checked = $false; Note = '删了不能回退旧系统，确认新系统没问题再删' },
+        @{ N = '升级残留 BT';         P = (Join-Path $env:SystemDrive '$Windows.~BT'); Checked = $false; Note = '系统升级残留' },
+        @{ N = '升级残留 WS';         P = (Join-Path $env:SystemDrive '$Windows.~WS'); Checked = $false; Note = '系统升级残留' },
+        @{ N = '升级残留 WinREAgent'; P = (Join-Path $env:SystemDrive '$WinREAgent'); Checked = $false; Note = '系统升级残留' },
+        @{ N = '升级残留 GetCurrent'; P = (Join-Path $env:SystemDrive '$GetCurrent'); Checked = $false; Note = '系统升级残留' },
+        @{ N = '系统安装文件 ESD';    P = (Join-Path $env:SystemDrive 'ESD'); Checked = $false; Note = '重装系统用的安装文件' },
+        @{ N = 'Intel 着色器缓存';    P = (Join-Path $env:LOCALAPPDATA 'Intel\ShaderCache'); Checked = $false; Note = '核显着色器缓存，可重建' },
+        @{ N = 'AMD 着色器缓存';      P = (Join-Path $env:LOCALAPPDATA 'AMD\DxCache'); Checked = $false; Note = '可重建' },
+        @{ N = 'NVIDIA 驱动安装包';   P = (Join-Path $env:SystemDrive 'NVIDIA'); Checked = $false; Note = '驱动解压残留，通常几个 GB' },
+        @{ N = 'NVIDIA 下载缓存';     P = (Join-Path $env:ProgramData 'NVIDIA Corporation\Downloader'); Checked = $false; Note = '驱动下载残留' },
+        @{ N = 'NVIDIA App 缓存';     P = (Join-Path $env:LOCALAPPDATA 'NVIDIA Corporation\NVIDIA App\CefCache'); Checked = $true; Note = '可重新生成' },
+        @{ N = 'Chrome GPU缓存';      P = (Join-Path $env:LOCALAPPDATA 'Google\Chrome\User Data\*\GPUCache'); Checked = $true; Note = '可重新生成' },
+        @{ N = 'Edge GPU缓存';        P = (Join-Path $env:LOCALAPPDATA 'Microsoft\Edge\User Data\*\GPUCache'); Checked = $true; Note = '可重新生成' },
+        @{ N = 'Brave 缓存';          P = (Join-Path $env:LOCALAPPDATA 'BraveSoftware\Brave-Browser\User Data\*\Cache'); Checked = $true; Note = '不删书签/密码' },
+        @{ N = 'Opera 缓存';          P = (Join-Path $env:APPDATA 'Opera Software\*\Cache'); Checked = $true; Note = '不删书签/密码' },
+        @{ N = 'Vivaldi 缓存';        P = (Join-Path $env:LOCALAPPDATA 'Vivaldi\User Data\*\Cache'); Checked = $true; Note = '不删书签/密码' },
+        @{ N = 'QQ浏览器缓存';        P = (Join-Path $env:LOCALAPPDATA 'Tencent\QQBrowser\User Data\*\Cache'); Checked = $true; Note = '不删书签/密码' },
+        @{ N = '360浏览器缓存';       P = (Join-Path $env:LOCALAPPDATA '360Chrome\Chrome\User Data\*\Cache'); Checked = $true; Note = '不删书签/密码' },
+        @{ N = 'Firefox 启动缓存';    P = (Join-Path $env:APPDATA 'Mozilla\Firefox\Profiles\*\startupCache'); Checked = $true; Note = '可重新生成' },
+        @{ N = '微信4.0缓存';         P = (Join-Path $env:USERPROFILE 'Documents\xwechat_files\*\cache'); Checked = $false; Note = '先关微信再清；不动聊天记录' },
+        @{ N = '微信小程序缓存';      P = (Join-Path $env:APPDATA 'Tencent\xwechat\*\cache'); Checked = $false; Note = '先关微信再清' },
+        @{ N = 'QQ 临时文件';         P = (Join-Path $env:APPDATA 'Tencent\QQ\Temp'); Checked = $true; Note = '先关 QQ 再清' },
+        @{ N = 'QQ 接收文件';         P = (Join-Path $env:USERPROFILE 'Documents\Tencent Files\*\FileRecv'); Checked = $false; Note = '这是收到的文件不是缓存，确认不要了再删' },
+        @{ N = '钉钉缓存';            P = (Join-Path $env:APPDATA 'DingTalk\Cache'); Checked = $false; Note = '先关钉钉再清' },
+        @{ N = '飞书缓存';            P = (Join-Path $env:APPDATA 'Lark\Cache'); Checked = $false; Note = '先关飞书再清' },
+        @{ N = '飞书缓存2';           P = (Join-Path $env:APPDATA 'Feishu\Cache'); Checked = $false; Note = '先关飞书再清' },
+        @{ N = 'WPS 缓存';            P = (Join-Path $env:APPDATA 'Kingsoft\office6\cache'); Checked = $false; Note = '先关 WPS 再清' },
+        @{ N = '网易云音乐缓存';      P = (Join-Path $env:LOCALAPPDATA 'Netease\CloudMusic\Cache'); Checked = $false; Note = '歌曲缓存' },
+        @{ N = 'Steam 网页缓存';      P = (Join-Path $env:LOCALAPPDATA 'Steam\htmlcache'); Checked = $true; Note = '可重新生成' },
+        @{ N = 'Steam 着色器缓存';    P = (Join-Path ${env:ProgramFiles(x86)} 'Steam\steamapps\shadercache'); Checked = $false; Note = '清了游戏要重新编译着色器' },
+        @{ N = 'Steam 未下完的游戏';  P = (Join-Path ${env:ProgramFiles(x86)} 'Steam\steamapps\downloading'); Checked = $false; Note = '没下载完的游戏文件' },
+        @{ N = 'Epic 启动器缓存';     P = (Join-Path $env:LOCALAPPDATA 'EpicGamesLauncher\Saved\webcache*'); Checked = $true; Note = '可重新生成' },
+        @{ N = '育碧启动器缓存';      P = (Join-Path $env:LOCALAPPDATA 'Ubisoft Game Launcher\cache'); Checked = $false; Note = '先关育碧；可能要重新登录，ownership 激活子目录自动跳过，存档永不碰' },
+        @{ N = '战网缓存';            P = (Join-Path $env:ProgramData 'Battle.net\Cache'); Checked = $true; Note = '可重新生成' },
+        @{ N = 'GOG 缓存';            P = (Join-Path $env:LOCALAPPDATA 'GOG.com\Galaxy\webcache'); Checked = $true; Note = '可重新生成' },
+        @{ N = 'Discord 缓存';        P = (Join-Path $env:APPDATA 'discord\Cache'); Checked = $true; Note = '可重新生成' },
+        @{ N = 'Discord 代码缓存';    P = (Join-Path $env:APPDATA 'discord\Code Cache'); Checked = $true; Note = '可重新生成' },
+        @{ N = 'Spotify 缓存';        P = (Join-Path $env:LOCALAPPDATA 'Spotify\Storage'); Checked = $false; Note = '离线歌曲缓存，清了要重新下载' },
+        @{ N = 'VS Code 缓存';        P = (Join-Path $env:APPDATA 'Code\Cache'); Checked = $true; Note = '可重新生成' },
+        @{ N = 'VS Code 数据缓存';    P = (Join-Path $env:APPDATA 'Code\CachedData'); Checked = $true; Note = '可重新生成' },
+        @{ N = 'Adobe 媒体缓存';      P = (Join-Path $env:APPDATA 'Adobe\Common\Media Cache Files'); Checked = $false; Note = '剪辑预览缓存，可能很大' },
+        @{ N = 'Office 文件缓存';     P = (Join-Path $env:LOCALAPPDATA 'Microsoft\Office\16.0\OfficeFileCache'); Checked = $false; Note = '只提示别勾：含待上传修改，手工删可能丢数据，去 Office 设置里删缓存' },
+        @{ N = 'OneDrive 日志';       P = (Join-Path $env:LOCALAPPDATA 'Microsoft\OneDrive\logs'); Checked = $false; Note = '同步日志' },
+        @{ N = 'pnpm 缓存';           P = (Join-Path $env:LOCALAPPDATA 'pnpm\store'); Checked = $false; Note = '开发缓存' },
+        @{ N = 'NuGet 缓存';          P = (Join-Path $env:LOCALAPPDATA 'NuGet\http-cache'); Checked = $false; Note = '开发缓存' },
+        @{ N = 'Gradle 缓存';         P = (Join-Path $env:USERPROFILE '.gradle\caches'); Checked = $false; Note = '开发缓存，可能很大' },
+        @{ N = '剪映缓存';            P = (Join-Path $env:LOCALAPPDATA 'JianyingPro\User Data\Cache'); Checked = $false; Note = '可能几十GB，先关剪映；不动草稿' },
+        @{ N = 'CapCut 缓存';         P = (Join-Path $env:LOCALAPPDATA 'CapCut\User Data\Cache'); Checked = $false; Note = '先关 CapCut；不动草稿' },
+        @{ N = '百度网盘数据目录（非缓存）'; P = (Join-Path $env:LOCALAPPDATA 'baidu\BaiduNetdisk'); Checked = $false; Note = '数据目录·丢数据风险：整目录，含登录态/设置，先关百度网盘，确认不要再勾' },
+        @{ N = '迅雷播放缓存';        P = (Join-Path $env:APPDATA 'Thunder Network\XMP'); Checked = $false; Note = '先关迅雷' },
+        @{ N = '企业微信缓存';        P = (Join-Path $env:APPDATA 'Tencent\WXWork\Cache'); Checked = $false; Note = '先关企业微信' },
+        @{ N = '夸克网盘缓存';        P = (Join-Path $env:LOCALAPPDATA 'Quark\Cache'); Checked = $false; Note = '先关夸克' },
+        @{ N = '阿里云盘缓存';        P = (Join-Path $env:LOCALAPPDATA 'AliyunDrive\Cache'); Checked = $false; Note = '先关阿里云盘' },
+        @{ N = 'WeGame 缓存';         P = (Join-Path $env:LOCALAPPDATA 'Tencent\WeGame\Cache'); Checked = $false; Note = '先关 WeGame；只清页面缓存，不碰 Roaming 登录态' },
+        @{ N = 'OBS 日志';            P = (Join-Path $env:APPDATA 'obs-studio\logs'); Checked = $false; Note = '直播日志' },
+        @{ N = 'OBS 崩溃记录';        P = (Join-Path $env:APPDATA 'obs-studio\crashes'); Checked = $false; Note = '崩溃记录' },
+        @{ N = 'Unity 缓存';          P = (Join-Path $env:LOCALAPPDATA 'Unity\cache'); Checked = $false; Note = '开发缓存' },
+        @{ N = 'Unreal 派生数据缓存'; P = (Join-Path $env:LOCALAPPDATA 'UnrealEngine\Common\DerivedDataCache'); Checked = $false; Note = '可能很大，重开项目会重建' },
+        @{ N = 'Adobe 波形缓存';      P = (Join-Path $env:APPDATA 'Adobe\Common\Peak Files'); Checked = $false; Note = '剪辑波形缓存' },
+        @{ N = 'Adobe CameraRaw 缓存'; P = (Join-Path $env:LOCALAPPDATA 'Adobe\CameraRaw\Cache'); Checked = $false; Note = '修图缓存' },
+        @{ N = '新版 Teams 缓存';     P = (Join-Path $env:LOCALAPPDATA 'Packages\MSTeams_*\LocalCache\Microsoft\MSTeams\Cache'); Checked = $false; Note = '先关 Teams' },
+        @{ N = '商店应用网络缓存';    P = (Join-Path $env:LOCALAPPDATA 'Packages\*\AC\INetCache'); Checked = $true; Note = '商店应用沙盒缓存' },
+        @{ N = '商店应用临时状态';    P = (Join-Path $env:LOCALAPPDATA 'Packages\*\TempState'); Checked = $true; Note = '商店应用临时文件' },
+        @{ N = '系统重置残留';        P = (Join-Path $env:SystemDrive '$SysReset'); Checked = $false; Note = '重置系统后留下的日志' },
+        @{ N = '安装包解压残留 NVIDIA'; P = (Join-Path $env:SystemDrive 'NVIDIA'); Checked = $false; Note = '驱动安装包解压目录，装完没用' },
+        @{ N = '安装包解压残留 AMD';  P = (Join-Path $env:SystemDrive 'AMD'); Checked = $false; Note = '驱动安装包解压目录，装完没用' },
+        @{ N = '商店应用临时文件';    P = (Join-Path $env:LOCALAPPDATA 'Packages\*\AC\Temp'); Checked = $true; Note = '商店应用沙盒临时文件' },
+        @{ N = '已下载的程序文件';    P = (Join-Path $env:SystemRoot 'Downloaded Program Files'); Checked = $false; Note = '旧 ActiveX 控件残留' },
+        @{ N = '诊断日志';            P = (Join-Path $env:ProgramData 'Microsoft\Diagnosis\ETLLogs'); Checked = $false; Note = '系统诊断日志' },
+        @{ N = '搜索索引';            P = (Join-Path $env:ProgramData 'Microsoft\Search\Data'); Checked = $false; Note = '不建议清，清了搜索要重建索引' },
+        @{ N = 'Windows 事件日志（已禁用整项清空）'; P = (Join-Path $env:SystemRoot 'System32\winevt\Logs'); Checked = $false; Note = '不建议清：已禁用清空全部事件日志（含安全日志）；只可考虑下方旧归档项' },
+        @{ N = 'Windows 系统日志文件'; P = (Join-Path $env:SystemRoot 'System32\LogFiles'); Checked = $false; Note = '系统日志' },
+        @{ N = '打印队列残留';        P = (Join-Path $env:SystemRoot 'System32\spool\PRINTERS'); Checked = $false; Note = '卡住的打印任务' },
+        @{ N = 'WinSxS 临时文件';     P = (Join-Path $env:SystemRoot 'WinSxS\Temp'); Checked = $false; Note = '组件临时文件，需管理员' },
+        @{ N = '服务账户临时文件';    P = (Join-Path $env:SystemRoot 'ServiceProfiles\*\AppData\Local\Temp'); Checked = $true; Note = '系统服务账户的临时文件' },
+        @{ N = '系统账户临时文件';    P = (Join-Path $env:SystemRoot 'System32\config\systemprofile\AppData\Local\Temp'); Checked = $true; Note = 'SYSTEM 账户临时文件' },
+        @{ N = '更新下载缓存';        P = (Join-Path $env:SystemRoot 'SoftwareDistribution\Download'); Checked = $false; Note = '先停更新服务，管理员清理更稳' },
+        @{ N = 'Windows 安装日志';    P = (Join-Path $env:SystemRoot 'Logs\SetupDiag'); Checked = $false; Note = '升级诊断日志' },
+        @{ N = '最近使用记录';        P = (Join-Path $env:APPDATA 'Microsoft\Windows\Recent'); Checked = $false; Note = '隐私痕迹，清了最近文件列表没了' },
+        @{ N = '跳转列表缓存';        P = (Join-Path $env:APPDATA 'Microsoft\Windows\Recent\AutomaticDestinations'); Checked = $false; Note = '任务栏跳转列表' },
+        @{ N = '通知数据库';          P = (Join-Path $env:LOCALAPPDATA 'Microsoft\Windows\Notifications'); Checked = $false; Note = '通知中心缓存' },
+        @{ N = 'HuggingFace 模型缓存'; P = (Join-Path $env:USERPROFILE '.cache\huggingface'); Checked = $false; Note = 'AI 模型，可能几十GB，删了要重下' },
+        @{ N = 'PyTorch 缓存';        P = (Join-Path $env:USERPROFILE '.cache\torch'); Checked = $false; Note = 'AI 模型缓存' },
+        @{ N = 'Ollama 模型';         P = (Join-Path $env:USERPROFILE '.ollama\models'); Checked = $false; Note = '本地大模型，删了要重下' },
+        @{ N = 'Cargo 注册表缓存';    P = (Join-Path $env:USERPROFILE '.cargo\registry\cache'); Checked = $false; Note = 'Rust 包缓存' },
+        @{ N = 'Go 构建缓存';         P = (Join-Path $env:LOCALAPPDATA 'go-build'); Checked = $false; Note = 'Go 编译缓存' },
+        @{ N = 'Go 模块缓存';         P = (Join-Path $env:USERPROFILE 'go\pkg\mod\cache'); Checked = $false; Note = 'Go 依赖缓存' },
+        @{ N = 'Maven 本地仓库';      P = (Join-Path $env:USERPROFILE '.m2\repository'); Checked = $false; Note = 'Java 依赖，可能很大' },
+        @{ N = 'Conda 包缓存';        P = (Join-Path $env:USERPROFILE 'miniconda3\pkgs'); Checked = $false; Note = '建议用 conda clean 清' },
+        @{ N = 'Telegram 缓存';       P = (Join-Path $env:APPDATA 'Telegram Desktop\tdata\user_data\cache'); Checked = $false; Note = '先关 Telegram' },
+        @{ N = 'Notion 缓存';         P = (Join-Path $env:APPDATA 'Notion\Cache'); Checked = $false; Note = '先关 Notion' },
+        @{ N = 'PowerToys 日志';      P = (Join-Path $env:LOCALAPPDATA 'Microsoft\PowerToys\Logs'); Checked = $false; Note = '日志' },
+        @{ N = 'Everything 数据目录（非缓存）'; P = (Join-Path $env:APPDATA 'Everything'); Checked = $false; Note = '数据目录·丢数据风险：含索引数据库和设置，删了要重建' },
+        @{ N = 'VirtualStore 数据目录（非缓存）'; P = (Join-Path $env:LOCALAPPDATA 'VirtualStore'); Checked = $false; Note = '数据目录·丢数据风险：旧软件被重定向写入的数据，确认后再清' },
+        @{ N = 'PowerShell 缓存';     P = (Join-Path $env:LOCALAPPDATA 'Microsoft\Windows\PowerShell\CommandAnalysis'); Checked = $true; Note = '命令分析缓存' },
+        @{ N = '媒体播放器缓存';      P = (Join-Path $env:LOCALAPPDATA 'Microsoft\Media Player\Transcoded Files Cache'); Checked = $true; Note = '转码缓存' },
+        @{ N = '媒体播放器封面缓存';  P = (Join-Path $env:LOCALAPPDATA 'Microsoft\Media Player\Art Cache'); Checked = $true; Note = '专辑封面缓存' },
+        @{ N = '微信聊天缓存';        P = (Join-Path $env:USERPROFILE 'Documents\WeChat Files\*\FileStorage\Cache'); Checked = $false; Note = '聊天图片视频缓存，先关微信；不删聊天记录' },
+        @{ N = '微信视频（数据目录）'; P = (Join-Path $env:USERPROFILE 'Documents\WeChat Files\*\FileStorage\Video'); Checked = $false; Note = '数据目录·丢数据风险：聊天视频原件，看内容再删' },
+        @{ N = 'Adobe 媒体缓存';      P = (Join-Path $env:APPDATA 'Adobe\Common\Media Cache Files'); Checked = $false; Note = 'PR/AE 媒体缓存，可能几十GB' },
+        @{ N = 'Adobe 媒体缓存数据库'; P = (Join-Path $env:APPDATA 'Adobe\Common\Media Cache'); Checked = $false; Note = 'PR/AE 缓存数据库' },
+        @{ N = 'JetBrains 缓存';      P = (Join-Path $env:LOCALAPPDATA 'JetBrains\*\caches'); Checked = $false; Note = 'IDE 缓存，删了重新索引' },
+        @{ N = 'Android Studio 缓存'; P = (Join-Path $env:LOCALAPPDATA 'Google\AndroidStudio*\caches'); Checked = $false; Note = 'IDE 缓存' },
+        @{ N = 'VS Code 扩展安装包缓存'; P = (Join-Path $env:APPDATA 'Code\CachedExtensionVSIXs'); Checked = $true; Note = '扩展 vsix 缓存' },
+        @{ N = 'Cursor 缓存';         P = (Join-Path $env:APPDATA 'Cursor\Cache'); Checked = $false; Note = '先关 Cursor' },
+        @{ N = '豆包缓存';            P = (Join-Path $env:LOCALAPPDATA 'Doubao\*\Cache'); Checked = $false; Note = '先关豆包' },
+        @{ N = '爱奇艺缓存';          P = (Join-Path $env:APPDATA 'IQIYI Video\*\Cache'); Checked = $false; Note = '视频缓存' },
+        @{ N = 'QQ音乐缓存';          P = (Join-Path $env:APPDATA 'Tencent\QQMusic\Cache'); Checked = $false; Note = '音乐缓存，删了重新缓存' },
+        @{ N = '酷狗缓存';            P = (Join-Path $env:APPDATA 'KuGou8\Cache'); Checked = $false; Note = '音乐缓存' },
+        @{ N = 'WPS 文档备份（数据目录）'; P = (Join-Path $env:APPDATA 'kingsoft\office6\backup'); Checked = $false; Note = '数据目录·丢数据风险：文档自动备份，确认不用再删' },
+        @{ N = 'Windows WebCache';    P = (Join-Path $env:LOCALAPPDATA 'Microsoft\Windows\WebCache'); Checked = $false; Note = '系统网页缓存数据库' },
+        @{ N = 'Outlook 临时文件';    P = (Join-Path $env:LOCALAPPDATA 'Microsoft\Windows\INetCache\Content.Outlook'); Checked = $true; Note = '附件临时文件' },
+        @{ N = 'NVIDIA 新驱动 DXCache'; P = (Join-Path $env:USERPROFILE 'AppData\LocalLow\NVIDIA\PerDriverVersion\DXCache'); Checked = $false; Note = '新版驱动着色器缓存，可重建' },
+        @{ N = 'WebView2 缓存';       P = (Join-Path $env:LOCALAPPDATA '*\EBWebView\*\Cache'); Checked = $false; Note = '软件内嵌网页缓存，先关对应软件' },
+        @{ N = '罗技 G HUB 缓存';     P = (Join-Path $env:LOCALAPPDATA 'LGHUB\depots'); Checked = $false; Note = '外设驱动下载缓存' },
+        @{ N = 'Steam 日志';          P = (Join-Path $env:ProgramFiles 'Steam\logs'); Checked = $false; Note = 'Steam 运行日志' },
+        @{ N = 'Steam 崩溃转储';      P = (Join-Path $env:ProgramFiles 'Steam\dumps'); Checked = $false; Note = 'Steam 崩溃转储' },
+        @{ N = 'iPhone 备份';         P = (Join-Path $env:APPDATA 'Apple Computer\MobileSync\Backup'); Checked = $false; Note = '手机备份，可能几十GB，确认不用再删' },
+        @{ N = 'Yarn 缓存';           P = (Join-Path $env:LOCALAPPDATA 'Yarn\Cache'); Checked = $false; Note = 'JS 包缓存，删了重新下载' },
+        @{ N = 'Bun 缓存';            P = (Join-Path $env:USERPROFILE '.bun\install\cache'); Checked = $false; Note = 'JS 包缓存' },
+        @{ N = 'uv 缓存';             P = (Join-Path $env:LOCALAPPDATA 'uv\cache'); Checked = $false; Note = 'Python 包缓存' },
+        @{ N = 'Poetry 缓存';         P = (Join-Path $env:LOCALAPPDATA 'pypoetry\Cache'); Checked = $false; Note = 'Python 包缓存' },
+        @{ N = 'Playwright 浏览器';   P = (Join-Path $env:LOCALAPPDATA 'ms-playwright'); Checked = $false; Note = '自动化浏览器，可能几GB，删了重新下载' },
+        @{ N = 'Gradle 旧版本';       P = (Join-Path $env:USERPROFILE '.gradle\wrapper\dists'); Checked = $false; Note = '各版本 Gradle 发行包' },
+        @{ N = 'NuGet HTTP 缓存';     P = (Join-Path $env:LOCALAPPDATA 'NuGet\v3-cache'); Checked = $false; Note = '.NET 包缓存' },
+        @{ N = '迅雷播放缓存';        P = (Join-Path $env:APPDATA 'Thunder Network\XMP'); Checked = $false; Note = '迅雷看视频缓存；别删 Thunder 数据目录' },
+        @{ N = 'qBittorrent 缓存';    P = (Join-Path $env:LOCALAPPDATA 'qBittorrent\cache'); Checked = $false; Note = 'BT 缓存' },
+        @{ N = '搜狗输入法缓存';      P = (Join-Path $env:APPDATA 'SogouPY\cache'); Checked = $false; Note = '输入法缓存' },
+        @{ N = '跳转列表自定义缓存';  P = (Join-Path $env:APPDATA 'Microsoft\Windows\Recent\CustomDestinations'); Checked = $false; Note = '任务栏跳转列表隐私痕迹' },
+        @{ N = 'Cursor 数据缓存';     P = (Join-Path $env:APPDATA 'Cursor\CachedData'); Checked = $false; Note = '先关 Cursor；不动对话记录' },
+        @{ N = 'Cursor 代码缓存';     P = (Join-Path $env:APPDATA 'Cursor\Code Cache'); Checked = $false; Note = '先关 Cursor' },
+        @{ N = 'Windsurf 缓存';       P = (Join-Path $env:APPDATA 'Windsurf\Cache'); Checked = $false; Note = '先关 Windsurf' },
+        @{ N = 'Trae 缓存';           P = (Join-Path $env:APPDATA 'Trae\Cache'); Checked = $false; Note = '先关 Trae' },
+        @{ N = 'Claude Code 会话记录'; P = (Join-Path $env:USERPROFILE '.claude\projects'); Checked = $false; Note = '旧会话记录，删了不能恢复对话' },
+        @{ N = 'Codex 会话记录';      P = (Join-Path $env:USERPROFILE '.codex\sessions'); Checked = $false; Note = '旧会话记录，删了不能恢复对话' },
+        @{ N = 'LM Studio 模型';      P = (Join-Path $env:USERPROFILE '.lmstudio\models'); Checked = $false; Note = '本地大模型，删了要重下' },
+        @{ N = 'Adobe Peak Files';    P = (Join-Path $env:APPDATA 'Adobe\Common\Peak Files'); Checked = $false; Note = '音频波形缓存' },
+        @{ N = 'After Effects 磁盘缓存'; P = (Join-Path $env:LOCALAPPDATA 'Adobe\After Effects\*\Disk Cache*'); Checked = $false; Note = 'AE 渲染缓存，可能几十GB' },
+        @{ N = '达芬奇渲染缓存';      P = (Join-Path $env:USERPROFILE 'Videos\CacheClip'); Checked = $false; Note = 'DaVinci 渲染缓存，可重建' },
+        @{ N = 'Blender 缓存';        P = (Join-Path $env:LOCALAPPDATA 'Blender Foundation\Blender\Cache'); Checked = $false; Note = '渲染缓存' },
+        @{ N = 'Unity GI 缓存';       P = (Join-Path $env:LOCALAPPDATA 'Unity\cache'); Checked = $false; Note = '光照烘焙缓存' },
+        @{ N = 'Defender 本地副本缓存'; P = (Join-Path $env:ProgramData 'Microsoft\Windows Defender\Scans\History\CacheManager'); Checked = $false; Note = '杀毒扫描缓存，只动这一层' },
+        @{ N = 'CBS 组件日志';        P = (Join-Path $env:SystemRoot 'Logs\CBS'); Checked = $false; Note = '系统组件安装日志，可能几个GB' },
+        @{ N = '腾讯会议缓存';        P = (Join-Path $env:APPDATA 'Tencent\WeMeet\Cache'); Checked = $false; Note = '先关腾讯会议' },
+        @{ N = '企业微信缓存';        P = (Join-Path $env:USERPROFILE 'Documents\WXWork\*\Cache'); Checked = $false; Note = '聊天文件·丢数据风险：Documents\WXWork 名叫 Cache 实为聊天文件存储，只提示别勾' },
+        @{ N = 'Office 加载项缓存';   P = (Join-Path $env:LOCALAPPDATA 'Microsoft\Office\16.0\Wef'); Checked = $false; Note = '清了加载项要重新加载' },
+        @{ N = '酷我音乐缓存';        P = (Join-Path $env:APPDATA 'Kuwo\Cache'); Checked = $false; Note = '先关酷我' },
+        @{ N = '哔哩哔哩缓存';        P = (Join-Path $env:APPDATA 'bilibili\Cache'); Checked = $false; Note = '先关哔哩哔哩' },
+        @{ N = 'BitComet 缓存';       P = (Join-Path $env:APPDATA 'BitComet\torrents'); Checked = $false; Note = '种子记录，删了任务列表没了' },
+        @{ N = '罗技 G HUB 日志';     P = (Join-Path $env:LOCALAPPDATA 'LGHUB\logs'); Checked = $false; Note = '不动 settings.db 配置' },
+        @{ N = 'Elgato Stream Deck 缓存'; P = (Join-Path $env:APPDATA 'Elgato\StreamDeck\cache'); Checked = $false; Note = '先关 Stream Deck' },
+        @{ N = '搜狗输入法皮肤缓存';  P = (Join-Path $env:LOCALAPPDATA 'SogouInput\cache'); Checked = $false; Note = '不动个人词库' },
+        @{ N = '百度输入法缓存';      P = (Join-Path $env:LOCALAPPDATA 'Baidu\BaiduPinyin\cache'); Checked = $false; Note = '不动个人词库' },
+        @{ N = 'UU加速器日志';        P = (Join-Path $env:LOCALAPPDATA 'Netease\UU\logs'); Checked = $false; Note = '加速器日志' },
+        @{ N = '向日葵远程缓存';      P = (Join-Path $env:APPDATA 'Oray\SunloginClient\cache'); Checked = $false; Note = '先关向日葵' },
+        @{ N = 'ToDesk 缓存';         P = (Join-Path $env:LOCALAPPDATA 'ToDesk\cache'); Checked = $false; Note = '先关 ToDesk' },
+        @{ N = 'WinRAR 临时解压';     P = (Join-Path $env:TEMP 'Rar*'); Checked = $false; Note = '压缩包临时解压残留' },
+        @{ N = 'Slack 缓存';          P = (Join-Path $env:APPDATA 'Slack\Cache'); Checked = $false; Note = '先关 Slack' },
+        @{ N = 'Zoom 日志';           P = (Join-Path $env:APPDATA 'Zoom\logs'); Checked = $false; Note = '会议日志' },
+        @{ N = 'Notion 缓存';         P = (Join-Path $env:APPDATA 'Notion\Cache'); Checked = $false; Note = '先关 Notion' },
+        @{ N = 'Figma 缓存';          P = (Join-Path $env:APPDATA 'Figma\Cache'); Checked = $false; Note = '先关 Figma' },
+        @{ N = 'Obsidian 缓存';       P = (Join-Path $env:APPDATA 'obsidian\Cache'); Checked = $false; Note = '不动笔记库' },
+        @{ N = '必剪缓存';            P = (Join-Path $env:LOCALAPPDATA 'Bilibili\Bcut\Cache'); Checked = $false; Note = '不动草稿' },
+        @{ N = 'Thunderbird 缓存';    P = (Join-Path $env:LOCALAPPDATA 'Thunderbird\Profiles\*\cache2'); Checked = $false; Note = '只清缓存，不动邮件' },
+        @{ N = 'Autodesk 安装文件';   P = (Join-Path $env:SystemDrive 'Autodesk'); Checked = $false; Note = '安装包解压目录，可能5-30GB' },
+        @{ N = 'Autodesk 本地缓存';   P = (Join-Path $env:LOCALAPPDATA 'Autodesk\*\Cache'); Checked = $false; Note = 'CAD 缓存' },
+        @{ N = 'Yandex 浏览器缓存';   P = (Join-Path $env:LOCALAPPDATA 'Yandex\YandexBrowser\User Data\*\Cache'); Checked = $false; Note = '不删书签密码' },
+        @{ N = 'Firefox 启动缓存';    P = (Join-Path $env:LOCALAPPDATA 'Mozilla\Firefox\Profiles\*\startupCache'); Checked = $false; Note = '先关 Firefox' },
+        @{ N = 'VS Code 工作区状态（数据目录）'; P = (Join-Path $env:APPDATA 'Code\User\workspaceStorage'); Checked = $false; Note = '数据目录·丢数据风险：项目布局重置，对话记录可能没了' },
+        @{ N = 'WinGet 安装缓存';     P = (Join-Path $env:LOCALAPPDATA 'Temp\WinGet'); Checked = $false; Note = '软件安装包临时文件' },
+        @{ N = '事件日志归档';        P = (Join-Path $env:SystemRoot 'System32\winevt\Logs'); Filter = 'Archive-*.evtx'; Checked = $false; Note = '旧事件日志归档，只删 Archive 开头的旧文件' },
+        @{ N = '安卓模拟器数据目录（非缓存）'; P = (Join-Path $env:USERPROFILE '.android\avd'); Checked = $false; Note = '数据目录·丢数据风险：模拟器镜像，删了模拟器没了' },
+        @{ N = 'Chrome 着色器缓存';   P = (Join-Path $env:LOCALAPPDATA 'Google\Chrome\User Data\*\GrShaderCache'); Checked = $false; Note = '先关 Chrome；只清着色器缓存，不碰 Cookies/密码/书签' },
+        @{ N = 'Chrome Dawn 缓存';    P = (Join-Path $env:LOCALAPPDATA 'Google\Chrome\User Data\*\DawnCache'); Checked = $false; Note = '先关 Chrome；可重新生成' },
+        @{ N = 'Chrome 网页应用缓存'; P = (Join-Path $env:LOCALAPPDATA 'Google\Chrome\User Data\*\Service Worker\CacheStorage'); Checked = $false; Note = '先关 Chrome；网页离线缓存，清了网站要重新下载' },
+        @{ N = 'Edge 着色器缓存';     P = (Join-Path $env:LOCALAPPDATA 'Microsoft\Edge\User Data\*\GrShaderCache'); Checked = $false; Note = '先关 Edge；不碰 Cookies/密码/书签' },
+        @{ N = 'Edge Dawn 缓存';      P = (Join-Path $env:LOCALAPPDATA 'Microsoft\Edge\User Data\*\DawnCache'); Checked = $false; Note = '先关 Edge；可重新生成' },
+        @{ N = 'Edge 网页应用缓存';   P = (Join-Path $env:LOCALAPPDATA 'Microsoft\Edge\User Data\*\Service Worker\CacheStorage'); Checked = $false; Note = '先关 Edge；网页离线缓存' },
+        @{ N = 'Firefox 离线缓存';    P = (Join-Path $env:LOCALAPPDATA 'Mozilla\Firefox\Profiles\*\OfflineCache'); Checked = $false; Note = '先关 Firefox；不动 places.sqlite 书签历史与密码' },
+        @{ N = '微信收藏表情（数据目录）'; P = (Join-Path $env:USERPROFILE 'Documents\WeChat Files\*\FileStorage\CustomEmotion'); Checked = $false; Note = '数据目录·丢数据风险：收藏表情，删了表情包没了' },
+        @{ N = '微信聊天图片（聊天文件）'; P = (Join-Path $env:USERPROFILE 'Documents\WeChat Files\*\FileStorage\Image'); Checked = $false; Note = '聊天文件·丢数据风险：删了聊天里图片显示已过期，Msg 聊天库永不碰' },
+        @{ N = '微信聊天文件（聊天文件）'; P = (Join-Path $env:USERPROFILE 'Documents\WeChat Files\*\FileStorage\File'); Checked = $false; Note = '聊天文件·丢数据风险：收发的文件原件，确认不要再勾' },
+        @{ N = 'QQ 网页缓存';         P = (Join-Path $env:USERPROFILE 'Documents\Tencent Files\*\AppWebCache'); Checked = $false; Note = '先关 QQ；不动 nt_data 聊天文件与 Msg 数据库' },
+        @{ N = 'Steam 仓库缓存';      P = (Join-Path ${env:ProgramFiles(x86)} 'Steam\depotcache'); Checked = $false; Note = '先关 Steam；清了要重新下载清单' },
+        @{ N = 'Epic 仓库缓存';       P = (Join-Path $env:PROGRAMDATA 'Epic\EpicGamesLauncher\Data\VaultCache'); Checked = $false; Note = '先关 Epic；清了要重新下载' },
+        @{ N = '战网 Agent 缓存';     P = (Join-Path $env:ProgramData 'Battle.net\Agent\data\cache'); Checked = $false; Note = '先关战网；可重新生成' },
+        @{ N = '微软商店缓存';        P = (Join-Path $env:LOCALAPPDATA 'Packages\Microsoft.WindowsStore_*\LocalCache'); Checked = $false; Note = '商店缓存；清不掉就用系统 wsreset，别删整个 Packages' },
+        @{ N = 'Deno 缓存';           P = (Join-Path $env:LOCALAPPDATA 'deno'); Checked = $false; Note = '开发缓存，删了重新下载依赖' },
+        @{ N = 'VS Code 日志';        P = (Join-Path $env:APPDATA 'Code\logs'); Checked = $false; Note = '编辑器日志' },
+        @{ N = '夸克浏览器缓存';      P = (Join-Path $env:LOCALAPPDATA 'Quark\User Data\*\Cache'); Checked = $true; Note = '先关夸克；不删书签/密码/历史/cms_config' },
+        @{ N = '夸克代码缓存';        P = (Join-Path $env:LOCALAPPDATA 'Quark\User Data\*\Code Cache'); Checked = $true; Note = '先关夸克；可重新生成' },
+        @{ N = '夸克 GPU缓存';        P = (Join-Path $env:LOCALAPPDATA 'Quark\User Data\*\GPUCache'); Checked = $false; Note = '先关夸克；可重新生成' },
+        @{ N = 'UC浏览器缓存';        P = (Join-Path $env:LOCALAPPDATA 'UCBrowser\User Data\*\Cache'); Checked = $true; Note = '先关 UC；不删书签/密码/历史' },
+        @{ N = 'UC 代码缓存';         P = (Join-Path $env:LOCALAPPDATA 'UCBrowser\User Data\*\Code Cache'); Checked = $true; Note = '先关 UC；可重新生成' },
+        @{ N = '百度网盘纯缓存';      P = (Join-Path $env:LOCALAPPDATA 'baidu\BaiduNetdisk\cache'); Checked = $false; Note = '缩略图/播放缓冲，先关百度网盘；未完成任务可能要重下，不动同步数据库' },
+        @{ N = 'WPS 本地缓存';        P = (Join-Path $env:LOCALAPPDATA 'Kingsoft\WPS Office\cache'); Checked = $false; Note = '先关 WPS 再清；不动云文档与恢复草稿' },
+        @{ N = 'QQ音乐本地缓存';      P = (Join-Path $env:LOCALAPPDATA 'Tencent\QQMusic\Cache'); Checked = $false; Note = '歌曲流缓存，删了重新缓冲；不动下载目录' },
+        @{ N = '网易云歌曲流缓存';    P = (Join-Path $env:LOCALAPPDATA 'NetEase\CloudMusic\Cache\Cache'); Checked = $false; Note = '只清歌曲流缓存这一层，删了重新缓冲；不动下载与歌单' },
+        @{ N = 'JetBrains 日志';      P = (Join-Path $env:LOCALAPPDATA 'JetBrains\*\log'); Checked = $false; Note = 'IDE 日志，不动设置与索引' }
+        @{ N = 'Brave 代码缓存';      P = (Join-Path $env:LOCALAPPDATA 'BraveSoftware\Brave-Browser\User Data\*\Code Cache'); Checked = $true; Note = '先关 Brave；不碰钱包/同步/Cookies' }
+        @{ N = 'Brave GPU缓存';       P = (Join-Path $env:LOCALAPPDATA 'BraveSoftware\Brave-Browser\User Data\*\GPUCache'); Checked = $false; Note = '先关 Brave；可重新生成' }
+        @{ N = 'Vivaldi 代码缓存';    P = (Join-Path $env:LOCALAPPDATA 'Vivaldi\User Data\*\Code Cache'); Checked = $true; Note = '先关 Vivaldi；不碰标签/笔记' }
+        @{ N = 'Vivaldi GPU缓存';     P = (Join-Path $env:LOCALAPPDATA 'Vivaldi\User Data\*\GPUCache'); Checked = $false; Note = '先关 Vivaldi；可重新生成' }
+        @{ N = 'Opera 代码缓存';      P = (Join-Path $env:LOCALAPPDATA 'Opera Software\Opera Stable\Code Cache'); Checked = $false; Note = '先关 Opera；不碰书签/密码/工作区' }
+        @{ N = 'Opera GX 缓存';       P = (Join-Path $env:LOCALAPPDATA 'Opera Software\Opera GX Stable\Cache'); Checked = $true; Note = '先关 Opera GX；不碰标签/主题/Cookies' }
+        @{ N = 'Opera GX 代码缓存';   P = (Join-Path $env:LOCALAPPDATA 'Opera Software\Opera GX Stable\Code Cache'); Checked = $false; Note = '先关 Opera GX；可重新生成' }
+        @{ N = 'Arc 缓存';            P = (Join-Path $env:LOCALAPPDATA 'Packages\TheBrowserCompany.Arc_*\LocalCache\Local\Arc\User Data\*\Cache'); Checked = $false; Note = '先关 Arc 并先导出 Spaces/标签；只清缓存，不碰 StorableSidebar.json 侧边栏文件' }
+        @{ N = 'Arc 代码缓存';        P = (Join-Path $env:LOCALAPPDATA 'Packages\TheBrowserCompany.Arc_*\LocalCache\Local\Arc\User Data\*\Code Cache'); Checked = $false; Note = '先关 Arc；可重新生成' }
+        @{ N = 'Zen 缓存';            P = (Join-Path $env:LOCALAPPDATA 'zen\Profiles\*\cache2'); Checked = $true; Note = '先关 Zen；不碰 places.sqlite 书签历史与密码' }
+        @{ N = 'Zen 启动缓存';        P = (Join-Path $env:LOCALAPPDATA 'zen\Profiles\*\startupCache'); Checked = $true; Note = '先关 Zen；可重新生成' }
+        @{ N = 'Floorp 缓存';         P = (Join-Path $env:LOCALAPPDATA 'Floorp\Profiles\*\cache2'); Checked = $false; Note = '先关 Floorp；路径随版本可能不同，扫到才显示，不碰书签密码' }
+        @{ N = 'Telegram 媒体缓存';   P = (Join-Path $env:APPDATA 'Telegram Desktop\tdata\user_data\media_cache'); Checked = $false; Note = '聊天视频/语音缓存，先关 Telegram；云端还在，tdata 本体永不碰' }
+        @{ N = 'Telegram 表情缓存';   P = (Join-Path $env:APPDATA 'Telegram Desktop\tdata\emoji'); Checked = $false; Note = '先关 Telegram；表情会重新下载' }
+        @{ N = 'Discord GPU缓存';     P = (Join-Path $env:APPDATA 'discord\GPUCache'); Checked = $true; Note = '先关 Discord；不碰登录态' }
+        @{ N = 'Slack 代码缓存';      P = (Join-Path $env:APPDATA 'Slack\Code Cache'); Checked = $false; Note = '先关 Slack；不碰 Local Storage/IndexedDB' }
+        @{ N = 'Slack GPU缓存';       P = (Join-Path $env:APPDATA 'Slack\GPUCache'); Checked = $false; Note = '先关 Slack；可重新生成' }
+        @{ N = '腾讯会议日志';        P = (Join-Path $env:APPDATA 'Tencent\WeMeet\Global\Logs'); Checked = $false; Note = '会议日志，先关腾讯会议；不动录制文件与登录信息' }
+        @{ N = '腾讯文档缓存';        P = (Join-Path $env:APPDATA 'TDAppDesktop\Cache'); Checked = $false; Note = '先关腾讯文档；只清缓存子目录，不碰离线文档/登录态' }
+        @{ N = '腾讯文档代码缓存';    P = (Join-Path $env:APPDATA 'TDAppDesktop\Code Cache'); Checked = $false; Note = '先关腾讯文档；可重新生成' }
+        @{ N = '石墨缓存';            P = (Join-Path $env:APPDATA 'com.shimo.desktop.main\Cache'); Checked = $false; Note = '先关石墨；只清缓存子目录，不碰离线文档/登录态' }
+        @{ N = '石墨代码缓存';        P = (Join-Path $env:APPDATA 'com.shimo.desktop.main\Code Cache'); Checked = $false; Note = '先关石墨；可重新生成' }
+        @{ N = '语雀缓存';            P = (Join-Path $env:APPDATA 'yuque-desktop\Cache'); Checked = $false; Note = '先关语雀；只清缓存子目录，不碰离线文档/登录态' }
+        @{ N = '语雀代码缓存';        P = (Join-Path $env:APPDATA 'yuque-desktop\Code Cache'); Checked = $false; Note = '先关语雀；可重新生成' }
+        @{ N = '语雀更新缓存';        P = (Join-Path $env:LOCALAPPDATA 'yuque-desktop-updater'); Checked = $false; Note = '更新包缓存，可能有待装更新，确认后再勾' }
+        @{ N = '夸克网盘缓存';        P = (Join-Path $env:APPDATA 'quark-cloud-drive\Cache'); Checked = $false; Note = '先关夸克网盘；不动下载/同步目录与登录态' }
+        @{ N = '夸克网盘代码缓存';    P = (Join-Path $env:APPDATA 'quark-cloud-drive\Code Cache'); Checked = $false; Note = '先关夸克网盘；可重新生成' }
+        @{ N = '夸克视频缓存';        P = (Join-Path $env:APPDATA 'Quark\Cache\videoCache'); Checked = $false; Note = '网盘播放器视频缓存，可能几十GB，先关夸克；不动下载文件' }
+        @{ N = '123云盘日志';         P = (Join-Path $env:APPDATA '123pan\log'); Filter = '*.log'; Checked = $false; Note = '只清日志文件，先关123云盘；不动任务与登录态' }
+        @{ N = '阿里云盘缓存2';       P = (Join-Path $env:LOCALAPPDATA 'Alibaba\AliyunDrive\Cache'); Checked = $false; Note = '先关阿里云盘；只清缓存子目录，不动下载/同步目录' }
+        @{ N = 'VLC 封面缓存';        P = (Join-Path $env:APPDATA 'vlc\art\artistalbum'); Checked = $false; Note = '专辑封面缓存，不动 vlcrc 配置与播放历史' }
+        @{ N = 'VLC 插件缓存';        P = (Join-Path $env:APPDATA 'vlc'); Filter = '*.cache-3'; Checked = $false; Note = '只清插件缓存文件，不动配置' }
+        @{ N = '米哈游启动器网页缓存'; P = (Join-Path $env:LOCALAPPDATA 'HoYoverse\*\cache\QtWebEngine\Default\Cache'); Checked = $false; Note = '先关启动器/游戏；只清网页缓存，不碰游戏本体/存档/登录态' }
+        @{ N = 'Canva 缓存';          P = (Join-Path $env:APPDATA 'Canva\Cache'); Checked = $false; Note = '先关 Canva；不动设计稿' }
+        @{ N = 'Figma 代码缓存';      P = (Join-Path $env:APPDATA 'Figma\Code Cache'); Checked = $false; Note = '先关 Figma；不动设计稿' }
+        @{ N = 'Photoshop 暂存临时文件'; P = $env:TEMP; Filter = 'Photoshop Temp*'; Checked = $false; Note = '暂存盘残留：务必先关 Photoshop 并确认工程已保存，崩溃恢复可能用到' }
+        @{ N = 'Copilot 缓存';        P = (Join-Path $env:LOCALAPPDATA 'Packages\Microsoft.Copilot_*\TempState'); Checked = $false; Note = '先关 Copilot；只清 TempState 临时区，LocalCache/LocalState 可能含令牌与会话永不碰' }
+        @{ N = 'Widgets 小组件缓存';  P = (Join-Path $env:LOCALAPPDATA 'Packages\MicrosoftWindows.Client.WebExperience_*\TempState'); Checked = $false; Note = '只清 TempState 临时区；LocalCache/LocalState 含小组件状态不碰' }
+        @{ N = 'Unity Hub 缓存';      P = (Join-Path $env:APPDATA 'UnityHub\Cache'); Checked = $false; Note = '先完全退出 Unity Hub；不动项目列表/许可证/Cookies' }
+        @{ N = 'Unity Hub 代码缓存';  P = (Join-Path $env:APPDATA 'UnityHub\Code Cache'); Checked = $false; Note = '先完全退出 Unity Hub；可重新生成' }
+        @{ N = 'Unity Hub GPU缓存';   P = (Join-Path $env:APPDATA 'UnityHub\GPUCache'); Checked = $false; Note = '先完全退出 Unity Hub；可重新生成' }
+        @{ N = 'Godot 编辑器缓存';    P = (Join-Path $env:TEMP 'Godot'); Checked = $false; Note = '先关 Godot；不动 Roaming 设置/导出模板/游戏存档' }
+        @{ N = 'Godot 本地缓存';      P = (Join-Path $env:LOCALAPPDATA 'Godot'); Checked = $false; Note = '版本路径不一，扫到才显示；先关 Godot' }
+        @{ N = 'OBS 浏览器源缓存';    P = (Join-Path $env:APPDATA 'obs-studio\plugin_config\obs-browser\Cache'); Checked = $false; Note = '先关 OBS；不动场景/配置/录制文件' }
+        @{ N = 'Cargo 解包缓存';      P = (Join-Path $env:USERPROFILE '.cargo\registry\src'); Checked = $false; Note = '可从本地 .crate 恢复；不动 bin/config/credentials' }
+        @{ N = 'Cargo git检出缓存';   P = (Join-Path $env:USERPROFILE '.cargo\git\checkouts'); Checked = $false; Note = '可从本地仓库恢复；不动凭据' }
+        @{ N = 'NuGet 插件缓存';      P = (Join-Path $env:LOCALAPPDATA 'NuGet\plugins-cache'); Checked = $false; Note = '纯缓存；不动全局包本体' }
+        @{ N = '战网本地缓存';        P = (Join-Path $env:LOCALAPPDATA 'Battle.net\Cache'); Checked = $false; Note = '先关战网与 Agent；不动游戏安装登记' }
+        @{ N = '坚果云日志';          P = (Join-Path $env:APPDATA 'Nutstore\Logs'); Checked = $false; Note = '只清日志；同步目录与账号数据库永不碰' }
+        @{ N = 'Photoshop 暂存根目录残留'; P = ($env:SystemDrive + '\'); Filter = 'Photoshop Temp*'; Checked = $false; Note = '系统盘根目录暂存残留：务必先关 Photoshop 并确认工程已保存' }
+    )
+    $seen = @{}
+    $total = [long]0; $count = 0
+    $script:CancelScan = $false
+    $targetIndex = 0
+    foreach ($t in $targets) {
+        if ($script:CancelScan) { break }
+        $targetIndex++
+        Set-Status "正在扫描缓存垃圾（$targetIndex/$($targets.Count)）：$($t.N)……"
+        if (-not $t.P) { continue }
+        $paths = @()
+        if ($t.P -like '*`**') {
+            $paths = @(Get-Item -Path $t.P -ErrorAction SilentlyContinue | ForEach-Object { $_.FullName })
+        } elseif (Test-Path -LiteralPath $t.P) {
+            $paths = @($t.P)
+        }
+        foreach ($p in $paths) {
+            $key = ($p + '|' + [string]$t.Filter).ToLowerInvariant()
+            if ($seen.ContainsKey($key)) { continue }
+            $seen[$key] = $true
+            $size = Get-PathSize $p $t.Filter
+            if ($size -le 0) { continue }
+            $action = if (Test-DangerousPath $p) { 'None' } elseif ($t.Filter) { 'CacheFiles' } elseif ($p -like '*\System32\winevt\Logs') { 'None' } else { 'CacheFolder' }
+            Add-Row '缓存垃圾' "$($t.N)  —  $p" $p $size $t.Note ([bool]$t.Checked -and $action -ne 'None') $action ([string]$t.Filter)
+            $total += $size; $count++
+        }
+    }
+
+    # 通用应用缓存: AppData 两层深, 厂商\软件\Cache 也挖得到
+    Set-Status '正在扫各软件自带的缓存……'
+    $skipApps = @('packages','temp')
+    $cacheSubNames = @('Cache','Code Cache','GPUCache','CachedData','cache','Temp','tmp','Logs','logs',
+                       'CrashDumps','dumps','Crashpad','DawnCache','ShaderCache','Media Cache')  # v38/v41: 不扫 Local Storage\leveldb / blob_storage / Service Worker离线缓存, 那是登录态、应用状态与离线文档
+    foreach ($baseDir in @($env:APPDATA, $env:LOCALAPPDATA)) {
+        foreach ($app in (Get-ChildItem -LiteralPath $baseDir -Directory -Force -ErrorAction SilentlyContinue)) {
+            if ($script:CancelScan) { break }
+            if ($skipApps -contains $app.Name.ToLowerInvariant()) { continue }
+            Set-Status "正在扫各软件自带的缓存：$($app.Name)……"
+            $appDirs = @($app)
+            $appDirs += @(Get-ChildItem -LiteralPath $app.FullName -Directory -Force -ErrorAction SilentlyContinue |
+                          Where-Object { $cacheSubNames -notcontains $_.Name })
+            foreach ($appDir in $appDirs) {
+                if ($script:CancelScan) { break }
+                foreach ($subName in $cacheSubNames) {
+                    $cp = Join-Path $appDir.FullName $subName
+                    if (-not (Test-Path -LiteralPath $cp)) { continue }
+                    # v41: 通用扫描不许把硬拦截目录(LarkShell/Recall/WXWork/登录态等)里的缓存子目录报成可删项
+                    if (Test-DangerousPath $cp) { continue }
+                    if (Test-IsReparsePoint $cp) { continue }
+                    $key = $cp.ToLowerInvariant()
+                    if ($seen.ContainsKey($key)) { continue }
+                    $seen[$key] = $true
+                    $size = Get-PathSize $cp $null
+                    $isLog = ($subName -in @('Logs','logs','CrashDumps','dumps','Crashpad'))
+                    if ($isLog -and $size -lt 10MB) { continue }
+                    if (-not $isLog -and $size -lt 512KB) { continue }
+                    $dispName = if ($appDir -eq $app) { $app.Name } else { "$($app.Name)\$($appDir.Name)" }
+                    Add-Row '缓存垃圾' "$dispName $subName  —  $cp" $cp $size '软件自带缓存/日志，确认后再勾' $false 'CacheFolder' ''
+                    $total += $size; $count++
+                }
+            }
+        }
+    }
+    # 大户占用提示: 只报大小不删, 删了会丢数据
+    foreach ($big in @(
+        @{ N = '雷电模拟器数据'; P = (Join-Path $env:SystemDrive 'LDPlayer\vms') },
+        @{ N = '夜神模拟器数据'; P = (Join-Path $env:LOCALAPPDATA 'Nox') },
+        @{ N = 'BlueStacks 数据'; P = (Join-Path $env:ProgramData 'BlueStacks_nxt') },
+        @{ N = 'MuMu 模拟器数据'; P = (Join-Path $env:ProgramFiles 'Netease\MuMuPlayer-12.0\vms') },
+        @{ N = 'VMware 虚拟机'; P = (Join-Path $env:USERPROFILE 'Documents\Virtual Machines') },
+        @{ N = 'VirtualBox 虚拟机'; P = (Join-Path $env:USERPROFILE 'VirtualBox VMs') },
+        @{ N = 'Outlook 数据文件'; P = (Join-Path $env:LOCALAPPDATA 'Microsoft\Outlook') },
+        @{ N = '百度网盘下载目录'; P = (Join-Path $env:USERPROFILE 'Documents\BaiduNetdiskDownload') },
+        @{ N = '百度网盘同步空间'; P = (Join-Path $env:USERPROFILE 'BaiduNetdiskWorkspace') },
+        @{ N = '阿里云盘下载目录'; P = (Join-Path $env:USERPROFILE 'Documents\AliyunDrive') },
+        @{ N = '迅雷下载目录'; P = (Join-Path $env:USERPROFILE 'Downloads\迅雷下载') },
+        @{ N = '游戏录制 Captures'; P = (Join-Path $env:USERPROFILE 'Videos\Captures') },
+        @{ N = '屏幕录制'; P = (Join-Path $env:USERPROFILE 'Videos\Screen Recordings') },
+        @{ N = '截图文件夹'; P = (Join-Path $env:USERPROFILE 'Pictures\Screenshots') },
+        @{ N = '游戏存档 Saved Games'; P = (Join-Path $env:USERPROFILE 'Saved Games') },
+        @{ N = 'Docker 虚拟磁盘'; P = (Join-Path $env:LOCALAPPDATA 'Docker\wsl\data') },
+        @{ N = '飞书 LarkShell 数据'; P = (Join-Path $env:APPDATA 'LarkShell') },
+        @{ N = 'Windows Recall 快照库'; P = (Join-Path $env:LOCALAPPDATA 'CoreAIPlatform.00') },
+        @{ N = '哔哩哔哩离线下载'; P = (Join-Path $env:USERPROFILE 'Videos\bilibili') },
+        @{ N = '钉钉接收文件'; P = (Join-Path $env:USERPROFILE 'Documents\DingTalk') },
+        @{ N = '企业微信聊天文件'; P = (Join-Path $env:USERPROFILE 'Documents\WXWork') },
+        @{ N = '下载文件夹'; P = (Join-Path $env:USERPROFILE 'Downloads') },
+        @{ N = '腾讯会议录制文件'; P = (Join-Path $env:USERPROFILE 'Documents\TencentMeeting') },
+        @{ N = 'IDM 未完成下载分片'; P = (Join-Path $env:APPDATA 'IDM\DwnlData') },
+        @{ N = 'Telegram 本地数据 tdata'; P = (Join-Path $env:APPDATA 'Telegram Desktop\tdata') },
+        @{ N = 'OneDrive 同步目录'; P = (Join-Path $env:USERPROFILE 'OneDrive') },
+        @{ N = 'Wallpaper Engine 壁纸'; P = (Join-Path ${env:ProgramFiles(x86)} 'Steam\steamapps\workshop\content\431960') }
+    )) {
+        if (Test-Path -LiteralPath $big.P) {
+            $bsize = Get-PathSize $big.P $null
+            if ($bsize -gt 1GB) {
+                Add-Row '大户提示' "$($big.N)  —  $($big.P)" $big.P $bsize '占用大户，只提示不删：不用了去软件里删实例/压缩，或搬到其它盘' $false 'None' ''
+                $count++
+            }
+        }
+    }
+    # 隐私痕迹: MUICache/UserAssist/RecentDocs(默认不勾)
+    foreach ($priv in @(
+        @{ N = 'MUICache 程序名记录'; K = 'HKCU:\Software\Classes\Local Settings\Software\Microsoft\Windows\Shell\MuiCache' },
+        @{ N = 'UserAssist 运行记录'; K = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\UserAssist' },
+        @{ N = 'RecentDocs 最近文档记录'; K = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\RecentDocs' },
+        @{ N = 'RunMRU 运行框记录'; K = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\RunMRU' }
+    )) {
+        if (Test-Path -LiteralPath $priv.K) {
+            Add-Row '隐私痕迹' "$($priv.N)  —  $($priv.K)" '' 0 '隐私痕迹，删了不影响使用，开始菜单常用列表可能重置' $false 'Registry' $priv.K
+            $count++
+        }
+    }
+    # 下载目录旧安装包: 超过 180 天的 exe/msi/zip 大文件提示
+    try {
+        $dlDir = Join-Path $env:USERPROFILE 'Downloads'
+        foreach ($f in (Get-ChildItem -LiteralPath $dlDir -File -Force -ErrorAction SilentlyContinue |
+                        Where-Object { $_.Extension -in @('.exe','.msi','.zip','.rar','.7z','.iso') -and
+                                       $_.Length -gt 50MB -and $_.LastWriteTime -lt (Get-Date).AddDays(-180) })) {
+            Add-Row '旧安装包' "$($f.Name)  —  $($f.FullName)" $dlDir ([long]$f.Length) '下载目录放了半年以上的大安装包/压缩包，确认不用再删' $false 'CacheFiles' $f.Name
+            $total += [long]$f.Length; $count++
+        }
+    } catch { if ($_.Exception.Message -eq 'XIAOYU_USER_CANCEL') { throw } }
+    # v40 重复文件只提示: 下载目录同大小同类型只报数量大小, 绝不自动删
+    try {
+        $dlDir2 = Join-Path $env:USERPROFILE 'Downloads'
+        $dlFiles = @(Get-ChildItem -LiteralPath $dlDir2 -File -Force -ErrorAction SilentlyContinue | Where-Object { $_.Length -gt 10MB })
+        $dupGroups = @($dlFiles | Group-Object { $_.Length.ToString() + '|' + $_.Extension.ToLowerInvariant() } | Where-Object { $_.Count -gt 1 })
+        if ($dupGroups.Count -gt 0) {
+            $dupSize = [long]0; $dupCount = 0
+            foreach ($g in $dupGroups) { $dupCount += ($g.Count - 1); $dupSize += [long]$g.Group[0].Length * ($g.Count - 1) }
+            Add-Row '大户提示' "下载目录疑似重复大文件 $dupCount 个  —  $dlDir2" $dlDir2 $dupSize '只提示不删：同大小同类型可能是副本，也可能是不同文件，自己核对后再删' $false 'None' ''
+            $count++
+        }
+    } catch { if ($_.Exception.Message -eq 'XIAOYU_USER_CANCEL') { throw } }
+    # 回收站
+    try {
+        $shell = New-Object -ComObject Shell.Application
+        $bin = $shell.Namespace(0xA)
+        $binSize = [long]0
+        foreach ($i in $bin.Items()) { $binSize += [long]$i.Size }
+        if ($binSize -gt 0) {
+            Add-Row '回收站' '回收站（清空后不可恢复）' '' $binSize '默认不勾选，确认里面没重要文件再清' $false 'RecycleBin' ''
+            $total += $binSize; $count++
+        }
+    } catch { if ($_.Exception.Message -eq 'XIAOYU_USER_CANCEL') { throw } }
+    $hiber = Join-Path $env:SystemDrive 'hiberfil.sys'
+    if (Test-Path -LiteralPath $hiber) {
+        $hsize = (Get-Item -LiteralPath $hiber -Force -ErrorAction SilentlyContinue).Length
+        if ($hsize -gt 0) {
+            Add-Row '系统占用' '休眠文件 hiberfil.sys' $hiber ([long]$hsize) '勾选清理=关闭休眠，会失去快速启动' $false 'HibernateOff' ''
+        }
+    }
+    foreach ($sysFile in @('pagefile.sys','swapfile.sys')) {
+        $sf = Join-Path $env:SystemDrive $sysFile
+        if (Test-Path -LiteralPath $sf) {
+            $ssize = (Get-Item -LiteralPath $sf -Force -ErrorAction SilentlyContinue).Length
+            if ($ssize -gt 0) {
+                Add-Row '系统占用' $sysFile $sf ([long]$ssize) '虚拟内存，不能直接删，别动' $false 'None' ''
+            }
+        }
+    }
+    Set-Status '正在统计系统占用（驱动仓库/还原点/Steam 库）……'
+    $driverStore = Join-Path $env:SystemRoot 'System32\DriverStore\FileRepository'
+    if (Test-Path -LiteralPath $driverStore) {
+        Add-Row '系统占用' '驱动仓库 DriverStore' $driverStore (Get-PathSize $driverStore $null) '旧驱动包用「系统磁盘清理」清，别手删' $false 'None' ''
+    }
+    if (Test-IsAdmin) {
+        try {
+            $vss = & vssadmin.exe list shadowstorage 2>$null | Out-String
+            if ($vss -match '(?i)(Used Shadow Copy Storage space|已用卷影副本存储空间)[^0-9]*([0-9.]+)\s*(GB|MB|KB)') {
+                $num = [double]$Matches[2]
+                $mult = switch ($Matches[3].ToUpper()) { 'GB' { 1GB } 'MB' { 1MB } default { 1KB } }
+                Add-Row '系统占用' '系统还原点' (Join-Path $env:SystemDrive 'System Volume Information') ([long]($num * $mult)) '在系统保护设置里删旧还原点' $false 'None' ''
+            }
+        } catch { if ($_.Exception.Message -eq 'XIAOYU_USER_CANCEL') { throw } }
+    }
+    # Steam 所有游戏库的着色器/下载缓存
+    try {
+        $steamPath = (Get-ItemProperty -Path 'HKCU:\Software\Valve\Steam' -Name SteamPath -ErrorAction SilentlyContinue).SteamPath
+        $libraries = @()
+        if ($steamPath) {
+            $libraries += $steamPath
+            $vdf = Join-Path $steamPath 'steamapps\libraryfolders.vdf'
+            if (Test-Path -LiteralPath $vdf) {
+                foreach ($m in [regex]::Matches((Get-Content -LiteralPath $vdf -Raw), '"path"\s+"([^"]+)"')) {
+                    $libraries += ($m.Groups[1].Value -replace '\\\\', '\')
+                }
+            }
+        }
+        foreach ($lib in ($libraries | Select-Object -Unique)) {
+            foreach ($sub in @('steamapps\shadercache','steamapps\downloading','steamapps\temp')) {
+                $sp = Join-Path $lib $sub
+                if (Test-Path -LiteralPath $sp) {
+                    $ssize2 = Get-PathSize $sp $null
+                    if ($ssize2 -gt 0) {
+                        Add-Row '缓存垃圾' "Steam 游戏库 $sub — $sp" $sp $ssize2 '先关 Steam；着色器清了游戏要重新编译' $false 'CacheFolder' ''
+                    }
+                }
+            }
+        }
+    } catch { if ($_.Exception.Message -eq 'XIAOYU_USER_CANCEL') { throw } }
+    Set-ScanButtons $true
+    Set-Status ("缓存扫描完成：共 {0} 项，约 {1}。已勾选的是可安全清理的，点「删除已勾选」即可。" -f $count, (Format-Size $total))
+}
+
+# ---------- 卸载残留扫描 ----------
+function Add-Token($list, [string]$text) {
+    if (-not $text) { return }
+    $n = Normalize-Text $text
+    if ($n.Length -ge 3) { $list.Add($n) }
+    foreach ($w in ($text -split '[^A-Za-z0-9\u4e00-\u9fff]+')) {
+        $wn = Normalize-Text $w
+        if ($wn.Length -ge 4) { $list.Add($wn) }
+    }
+    # 驼峰拆词: WeChatHelper -> wechat / helper
+    foreach ($w in [regex]::Split($text, '(?<=[a-z])(?=[A-Z])')) {
+        $wn = Normalize-Text $w
+        if ($wn.Length -ge 4) { $list.Add($wn) }
+    }
+}
+
+# 已安装程序强证据清单: 卸载注册表 + 商店应用 + 快捷方式 + Scoop/Chocolatey。v53: 进程/服务/计划任务降为弱证据(残留服务/任务不能反过来洗白残留文件夹)
+$script:CachedTokens = $null
+$script:CachedWeakTokens = $null
+function Get-InstalledTokens {
+    if ($script:CachedTokens) { return $script:CachedTokens }
+    $tokens = New-Object System.Collections.Generic.List[string]
+    $keys = @(
+        'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*',
+        'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*',
+        'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*'
+    )
+    foreach ($k in $keys) {
+        foreach ($app in (Get-ItemProperty -Path $k -ErrorAction SilentlyContinue)) {
+            Add-Token $tokens ([string]$app.DisplayName)
+            Add-Token $tokens ([string]$app.Publisher)
+            if ($app.InstallLocation) {
+                Add-Token $tokens (Split-Path ([string]$app.InstallLocation).TrimEnd('\') -Leaf)
+            }
+            if ($app.DisplayIcon) {
+                Add-Token $tokens ([IO.Path]::GetFileNameWithoutExtension(([string]$app.DisplayIcon -split ',')[0].Trim(' ', '"')))
+            }
+        }
+    }
+    try {
+        foreach ($pkg in (Get-AppxPackage -ErrorAction SilentlyContinue)) {
+            Add-Token $tokens $pkg.Name
+            Add-Token $tokens $pkg.PublisherDisplayName
+        }
+    } catch { if ($_.Exception.Message -eq 'XIAOYU_USER_CANCEL') { throw } }
+    # v53: 进程/服务/计划任务不在强证据里, 见 Get-WeakTokens
+    # 开始菜单/桌面快捷方式名: 装了但没注册卸载项的便携软件也算在用
+    foreach ($lr in @((Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'),
+                      (Join-Path $env:ProgramData 'Microsoft\Windows\Start Menu\Programs'),
+                      (Join-Path $env:USERPROFILE 'Desktop'))) {
+        foreach ($lnk in (Get-ChildItem -LiteralPath $lr -Filter '*.lnk' -Recurse -File -Force -ErrorAction SilentlyContinue)) {
+            Add-Token $tokens ([IO.Path]::GetFileNameWithoutExtension($lnk.Name))
+        }
+    }
+    # Scoop/Chocolatey 装的软件也算已安装, 别误判残留
+    foreach ($pkgRoot in @((Join-Path $env:USERPROFILE 'scoop\apps'), (Join-Path $env:ProgramData 'chocolatey\lib'))) {
+        foreach ($pkgDir in (Get-ChildItem -LiteralPath $pkgRoot -Directory -Force -ErrorAction SilentlyContinue)) {
+            Add-Token $tokens $pkgDir.Name
+        }
+    }
+    $script:CachedTokens = $tokens
+    return $tokens
+}
+
+# 弱证据: 正在运行的进程/服务/计划任务名。只用来在说明里提示,不单独洗白文件夹
+function Get-WeakTokens {
+    if ($script:CachedWeakTokens) { return $script:CachedWeakTokens }
+    $tokens = New-Object System.Collections.Generic.List[string]
+    try { foreach ($proc in (Get-Process -ErrorAction SilentlyContinue)) { Add-Token $tokens $proc.ProcessName } } catch { if ($_.Exception.Message -eq 'XIAOYU_USER_CANCEL') { throw } }
+    try { foreach ($svc in (Get-CimInstance Win32_Service -ErrorAction SilentlyContinue)) { Add-Token $tokens $svc.Name; Add-Token $tokens $svc.DisplayName } } catch { if ($_.Exception.Message -eq 'XIAOYU_USER_CANCEL') { throw } }
+    try {
+        foreach ($task in (Get-ScheduledTask -ErrorAction SilentlyContinue)) {
+            Add-Token $tokens $task.TaskName
+            foreach ($act in $task.Actions) { if ($act.Execute) { Add-Token $tokens ([IO.Path]::GetFileNameWithoutExtension([string]$act.Execute)) } }
+        }
+    } catch { if ($_.Exception.Message -eq 'XIAOYU_USER_CANCEL') { throw } }
+    $script:CachedWeakTokens = $tokens
+    return $tokens
+}
+function Test-NameMatchesInstalled([string]$name, $tokens) {
+    $norm = Normalize-Text $name
+    if ($norm.Length -lt 3) { return $true }
+    foreach ($t in $tokens) {
+        if ($t -eq $norm) { return $true }
+        # v53 子串收紧: 短词不互相洗白(如 clean/follow 这类通用词), 至少5字才许包含匹配
+        if ($norm.Length -ge 5 -and $t.Contains($norm)) { return $true }
+        if ($t.Length -ge 5 -and $norm.Contains($t)) { return $true }
+    }
+    return $false
+}
+# v53 已知残留名单: 清理大师/加速器等常见卸载残留。对应程序未装(强证据无精确命中)就直接列中置信
+function Get-KnownResidueInfo([string]$nameLower, $strongTokens) {
+    $known = @(
+        @{ Pat = '^diskcleanmaster(sdk)?$'; Keys = @('diskcleanmaster'); Label = '清理大师残留' },
+        @{ Pat = '^diskcleanup$'; Keys = @('diskcleanup'); Label = '清理大师残留' },
+        @{ Pat = '^pccleanfixmasterlz$'; Keys = @('pccleanfixmasterlz'); Label = '清理大师残留' },
+        @{ Pat = '^xunyou'; Keys = @('xunyou','迅游'); Label = '迅游加速器残留' },
+        @{ Pat = '^leigod'; Keys = @('leigod','雷神'); Label = '雷神加速器残留' },
+        @{ Pat = '^com\.follow$'; Keys = @('follow'); Label = 'Follow 残留' }
+    )
+    foreach ($k in $known) {
+        if ($nameLower -match $k.Pat) {
+            foreach ($key in $k.Keys) { if ($strongTokens -contains $key) { return $null } }
+            return $k.Label
+        }
+    }
+    return $null
+}
+
+function Scan-Residue {
+    Set-ScanButtons $false
+    $script:SizeCache = @{}
+    $script:CachedTokens = $null  # 每次重扫刷新已装清单, 避免刚装/卸的软件用旧词表
+    $script:CachedWeakTokens = $null
+    $script:CancelScan = $false
+    Remove-RowsByType @('卸载残留', '注册表残留', '失效快捷方式', '开机启动残留', '计划任务残留', '服务残留', '防火墙残留', '右键菜单残留', 'COM组件残留', '文件关联残留', 'MSI孤儿包', '旧驱动包', '环境变量残留', '字体残留', 'Prefetch残留', '幽灵设备', '劫持残留', '失效链接', '空文件夹', '图标残留', '扩展组件残留')
+    Set-Status '正在读取已安装程序列表……'
+    $tokens = Get-InstalledTokens
+    $weakTokens = Get-WeakTokens
+
+    # 拯救者 Y9000P 驱动/厂商目录白名单: 永不列为残留
+    $whitelist = @('microsoft','windows','lenovo','legion','intel','nvidia','amd','realtek',
+                   'nahimic','dolby','synaptics','elan','killer','mediatek','qualcomm','broadcom',
+                   'packages','temp','cache','crashdumps','d3dscache','google','mozilla',
+                   'common files','windowsapps','system volume information','$recycle.bin',
+                   'program files','program files (x86)','appdata','local','roaming','start menu',
+                   'desktop','documents','downloads','pictures','music','videos','onedrive',
+                   'windows defender','windows kits','dotnet','microsoft.net','visual studio',
+                   'directx','openal','vulkan','steam','epic games','riot games','battle.net',
+                   'ubisoft','gog.com','rockstar games','mihoyo','hoyoverse','tencent','netease',
+                   'bilibili','bytedance','alibaba','baidu','kingsoft','wps','adobe','autodesk',
+                   'jetbrains','docker','vmware','virtualbox','oracle',
+                   'java','python','nodejs','github','obs-studio','vlc','potplayer','telegram desktop',
+                   'discord','spotify','zoom','slack','notion','obsidian','foxit','everything','powertoys',
+                   'recent','sendto','cookies','nethood','printhood','ansel','inetpub','lxwp',
+                   'application data','local settings','my documents','开始菜单','「开始」菜单',
+                   '照片','图片','资料','文档','备份','存档','视频','音乐','下载','工作','学习','个人','家庭','重要','游戏存档','saved games')
+    $roots = @(
+        @{ Label = 'AppData\Roaming';   P = $env:APPDATA },
+        @{ Label = 'AppData\Local';     P = $env:LOCALAPPDATA },
+        @{ Label = 'AppData\LocalLow';  P = (Join-Path $env:USERPROFILE 'AppData\LocalLow') },
+        @{ Label = 'ProgramData';       P = $env:ProgramData },
+        @{ Label = 'Program Files';     P = $env:ProgramFiles },
+        @{ Label = 'Program Files (x86)'; P = ${env:ProgramFiles(x86)} },
+        @{ Label = '用户目录隐藏文件夹'; P = $env:USERPROFILE },
+        @{ Label = 'Public';            P = $env:PUBLIC },
+        @{ Label = '系统盘根目录';       P = $env:SystemDrive + '\' },
+        @{ Label = 'VirtualStore';      P = (Join-Path $env:LOCALAPPDATA 'VirtualStore') },
+        @{ Label = '开始菜单程序';       P = (Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs') },
+        @{ Label = '开始菜单程序(公共)'; P = (Join-Path $env:ProgramData 'Microsoft\Windows\Start Menu\Programs') },
+        @{ Label = 'Scoop 应用';        P = (Join-Path $env:USERPROFILE 'scoop\apps') },
+        @{ Label = 'Chocolatey 包';     P = (Join-Path $env:ProgramData 'chocolatey\lib') },
+        @{ Label = 'My Games 存档';     P = (Join-Path $env:USERPROFILE 'Documents\My Games') }
+    )
+    foreach ($drv in (Get-PSDrive -PSProvider FileSystem -ErrorAction SilentlyContinue)) {
+        if ($drv.Root -and $drv.Root -ne $env:SystemDrive + '\') {
+            $roots += @{ Label = "其它盘 $($drv.Root)"; P = $drv.Root }
+        }
+    }
+    $found = New-Object System.Collections.Generic.List[object]
+    $candidates = New-Object System.Collections.Generic.List[object]
+    foreach ($root in $roots) {
+        if (-not $root.P -or -not (Test-Path -LiteralPath $root.P)) { continue }
+        Set-Status "正在推测残留：$($root.Label) ……"
+        foreach ($dir in (Get-ChildItem -LiteralPath $root.P -Directory -Force -ErrorAction SilentlyContinue)) {
+            if ($dir.Attributes -band [IO.FileAttributes]::ReparsePoint) { continue }
+            $nameLower = $dir.Name.ToLowerInvariant()
+            $knownLabel = Get-KnownResidueInfo $nameLower $tokens
+            if ($knownLabel) {
+                $candidates.Add(@{ Dir = $dir; RootLabel = $root.Label; Known = $knownLabel; Weak = (Test-NameMatchesInstalled $dir.Name $weakTokens); Why = "已知残留名单（$knownLabel），对应程序未安装" })
+                continue
+            }
+            # v53: 厂商大户父目录不整跳过, 子目录逐个判(旧版白名单直接 continue, 子目录残留全漏)
+            $vendorParents = @('tencent','bytedance','netease','bilibili','alibaba','baidu','kingsoft','adobe','autodesk','google','mozilla','steam','epic games','riot games','ubisoft','mihoyo','hoyoverse')
+            if ($vendorParents -contains $nameLower) {
+                if ($root.Label -notlike '*根目录*' -and $root.Label -ne '用户目录隐藏文件夹') {
+                    foreach ($sub in (Get-ChildItem -LiteralPath $dir.FullName -Directory -Force -ErrorAction SilentlyContinue)) {
+                        if ($whitelist -contains $sub.Name.ToLowerInvariant()) { continue }
+                        $subKnown = Get-KnownResidueInfo $sub.Name.ToLowerInvariant() $tokens
+                        if ($subKnown) {
+                            $candidates.Add(@{ Dir = $sub; RootLabel = $root.Label; Known = $subKnown; Weak = $false; Why = "已知残留名单（$subKnown），对应程序未安装" })
+                        } elseif (-not (Test-NameMatchesInstalled $sub.Name $tokens)) {
+                            $candidates.Add(@{ Dir = $sub; RootLabel = $root.Label; Weak = (Test-NameMatchesInstalled $sub.Name $weakTokens); Why = "厂商 $($dir.Name) 还在，但这个子目录对不上任何已装程序" })
+                        }
+                    }
+                }
+                continue
+            }
+            if ($whitelist -contains $nameLower) { continue }
+            $skip = $false
+            foreach ($w in $whitelist) {
+                # v53 子串误杀收紧: 只许长白名单词作前缀(如 microsoft*), 不再 Contains 全段匹配
+                if ($w.Length -ge 8 -and $nameLower.StartsWith($w)) { $skip = $true; break }
+            }
+            if ($skip) { continue }
+            if (Test-NameMatchesInstalled $dir.Name $tokens) {
+                # 父目录是已装厂商/程序时, 再往深一层看子目录: 厂商还在, 某个旧产品可能已卸
+                if ($root.Label -notlike '*根目录*' -and $root.Label -ne '用户目录隐藏文件夹') {
+                    foreach ($sub in (Get-ChildItem -LiteralPath $dir.FullName -Directory -Force -ErrorAction SilentlyContinue)) {
+                        if ($whitelist -contains $sub.Name.ToLowerInvariant()) { continue }
+                        if (-not (Test-NameMatchesInstalled $sub.Name $tokens)) {
+                            $candidates.Add(@{ Dir = $sub; RootLabel = $root.Label; Weak = (Test-NameMatchesInstalled $sub.Name $weakTokens); Why = "厂商 $($dir.Name) 还在，但这个子目录对不上任何已装程序" })
+                        }
+                    }
+                }
+                continue
+            }
+            $candidates.Add(@{ Dir = $dir; RootLabel = $root.Label; Weak = (Test-NameMatchesInstalled $dir.Name $weakTokens); Why = '对不上任何已装程序/快捷方式' })
+        }
+    }
+    foreach ($cand in $candidates) {
+        Pump-UI
+        if ($script:CancelScan) { break }
+        $dir = $cand.Dir
+        [long]$size = 0; $exe = $null; $hasData = $false; $hasPersonal = $false
+        $stack = New-Object System.Collections.Generic.Stack[object]
+        $stack.Push(@{ Path = $dir.FullName; Depth = 0 })
+        $seenDirs = 0
+        while ($stack.Count -gt 0) {
+            Pump-UI; if ($script:CancelScan) { throw 'XIAOYU_USER_CANCEL' }
+            $cur = $stack.Pop(); $seenDirs++
+            if ($seenDirs % 30 -eq 0) { Pump-UI }
+            try {
+                foreach ($file in [IO.Directory]::GetFiles($cur.Path)) {
+                    try {
+                        $fi = New-Object IO.FileInfo($file)
+                        $size += [long]$fi.Length
+                        if (-not $exe -and $cur.Depth -le 2 -and $fi.Extension -eq '.exe') { $exe = $fi }
+                        if (-not $hasData -and $cur.Depth -le 3 -and $fi.Extension.ToLowerInvariant() -in @('.sav','.db','.sqlite','.sqlite3','.dat')) { $hasData = $true }
+                        if (-not $hasPersonal -and $cur.Depth -le 3 -and $fi.Extension.ToLowerInvariant() -in @('.docx','.xlsx','.pptx','.pdf','.jpg','.jpeg','.png','.gif','.mp4','.mov','.mp3','.zip','.rar','.7z','.psd','.blend')) { $hasPersonal = $true }
+                    } catch { if ($_.Exception.Message -eq 'XIAOYU_USER_CANCEL') { throw } }
+                }
+                foreach ($sub in [IO.Directory]::GetDirectories($cur.Path)) {
+                    try {
+                        if ([IO.File]::GetAttributes($sub) -band [IO.FileAttributes]::ReparsePoint) { continue }
+                    } catch { continue }
+                    $stack.Push(@{ Path = $sub; Depth = $cur.Depth + 1 })
+                }
+            } catch { if ($_.Exception.Message -eq 'XIAOYU_USER_CANCEL') { throw } }
+        }
+        $ageDays = [int]((Get-Date) - $dir.LastWriteTime).TotalDays
+        # exe 的公司/产品名对得上已装程序 => 还在用, 放过
+        if ($exe) {
+            try {
+                $vi = [System.Diagnostics.FileVersionInfo]::GetVersionInfo($exe.FullName)
+                if ((Test-NameMatchesInstalled ([string]$vi.ProductName) $tokens) -and ([string]$vi.ProductName).Length -ge 3) { continue }
+                if ((Test-NameMatchesInstalled ([string]$vi.CompanyName) $tokens) -and ([string]$vi.CompanyName).Length -ge 3 -and $ageDays -lt 90) { continue }
+            } catch { if ($_.Exception.Message -eq 'XIAOYU_USER_CANCEL') { throw } }
+        }
+        $score = 0
+        if ($size -eq 0) { $score += 3 }
+        if ($ageDays -ge 365) { $score += 2 } elseif ($ageDays -ge 180) { $score += 1 }
+        if (-not $exe) { $score += 1 } else { $score -= 3 }
+        if ($hasData) { $score -= 2 }
+        if ($hasPersonal) { $score -= 4 }
+        if ($ageDays -lt 30 -and $exe) { $score -= 2 }  # v53: 最近改动仅含exe时扣分,不再一票降级
+        $isPersonalRoot = ($cand.RootLabel -match '根目录|用户目录|Public|My Games|其它盘')
+        if ($isPersonalRoot) { $score -= 4 }
+        # v38: 只有空文件夹才可能评高; 非空一律最高中, 个人根目录/含个人文件最高低
+        $followInUse = $false
+        if ($dir.Name -ieq 'com.follow') {
+            $clashDir = Join-Path $dir.FullName 'clash'
+            if ((Test-Path -LiteralPath $clashDir) -and ((Get-Date) - (Get-Item -LiteralPath $clashDir -Force).LastWriteTime).TotalDays -lt 7) { $followInUse = $true }
+        }
+        $level = if ($size -eq 0 -and $score -ge 5 -and -not $isPersonalRoot) { '高' } elseif ($score -ge 3 -and -not $hasPersonal -and -not $isPersonalRoot) { '中' } else { '低' }
+        if ($cand.Known -and -not $hasPersonal -and -not $isPersonalRoot -and -not $followInUse -and $level -eq '低') { $level = '中' }
+        if ($followInUse) { $level = '低' }
+        $note = "推测残留（置信度$level）：$($cand.Why)；$ageDays 天未修改；仅推测，逐项看路径，不认识就忽略"
+        if ($isPersonalRoot) { $note += '；个人/根目录文件夹，可能是资料/存档，默认不建议删' }
+        if ($exe) { $note += '；含 exe，可能仍在使用' }
+        if ($hasData) { $note += '；含存档/数据库文件，删前想清楚' }
+        if ($hasPersonal) { $note += '；含文档/照片/视频等个人文件，默认不建议删' }
+        if ($size -eq 0) { $note += '；空文件夹' }
+        if ($cand.Weak) { $note += '；有同名进程/服务/计划任务在跑或残留，删前确认不是正在用的软件' }
+        if ($followInUse) { $note += '；com.follow\clash 近7天有改动，可能在用（代理相关），先别删' }
+        $rank = if ($level -eq '高') { 0 } elseif ($level -eq '中') { 1 } else { 2 }
+        $found.Add(@{ Path = $dir.FullName; Size = $size; Note = $note; Score = $score; Rank = $rank })
+    }
+    # v53: 高/中置信全列前面, 低置信截断到总数400并报数, 真残留不埋没
+    $sortedAll = @($found | Sort-Object @{ Expression = { $_.Rank } }, @{ Expression = { $_.Score }; Descending = $true }, @{ Expression = { $_.Size }; Descending = $true })
+    $sorted = @($sortedAll | Select-Object -First 400)
+    $script:ResidueTruncated = $sortedAll.Count - $sorted.Count
+    foreach ($f in $sorted) {
+        Add-Row '卸载残留' $f.Path $f.Path ([long]$f.Size) $f.Note $false 'ResidueFolder' ''
+    }
+
+    # 注册表卸载项残留: 安装目录/卸载程序已不存在
+    Set-Status '正在扫描注册表卸载项……'
+    $regCount = 0
+    $regKeys = @(
+        'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall',
+        'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall',
+        'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall'
+    )
+    foreach ($rk in $regKeys) {
+        foreach ($sub in (Get-ChildItem -Path $rk -ErrorAction SilentlyContinue)) {
+            $props = Get-ItemProperty -Path $sub.PSPath -ErrorAction SilentlyContinue
+            if (-not $props.DisplayName) { continue }
+            $orphan = $false; $why = ''
+            $loc = [Environment]::ExpandEnvironmentVariables(([string]$props.InstallLocation).Trim(' ', '"'))
+            if ($loc -and $loc -match '^[A-Za-z]:\\' -and -not (Test-Path -LiteralPath $loc)) {
+                $orphan = $true; $why = "安装目录已不存在: $loc"
+            }
+            if (-not $orphan -and $props.UninstallString) {
+                $us = [Environment]::ExpandEnvironmentVariables([string]$props.UninstallString)
+                $exe = $null
+                if ($us -match '^\s*"([^"]+\.exe)"') { $exe = $Matches[1] }
+                elseif ($us -match '^\s*([A-Za-z]:\\.+?\.exe)') { $exe = $Matches[1] }
+                if ($exe -and $exe -notmatch 'msiexec' -and -not (Test-Path -LiteralPath $exe)) {
+                    $orphan = $true; $why = "卸载程序已不存在: $exe"
+                }
+            }
+            if ($orphan) {
+                Add-Row '注册表残留' "$($props.DisplayName)  —  $($sub.Name)" '' 0 $why $false 'Registry' $sub.PSPath
+                $regCount++
+            }
+        }
+    }
+
+    # 商店应用残留: Local\Packages 里已卸载应用的包目录
+    Set-Status '正在扫描商店应用残留……'
+    try {
+        $pkgNames = @{}
+        foreach ($pkg in (Get-AppxPackage -ErrorAction SilentlyContinue)) { $pkgNames[$pkg.PackageFamilyName.ToLowerInvariant()] = $true }
+        $pkgRoot = Join-Path $env:LOCALAPPDATA 'Packages'
+        foreach ($dir in (Get-ChildItem -LiteralPath $pkgRoot -Directory -Force -ErrorAction SilentlyContinue)) {
+            $ln = $dir.Name.ToLowerInvariant()
+            if ($pkgNames.ContainsKey($ln)) { continue }
+            if ($ln -like 'microsoft*' -or $ln -like 'windows*' -or $ln -like '*microsoftedge*') { continue }
+            if ($dir.LastWriteTime -gt (Get-Date).AddDays(-180)) { continue }  # 近期改过的可能是其它用户/预配包, 不报
+            $size = Get-PathSize $dir.FullName $null
+            Add-Row '卸载残留' $dir.FullName $dir.FullName $size '推测：商店应用包目录对不上当前用户已装应用，且半年未改；其它用户/预配包也可能这样，逐项确认' $false 'ResidueFolder' ''
+        }
+    } catch { if ($_.Exception.Message -eq 'XIAOYU_USER_CANCEL') { throw } }
+
+    # 失效快捷方式: 桌面/开始菜单里指向已不存在程序的 .lnk
+    Set-Status '正在扫描失效快捷方式……'
+    try {
+        $wsh = New-Object -ComObject WScript.Shell
+        $lnkRoots = @(
+            (Join-Path $env:USERPROFILE 'Desktop'),
+            (Join-Path $env:PUBLIC 'Desktop'),
+            (Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'),
+            (Join-Path $env:ProgramData 'Microsoft\Windows\Start Menu\Programs'),
+            (Join-Path $env:APPDATA 'Microsoft\Windows\SendTo'),
+            (Join-Path $env:APPDATA 'Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar')
+        )
+        foreach ($lr in $lnkRoots) {
+            foreach ($lnk in (Get-ChildItem -LiteralPath $lr -Filter '*.lnk' -Recurse -File -Force -ErrorAction SilentlyContinue)) {
+                try {
+                    $target = $wsh.CreateShortcut($lnk.FullName).TargetPath
+                    if ($target -and $target -match '^[A-Za-z]:\\' -and -not (Test-Path -LiteralPath $target)) {
+                        Add-Row '失效快捷方式' "$($lnk.Name)  —  $target" $lnk.FullName 0 '指向的程序已经不存在了' $false 'ResidueFolder' ''
+                    }
+                } catch { if ($_.Exception.Message -eq 'XIAOYU_USER_CANCEL') { throw } }
+            }
+        }
+    } catch { if ($_.Exception.Message -eq 'XIAOYU_USER_CANCEL') { throw } }
+
+    # 开机启动残留: Run 注册表里指向已不存在程序的项
+    Set-Status '正在扫描开机启动残留……'
+    foreach ($runKey in @('HKCU:\Software\Microsoft\Windows\CurrentVersion\Run',
+                          'HKLM:\Software\Microsoft\Windows\CurrentVersion\Run',
+                          'HKLM:\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Run')) {
+        $props = Get-ItemProperty -Path $runKey -ErrorAction SilentlyContinue
+        if (-not $props) { continue }
+        foreach ($prop in $props.PSObject.Properties) {
+            if ($prop.Name -like 'PS*') { continue }
+            $val = [Environment]::ExpandEnvironmentVariables([string]$prop.Value)
+            $exe = $null
+            if ($val -match '^\s*"([^"]+\.exe)"') { $exe = $Matches[1] }
+            elseif ($val -match '^\s*([A-Za-z]:\\.+?\.exe)') { $exe = $Matches[1] }
+            if ($exe -and -not (Test-Path -LiteralPath $exe)) {
+                $psPath = (Get-Item -Path $runKey).PSPath
+                Add-Row '开机启动残留' "$($prop.Name)  —  $exe" '' 0 '开机自启指向的程序已不存在' $false 'RegistryValue' "$psPath|$($prop.Name)"
+            }
+        }
+    }
+
+    # 计划任务残留: 任务指向已不存在的程序(跳过微软系统任务)
+    Set-Status '正在扫描计划任务残留……'
+    try {
+        foreach ($task in (Get-ScheduledTask -ErrorAction SilentlyContinue)) {
+            if ($task.TaskPath -like '\Microsoft\*') { continue }
+            foreach ($act in $task.Actions) {
+                $exe = [Environment]::ExpandEnvironmentVariables([string]$act.Execute).Trim(' ', '"')
+                if ($exe -match '^[A-Za-z]:\\.*\.exe$' -and -not (Test-Path -LiteralPath $exe)) {
+                    Add-Row '计划任务残留' "$($task.TaskPath)$($task.TaskName)  —  $exe" '' 0 '计划任务指向的程序已不存在' $false 'ScheduledTask' "$($task.TaskPath)|$($task.TaskName)"
+                    break
+                }
+            }
+        }
+    } catch { if ($_.Exception.Message -eq 'XIAOYU_USER_CANCEL') { throw } }
+
+    # 服务残留: 服务程序文件已不存在(需管理员才能删)
+    Set-Status '正在扫描服务残留……'
+    try {
+        foreach ($svc in (Get-CimInstance Win32_Service -ErrorAction SilentlyContinue)) {
+            $pn = [Environment]::ExpandEnvironmentVariables([string]$svc.PathName)
+            $exe = $null
+            if ($pn -match '^\s*"([^"]+\.exe)"') { $exe = $Matches[1] }
+            elseif ($pn -match '^\s*([A-Za-z]:\\.+?\.exe)') { $exe = $Matches[1] }
+            if ($exe -and $exe -notlike "$env:SystemRoot*" -and -not (Test-Path -LiteralPath $exe)) {
+                Add-Row '服务残留' "$($svc.DisplayName) ($($svc.Name))  —  $exe" '' 0 '服务程序已不存在，需管理员删除' $false 'Service' $svc.Name
+            }
+        }
+    } catch { if ($_.Exception.Message -eq 'XIAOYU_USER_CANCEL') { throw } }
+
+    # 注册表 Software 键残留: 已卸软件在 HKCU/HKLM\SOFTWARE 下留的键
+    Set-Status '正在扫描注册表 Software 键残留……'
+    $regWhitelist = @('microsoft','windows','classes','policies','clients','registeredapplications',
+                      'wow6432node','odbc','intel','nvidia','amd','lenovo','realtek','google','mozilla',
+                      'adobe','autodesk','jetbrains','unity','unrealengine','valve','steam','tencent',
+                      'netease','kingsoft','baidu','alibaba','bytedance','bilibili','docker','vmware',
+                      'oracle','java','python','nodejs','github','discord','spotify','zoom','slack',
+                      'notion','obsidian','everything','powertoys','obs-studio','vlc','potplayer',
+                      'telegram','epic games','riot games','ubisoft','gog.com','rockstar games',
+                      'mihoyo','hoyoverse','synaptics','elan','killer','mediatek','qualcomm','broadcom',
+                      'dolby','nahimic','directx','openal','vulkan','dotnet','microsoft.net')
+    foreach ($baseKey in @('HKCU:\SOFTWARE','HKLM:\SOFTWARE','HKLM:\SOFTWARE\WOW6432Node')) {
+        foreach ($sub in (Get-ChildItem -Path $baseKey -ErrorAction SilentlyContinue)) {
+            $leaf = Split-Path $sub.Name -Leaf
+            if ($regWhitelist -contains $leaf.ToLowerInvariant()) { continue }
+            if (Test-NameMatchesInstalled $leaf $tokens) {
+                foreach ($sub2 in (Get-ChildItem -Path $sub.PSPath -ErrorAction SilentlyContinue)) {
+                    $leaf2 = Split-Path $sub2.Name -Leaf
+                    if ($regWhitelist -contains $leaf2.ToLowerInvariant()) { continue }
+                    if (-not (Test-NameMatchesInstalled $leaf2 $tokens)) {
+                        Add-Row '注册表残留' $sub2.Name '' 0 '仅推测：厂商键还在，但产品键对不上已装程序；便携/游戏/授权设置也可能这样，只删确切知道已卸载的' $false 'Registry' $sub2.PSPath
+                    }
+                }
+                continue
+            }
+            Add-Row '注册表残留' $sub.Name '' 0 '仅推测：对不上已装程序的注册表键；便携/游戏/授权设置也可能这样，只删确切知道已卸载的，删前自动备份' $false 'Registry' $sub.PSPath
+        }
+    }
+    # App Paths 残留: 指向已不存在 exe
+    foreach ($apBase in @('HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths',
+                          'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths')) {
+        foreach ($sub in (Get-ChildItem -Path $apBase -ErrorAction SilentlyContinue)) {
+            $def = (Get-ItemProperty -Path $sub.PSPath -ErrorAction SilentlyContinue).'(default)'
+            if ($def) {
+                $exePath = [Environment]::ExpandEnvironmentVariables(([string]$def).Trim(' ', '"'))
+                if ($exePath -match '^[A-Za-z]:\\' -and -not (Test-Path -LiteralPath $exePath)) {
+                    Add-Row '注册表残留' $sub.Name '' 0 "App Paths 指向已不存在的程序: $exePath" $false 'Registry' $sub.PSPath
+                }
+            }
+        }
+    }
+    # 防火墙规则残留: 直接读注册表, 快很多
+    Set-Status '正在扫描防火墙规则残留……'
+    try {
+        $fwKey = 'HKLM:\SYSTEM\CurrentControlSet\Services\SharedAccess\Parameters\FirewallPolicy\FirewallRules'
+        $fwProps = Get-ItemProperty -Path $fwKey -ErrorAction SilentlyContinue
+        foreach ($prop in $fwProps.PSObject.Properties) {
+            Pump-UI; if ($script:CancelScan) { throw 'XIAOYU_USER_CANCEL' }
+            if ($prop.Name -like 'PS*') { continue }
+            $val = [string]$prop.Value
+            if ($val -match '\|App=([^|]+)\|') {
+                $prog = [Environment]::ExpandEnvironmentVariables($Matches[1])
+                $drvOk = $false; try { $drvOk = [IO.DriveInfo]::new($prog.Substring(0,2)).IsReady } catch { if ($_.Exception.Message -eq 'XIAOYU_USER_CANCEL') { throw } }
+
+                if ($drvOk -and $prog -match '^[A-Za-z]:\\' -and -not (Test-Path -LiteralPath $prog)) {
+                    $dispName = $prop.Name
+                    if ($val -match '\|Name=([^|]+)\|') { $dispName = $Matches[1] }
+                    Add-Row '防火墙残留' "$dispName  —  $prog" '' 0 '防火墙规则指向已不存在的程序' $false 'FirewallRule' $prop.Name
+                }
+            }
+        }
+    } catch { if ($_.Exception.Message -eq 'XIAOYU_USER_CANCEL') { throw } }
+
+    # 图标/NativeMessaging 扫描在部分电脑会卡住，v52 起跳过这两项保平安
+    # 右键菜单与文件关联残留 + COM 组件残留
+    Set-Status '正在跳过右键菜单/COM（防卡）……'
+    if (-not (Get-PSDrive -Name HKCR -ErrorAction SilentlyContinue)) {
+        New-PSDrive -Name HKCR -PSProvider Registry -Root HKEY_CLASSES_ROOT | Out-Null
+    }
+    function Get-ExeFromCommand([string]$cmd) {
+        if (-not $cmd) { return $null }
+        $c = [Environment]::ExpandEnvironmentVariables($cmd)
+        if ($c -match '^\s*"([^"]+\.(exe|dll))"') { return $Matches[1] }
+        if ($c -match '^\s*([A-Za-z]:\\.+?\.(exe|dll))') { return $Matches[1] }
+        return $null
+    }
+    function Test-SystemPath([string]$path) {
+        return ($path -like "$env:SystemRoot\System32\*" -or $path -like "$env:SystemRoot\SysWOW64\*" -or
+                $path -like "$env:SystemRoot\WinSxS\*" -or $path -like "$env:SystemRoot\servicing\*")
+    }
+    # 右键菜单枚举在部分电脑会卡住，v52 起跳过保平安
+    # COM/CLSID 与文件关联枚举在部分电脑会卡住，v52 起跳过保平安
+    # MSI 孤儿包: Windows\Installer 里没被任何已装产品引用的 msi/msp
+    Set-Status '正在扫描 MSI 孤儿安装包……'
+    try {
+        $referenced = @{}
+        # v38: 递归收集 UserData 下所有指向 Installer\*.msi/.msp 的字符串值,
+        # 覆盖 Products\InstallProperties\LocalPackage 与 Patches 等补丁引用位置。
+        $msiStack = New-Object System.Collections.Generic.Stack[object]
+        $msiStack.Push(@{ Path = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Installer\UserData'; Depth = 0 })
+        $msiSeen = 0
+        while ($msiStack.Count -gt 0 -and $msiSeen -lt 20000) {
+            Pump-UI; if ($script:CancelScan) { throw 'XIAOYU_USER_CANCEL' }
+            $curKey = $msiStack.Pop(); $msiSeen++
+            try {
+                $props = Get-ItemProperty -Path $curKey.Path -ErrorAction SilentlyContinue
+                if ($props) {
+                    foreach ($prop in $props.PSObject.Properties) {
+                        if ($prop.Value -is [string] -and $prop.Value -match '(?i)\\Installer\\[^\\]+\.(msi|msp)$') {
+                            $referenced[([string]$prop.Value).ToLowerInvariant()] = $true
+                        } elseif ($prop.Value -is [string[]]) {
+                            foreach ($v in $prop.Value) {
+                                if ($v -match '(?i)\\Installer\\[^\\]+\.(msi|msp)$') { $referenced[$v.ToLowerInvariant()] = $true }
+                            }
+                        }
+                    }
+                }
+            } catch { if ($_.Exception.Message -eq 'XIAOYU_USER_CANCEL') { throw } }
+            if ($curKey.Depth -lt 6) {
+                foreach ($subKey in (Get-ChildItem -Path $curKey.Path -ErrorAction SilentlyContinue)) {
+                    $msiStack.Push(@{ Path = $subKey.PSPath; Depth = $curKey.Depth + 1 })
+                }
+            }
+        }
+        $installerDir = Join-Path $env:SystemRoot 'Installer'
+        foreach ($f in (Get-ChildItem -LiteralPath $installerDir -File -Force -ErrorAction SilentlyContinue |
+                        Where-Object { $_.Extension -in @('.msi','.msp') })) {
+            if (-not $referenced.ContainsKey($f.FullName.ToLowerInvariant()) -and $f.Length -ge 1MB) {
+                Add-Row 'MSI孤儿包' $f.FullName $f.FullName ([long]$f.Length) '推测：没被已装产品/补丁引用（已递归查 UserData）；非管理员可能读不到其它用户引用，别批量勾，先进隔离区留几个月' $false 'ResidueFolder' ''
+            }
+        }
+    } catch { if ($_.Exception.Message -eq 'XIAOYU_USER_CANCEL') { throw } }
+    # 旧驱动包: 同一驱动多个版本, 旧的列出来
+    Set-Status '正在扫描旧驱动包……'
+    try {
+        $drivers = @()
+        $cur = @{}
+        foreach ($line in (& pnputil.exe /enum-drivers 2>$null)) {
+            if ($line -match '^\s*([^:]+):\s*(.+)$') {
+                $k = $Matches[1].Trim(); $v = $Matches[2].Trim()
+                if ($k -match 'Published Name|已发布名称') {
+                    if ($cur.Count -gt 0) { $drivers += $cur }
+                    $cur = @{ Published = $v }
+                } elseif ($k -match 'Original Name|原始名称') { $cur.Original = $v }
+                elseif ($k -match 'Provider Name|提供程序名称') { $cur.Provider = $v }
+                elseif ($k -match 'Driver Version|驱动程序版本') { $cur.Version = $v }
+                elseif ($k -match 'Class Name|类名称') { $cur.Class = $v }
+            }
+        }
+        if ($cur.Count -gt 0) { $drivers += $cur }
+        foreach ($group in ($drivers | Where-Object { $_.Original } | Group-Object { "$($_.Original)|$($_.Provider)|$($_.Class)" })) {
+            if ($group.Count -le 1) { continue }
+            # v38: Version 形如 '08/12/2024 31.0.15.1234', 按日期再按版本号排序, 不用字符串排序
+            $sortedDrv = $group.Group | Sort-Object @{ Expression = {
+                $d = [DateTime]::MinValue
+                if ($_.Version -match '(\d{1,2}/\d{1,2}/\d{4})') { [void][DateTime]::TryParse($Matches[1], [ref]$d) }
+                $d } }, @{ Expression = {
+                $v = [version]'0.0'
+                if ($_.Version -match '(\d+(\.\d+){1,3})\s*$') { try { $v = [version]$Matches[1] } catch { if ($_.Exception.Message -eq 'XIAOYU_USER_CANCEL') { throw } } }
+                $v } } -Descending
+            foreach ($old in ($sortedDrv | Select-Object -Skip 1)) {
+                Add-Row '旧驱动包' "$($old.Original) $($old.Version)  —  $($old.Published)" '' 0 "同一驱动有更新版本，旧包可删（$($old.Provider) / $($old.Class)）；删除前自动导出备份到隔离区；同名驱动可能对应不同硬件，逐项确认" $false 'DriverPackage' $old.Published
+            }
+        }
+    } catch { if ($_.Exception.Message -eq 'XIAOYU_USER_CANCEL') { throw } }
+    # PATH 环境变量残留
+    foreach ($scope in @('User','Machine')) {
+        $pathVal = [Environment]::GetEnvironmentVariable('Path', $scope)
+        if (-not $pathVal) { continue }
+        foreach ($entry in ($pathVal -split ';')) {
+            $e = $entry.Trim()
+            if (-not $e) { continue }
+            $expanded = [Environment]::ExpandEnvironmentVariables($e)
+            if ($expanded -match '^[A-Za-z]:\\' -and -not (Test-Path -LiteralPath $expanded)) {
+                Add-Row '环境变量残留' "PATH($scope): $e" '' 0 'PATH 指向已不存在的目录' $false 'PathEntry' "$scope|$e"
+            }
+        }
+    }
+    # 字体残留: Fonts 文件夹里没注册的字体文件
+    try {
+        $registered = @{}
+        foreach ($fontKey in @('HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Fonts',
+                               'HKCU:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Fonts')) {
+            $fontReg = Get-ItemProperty -Path $fontKey -ErrorAction SilentlyContinue
+            if (-not $fontReg) { continue }
+            foreach ($prop in $fontReg.PSObject.Properties) {
+                if ($prop.Value -is [string]) { $registered[([IO.Path]::GetFileName([string]$prop.Value)).ToLowerInvariant()] = $true }
+            }
+        }
+        $fontsDir = Join-Path $env:SystemRoot 'Fonts'
+        foreach ($f in (Get-ChildItem -LiteralPath $fontsDir -File -Force -ErrorAction SilentlyContinue |
+                        Where-Object { $_.Extension.ToLowerInvariant() -in @('.ttf','.otf','.ttc','.fon') })) {
+            if (-not $registered.ContainsKey($f.Name.ToLowerInvariant())) {
+                Add-Row '字体残留' $f.FullName $f.FullName ([long]$f.Length) '没在注册表登记的字体文件' $false 'ResidueFolder' ''
+            }
+        }
+    } catch { if ($_.Exception.Message -eq 'XIAOYU_USER_CANCEL') { throw } }
+
+
+    # Prefetch 孤儿: 程序已不存在的预读取文件
+    Set-Status '正在扫描 Prefetch/幽灵设备/空文件夹等……'
+    try {
+        $pfDir = Join-Path $env:SystemRoot 'Prefetch'
+        foreach ($pf in (Get-ChildItem -LiteralPath $pfDir -Filter '*.pf' -File -Force -ErrorAction SilentlyContinue)) {
+            if ($pf.Name -match '^(.+?)-[0-9A-F]{8}\.pf$') {
+                $exeName = $Matches[1]
+                if (-not (Test-NameMatchesInstalled ([IO.Path]::GetFileNameWithoutExtension($exeName)) $tokens)) {
+                    Add-Row 'Prefetch残留' $pf.FullName $pf.FullName ([long]$pf.Length) "对应程序 $exeName 对不上已装程序" $false 'ResidueFolder' ''
+                }
+            }
+        }
+    } catch { if ($_.Exception.Message -eq 'XIAOYU_USER_CANCEL') { throw } }
+    # 幽灵设备: 已断开/已移除硬件的设备实例
+    try {
+        $devs = @(); $curDev = @{}
+        foreach ($line in (& pnputil.exe /enum-devices /disconnected 2>$null)) {
+            if ($line -match '^\s*([^:]+):\s*(.+)$') {
+                $k = $Matches[1].Trim(); $v = $Matches[2].Trim()
+                if ($k -match 'Instance ID|实例 ID') {
+                    if ($curDev.Count -gt 0) { $devs += $curDev }
+                    $curDev = @{ Id = $v }
+                } elseif ($k -match 'Device Description|设备描述') { $curDev.Desc = $v }
+                elseif ($k -match 'Class Name|类名称') { $curDev.Class = $v }
+            }
+        }
+        if ($curDev.Count -gt 0) { $devs += $curDev }
+        foreach ($d in $devs) {
+            if ($d.Id -and $d.Desc) {
+                Add-Row '幽灵设备' "$($d.Desc)  —  $($d.Id)" '' 0 "已断开的设备实例（$($d.Class)），删了下次插上会重装驱动" $false 'DeviceRemove' $d.Id
+            }
+        }
+    } catch { if ($_.Exception.Message -eq 'XIAOYU_USER_CANCEL') { throw } }
+    # IFEO 调试器劫持残留 / AppInit_DLLs
+    try {
+        $ifeo = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options'
+        foreach ($sub in (Get-ChildItem -Path $ifeo -ErrorAction SilentlyContinue)) {
+            $dbg = (Get-ItemProperty -Path $sub.PSPath -Name Debugger -ErrorAction SilentlyContinue).Debugger
+            if ($dbg) {
+                $dbgExe = $null
+                $dbgText = [Environment]::ExpandEnvironmentVariables([string]$dbg)
+                if ($dbgText -match '^\s*"([^"]+\.exe)"') { $dbgExe = $Matches[1] }
+                elseif ($dbgText -match '^\s*([A-Za-z]:\\.+?\.exe)') { $dbgExe = $Matches[1] }
+                # v38: 调试器程序还在的多半是合法重定向(如 Notepad++), 不报; 只报指向已不存在程序的
+                if ($dbgExe -and -not (Test-Path -LiteralPath $dbgExe)) {
+                    Add-Row '劫持残留' "$($sub.Name) Debugger=$dbg" '' 0 'IFEO 调试器指向已不存在的程序' $false 'RegistryValue' "$($sub.PSPath)|Debugger"
+                }
+            }
+        }
+        $winKey = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Windows'
+        $appInit = (Get-ItemProperty -Path $winKey -Name AppInit_DLLs -ErrorAction SilentlyContinue).AppInit_DLLs
+        if ($appInit -and ([string]$appInit).Trim()) {
+            $missingDll = @(); $totalDll = 0
+            foreach ($dllName in (([string]$appInit) -split '[,;\s]+' | Where-Object { $_ })) {
+                $totalDll++
+                $dllPath = [Environment]::ExpandEnvironmentVariables($dllName.Trim(' ', '"'))
+                if ($dllPath -notmatch '^[A-Za-z]:\\') { $dllPath = Join-Path $env:SystemRoot "System32\$dllPath" }
+                if (-not (Test-Path -LiteralPath $dllPath)) { $missingDll += $dllName }
+            }
+            # v52: 只有全部 DLL 都不存在才报; 只要有一个还在, 整值删除会误伤它, 直接跳过
+            if ($totalDll -gt 0 -and $missingDll.Count -eq $totalDll) {
+                Add-Row '劫持残留' "AppInit_DLLs=$appInit" '' 0 "全局注入 DLL 已不存在: $($missingDll -join ', ')；确认来源再清" $false 'RegistryValue' "$winKey|AppInit_DLLs"
+            }
+        }
+    } catch { if ($_.Exception.Message -eq 'XIAOYU_USER_CANCEL') { throw } }
+    # VS Code 旧版扩展残留: 同一扩展多个版本留旧的
+    try {
+        $extRoot = Join-Path $env:USERPROFILE '.vscode\extensions'
+        $extGroups = @{}
+        foreach ($dir in (Get-ChildItem -LiteralPath $extRoot -Directory -Force -ErrorAction SilentlyContinue)) {
+            if ($dir.Name -match '^(.+)-([0-9]+\.[0-9]+\.[0-9]+.*)$') {
+                $key = $Matches[1]
+                if (-not $extGroups.ContainsKey($key)) { $extGroups[$key] = @() }
+                $extGroups[$key] += @{ Dir = $dir; Version = $Matches[2] }
+            }
+        }
+        foreach ($key in $extGroups.Keys) {
+            if ($extGroups[$key].Count -le 1) { continue }
+            $sortedExt = $extGroups[$key] | Sort-Object { try { [version]($_.Version -replace '[^0-9.].*$','') } catch { [version]'0.0' } } -Descending
+            foreach ($old in ($sortedExt | Select-Object -Skip 1)) {
+                Add-Row '卸载残留' $old.Dir.FullName $old.Dir.FullName (Get-PathSize $old.Dir.FullName $null) 'VS Code 旧版扩展' $false 'ResidueFolder' ''
+            }
+        }
+    } catch { if ($_.Exception.Message -eq 'XIAOYU_USER_CANCEL') { throw } }
+    # 空文件夹 + 失效链接(AppData/ProgramData 深处)
+    $emptyCount = 0
+    foreach ($baseDir in @($env:APPDATA, $env:LOCALAPPDATA, $env:ProgramData)) {
+        $stack = New-Object System.Collections.Generic.Stack[object]
+        $stack.Push(@{ Path = $baseDir; Depth = 0 })
+        while ($stack.Count -gt 0 -and $emptyCount -lt 100) {
+            Pump-UI; if ($script:CancelScan) { throw 'XIAOYU_USER_CANCEL' }
+            $cur = $stack.Pop()
+            foreach ($child in (Get-ChildItem -LiteralPath $cur.Path -Directory -Force -ErrorAction SilentlyContinue)) {
+                if ($child.Attributes -band [IO.FileAttributes]::ReparsePoint) {
+                    try {
+                        $target = $child.Target
+                        if ($target -and -not (Test-Path -LiteralPath ([string]$target))) {
+                            Add-Row '失效链接' $child.FullName $child.FullName 0 "链接指向已不存在的 $target" $false 'ResidueFolder' ''
+                            $emptyCount++
+                        }
+                    } catch { if ($_.Exception.Message -eq 'XIAOYU_USER_CANCEL') { throw } }
+                    continue
+                }
+                $hasAny = $null -ne (Get-ChildItem -LiteralPath $child.FullName -Force -ErrorAction SilentlyContinue | Select-Object -First 1)
+                if (-not $hasAny -and $cur.Depth -ge 1) {
+                    Add-Row '空文件夹' $child.FullName $child.FullName 0 '空文件夹，多半是卸载残留' $false 'ResidueFolder' ''
+                    $emptyCount++
+                } elseif ($cur.Depth -lt 4) {
+                    $stack.Push(@{ Path = $child.FullName; Depth = $cur.Depth + 1 })
+                }
+            }
+        }
+    }
+
+    Set-ScanButtons $true
+    $truncNote = if ($script:ResidueTruncated -gt 0) { "低置信残留太多，还有 $($script:ResidueTruncated) 项没列出（多半是误报），高/中置信已全列。" } else { '' }
+    Set-Status "残留扫描完成。$truncNote 残留默认都不勾选，逐项看路径确认后再勾；文件类先进隔离区，注册表/任务/服务/防火墙/驱动删除前先备份，备份失败自动取消。"
+}
+
+
+# ---------- 电脑异常修复检测(v54): 学联想电脑管家异常修复的覆盖面自研实现 ----------
+# 只检测+给大白话建议, 绝不自动改系统; 行 Action=None 永不预勾、一键不碰。
+# 提速: 服务/卸载清单/进程只查一次批量分发, CIM 只取需要的字段, 不逐项全量查询。
+function Scan-System {
+    Set-ScanButtons $false
+    $script:CancelScan = $false
+    Remove-RowsByType @('系统检测')
+    $sys32 = Join-Path $env:SystemRoot 'System32'
+    $syswow = Join-Path $env:SystemRoot 'SysWOW64'
+    $script:SysTotal = 0; $script:SysBad = 0; $script:SysWarn = 0; $script:SysOk = 0
+    function Add-Sys([string]$name, [string]$mark, [string]$note) {
+        $script:SysTotal++
+        if ($mark -eq '异常') { $script:SysBad++ } elseif ($mark -eq '注意') { $script:SysWarn++ } else { $script:SysOk++ }
+        Add-Row '系统检测' $name '' 0 "【$mark】$note" $false 'None' ''
+    }
+    function Has-Dll([string]$dll) {
+        return (Test-Path -LiteralPath (Join-Path $sys32 $dll)) -or (Test-Path -LiteralPath (Join-Path $syswow $dll))
+    }
+    # ---- 一次性批量预加载(提速关键: 后面所有分类共用, 不重复查) ----
+    Set-Status '电脑异常修复检测(1/9)：批量读取服务和已装软件清单……'; Pump-UI
+    $svcMap = @{}
+    try { foreach ($s in (Get-Service -ErrorAction SilentlyContinue)) { $svcMap[$s.Name] = $s } } catch { }
+    $uninstallNames = New-Object System.Collections.Generic.List[string]
+    foreach ($k in @('HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*','HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*','HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*')) {
+        foreach ($app in (Get-ItemProperty -Path $k -ErrorAction SilentlyContinue)) {
+            if ($app.DisplayName) { $uninstallNames.Add([string]$app.DisplayName) }
+        }
+    }
+    function Find-App([string]$pattern) {
+        return @($uninstallNames | Where-Object { $_ -match $pattern })
+    }
+    function Svc-Row([string]$svcName, [string]$label, [string]$fixHint) {
+        $s = $svcMap[$svcName]
+        if (-not $s) { Add-Sys "$label 服务" '注意' "没查到 $svcName 服务。$fixHint"; return $false }
+        if ($s.Status -eq 'Running') { Add-Sys "$label 服务" '正常' "$svcName 正在运行（启动类型 $($s.StartType)）。"; return $true }
+        Add-Sys "$label 服务" '异常' "$svcName 状态是 $($s.Status)，正常应该是 Running。$fixHint 本工具不自动改服务。"; return $false
+    }
+
+    # ---- 1. 运行库 / DLL ----
+    try {
+        Set-Status '电脑异常修复检测(2/9)：运行库和 DLL……'; Pump-UI
+        $vcTable = @(
+            @{ V = '2005'; Dll = $null;            Must = $false },
+            @{ V = '2008'; Dll = $null;            Must = $false },
+            @{ V = '2010'; Dll = 'msvcp100.dll';   Must = $false },
+            @{ V = '2012'; Dll = 'msvcp110.dll';   Must = $false },
+            @{ V = '2013'; Dll = 'msvcp120.dll';   Must = $false },
+            @{ V = '2015-2022'; Dll = 'msvcp140.dll'; Must = $true }
+        )
+        foreach ($vc in $vcTable) {
+            foreach ($arch in @('x86','x64')) {
+                $pat = if ($vc.V -eq '2015-2022') { "Visual C\+\+ (2015|2017|2019|2022).*$arch" } else { "Visual C\+\+ $($vc.V).*$arch" }
+                $found = Find-App $pat
+                $dllOk = $true
+                if ($vc.Dll) {
+                    $dllDir = if ($arch -eq 'x64') { $sys32 } else { $syswow }
+                    $dllOk = Test-Path -LiteralPath (Join-Path $dllDir $vc.Dll)
+                }
+                $label = "VC++ $($vc.V) $arch 运行库"
+                if ($found.Count -gt 0 -and $dllOk) {
+                    Add-Sys $label '正常' "已装：$($found[0])$(if ($vc.Dll) { "，关键 DLL $($vc.Dll) 在" })。"
+                } elseif ($found.Count -gt 0 -and -not $dllOk) {
+                    Add-Sys $label '异常' "卸载记录里有 $($found[0])，但关键 DLL $($vc.Dll) 不见了，等于装坏了。去微软官网重装 VC++ $($vc.V) $arch，不要网上下载单个 DLL。"
+                } elseif ($vc.Must) {
+                    Add-Sys $label '异常' "没装。绝大多数游戏和软件都要它，报缺 msvcp140/vcruntime140 就是这个。去微软官网装 VC++ 2015-2022 $arch，不要下载单个 DLL。"
+                } else {
+                    Add-Sys $label '注意' "没装。不是必需的，老游戏/老软件报缺 DLL 时再去微软官网补装 VC++ $($vc.V) $arch。"
+                }
+            }
+        }
+        $rel = (Get-ItemProperty -Path 'HKLM:\SOFTWARE\Microsoft\NET Framework Setup\NDP\v4\Full' -ErrorAction SilentlyContinue).Release
+        if ($rel) { Add-Sys '.NET Framework 4.x' '正常' "已装（Release $rel）。" }
+        else { Add-Sys '.NET Framework 4.x' '异常' '没查到。很多软件打不开、报错就是缺它，去微软官网装 .NET Framework 4.8。' }
+        $net35 = (Get-ItemProperty -Path 'HKLM:\SOFTWARE\Microsoft\NET Framework Setup\NDP\v3.5' -ErrorAction SilentlyContinue).Install
+        if ($net35 -eq 1) { Add-Sys '.NET Framework 3.5' '正常' '已启用，老游戏老软件能跑。' }
+        else { Add-Sys '.NET Framework 3.5' '注意' '未启用。老游戏/老软件需要时：设置-应用-可选功能-更多 Windows 功能里勾上 .NET Framework 3.5。' }
+        $dotnetDirs = @(Get-ChildItem -LiteralPath (Join-Path $env:ProgramFiles 'dotnet\shared\Microsoft.NETCore.App') -Directory -ErrorAction SilentlyContinue | ForEach-Object { $_.Name })
+        if ($dotnetDirs.Count -gt 0) { Add-Sys '.NET Runtime（新版）' '正常' "已装版本：$($dotnetDirs -join '、')。" }
+        else { Add-Sys '.NET Runtime（新版）' '注意' '没查到。新软件提示要 .NET 时去微软官网装对应版本。' }
+        $dxTable = @(
+            @{ N = 'DirectX 11 核心（d3d11/dxgi）'; Dlls = @('d3d11.dll','dxgi.dll'); Must = $true },
+            @{ N = 'DirectX 9 老游戏组件（d3dx9_43）'; Dlls = @('d3dx9_43.dll'); Must = $false },
+            @{ N = '着色器编译器（d3dcompiler_47）'; Dlls = @('d3dcompiler_47.dll'); Must = $false },
+            @{ N = '手柄组件 XInput（xinput1_3/1_4）'; Dlls = @('xinput1_3.dll','xinput1_4.dll'); Must = $false },
+            @{ N = '游戏音频 XAudio2'; Dlls = @('xaudio2_9.dll','xaudio2_7.dll'); Must = $false }
+        )
+        foreach ($dx in $dxTable) {
+            $missing = @($dx.Dlls | Where-Object { -not (Has-Dll $_) })
+            if ($missing.Count -eq 0) { Add-Sys $dx.N '正常' "关键 DLL 都在（$($dx.Dlls -join '、')）。" }
+            elseif ($dx.Must) { Add-Sys $dx.N '异常' "缺 $($missing -join '、')，这是系统核心组件，缺了多半系统文件损坏。先管理员运行 sfc /scannow 修复，不要下载单个 DLL。" }
+            else { Add-Sys $dx.N '注意' "缺 $($missing -join '、')。老游戏报缺 DLL 时装微软 DirectX End-User Runtime（2010）补齐，不要下载单个 DLL。" }
+        }
+        if (Has-Dll 'OpenAL32.dll') { Add-Sys 'OpenAL 游戏音频' '正常' '已装。' }
+        else { Add-Sys 'OpenAL 游戏音频' '注意' '未装。部分老游戏没声音/报缺 OpenAL32.dll 时装官方 OpenAL。' }
+        $xna = $null -ne (Get-ChildItem -LiteralPath (Join-Path $env:SystemRoot 'Microsoft.NET\assembly\GAC_32') -Directory -Filter 'Microsoft.Xna.Framework*' -ErrorAction SilentlyContinue | Select-Object -First 1)
+        if ($xna) { Add-Sys 'XNA 游戏框架' '正常' '已装。' }
+        else { Add-Sys 'XNA 游戏框架' '注意' '未装。少数老游戏（如星露谷旧版）需要时装 Microsoft XNA Framework Redistributable 4.0。' }
+        $physx = Find-App 'PhysX'
+        if ($physx.Count -gt 0 -or (Has-Dll 'PhysXLoader.dll')) { Add-Sys 'NVIDIA PhysX 物理引擎' '正常' "已装$(if ($physx.Count -gt 0) { '：' + $physx[0] })。" }
+        else { Add-Sys 'NVIDIA PhysX 物理引擎' '注意' '没查到。老游戏报缺 PhysX 时去 NVIDIA 官网装 PhysX System Software。' }
+        $java = Find-App '^Java|Java\(TM\)|JDK|JRE'
+        if ($java.Count -gt 0) { Add-Sys 'Java 运行环境' '正常' "已装：$($java[0])。不用 Java 的软件可不管它，装了记得保持更新。" }
+        else { Add-Sys 'Java 运行环境' '正常' '未装。没软件需要就不用装，少一个攻击面。' }
+    } catch { Add-Sys '运行库检测' '注意' "这一类没查完：$($_.Exception.Message)，不影响其它检测。" }
+
+    # ---- 2. 电脑声音 ----
+    try {
+        Set-Status '电脑异常修复检测(3/9)：声音和打印机……'; Pump-UI
+        [void](Svc-Row 'Audiosrv' 'Windows 音频' '没声音先到 services.msc 把它设为自动并启动。')
+        [void](Svc-Row 'AudioEndpointBuilder' '音频端点' '它停了输出设备列表会空，到 services.msc 设为自动并启动。')
+        $soundDevs = @(Get-CimInstance Win32_SoundDevice -Property Name,Status -ErrorAction SilentlyContinue)
+        if ($soundDevs.Count -eq 0) { Add-Sys '声卡设备' '异常' '没查到任何声卡。去联想官网重装声卡驱动，或看设备管理器里有没有黄色感叹号。' }
+        foreach ($d in $soundDevs) {
+            if ($d.Status -eq 'OK') { Add-Sys "声卡：$($d.Name)" '正常' '设备状态正常。' }
+            else { Add-Sys "声卡：$($d.Name)" '异常' "设备状态 $($d.Status)。重装声卡驱动（联想官网按机型下），别用驱动精灵类软件。" }
+        }
+        $endpoints = @()
+        try { $endpoints = @(Get-PnpDevice -Class AudioEndpoint -Status OK -ErrorAction Stop | ForEach-Object { $_.FriendlyName }) } catch { $endpoints = @() }
+        if ($endpoints.Count -gt 0) { Add-Sys '播放/录制设备' '正常' "可用设备 $($endpoints.Count) 个：$($endpoints -join '、')。没声音先在右下角喇叭里确认输出设备选对。" }
+        else { Add-Sys '播放/录制设备' '注意' '没列出可用播放/录制设备。插上耳机/音箱再看，或查声卡驱动。' }
+        $micConsent = (Get-ItemProperty -Path 'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\microphone' -ErrorAction SilentlyContinue).Value
+        if ($micConsent -eq 'Deny') { Add-Sys '麦克风权限' '注意' '系统麦克风总开关是关的，通话/录音会没声音。设置-隐私和安全性-麦克风里打开。' }
+        else { Add-Sys '麦克风权限' '正常' '系统麦克风权限开着，通话没声音再查单个应用的权限。' }
+    } catch { Add-Sys '声音检测' '注意' "这一类没查完：$($_.Exception.Message)。" }
+
+    # ---- 3. 打印机 ----
+    try {
+        [void](Svc-Row 'Spooler' '打印后台处理' '打不了印先到 services.msc 把它设为自动并启动。')
+        $printers = @()
+        try { $printers = @(Get-Printer -ErrorAction Stop) } catch { $printers = @() }
+        if ($printers.Count -eq 0) { Add-Sys '打印机' '正常' '没装打印机。不打印就不用管，要打印在设置-蓝牙和设备-打印机和扫描仪里添加。' }
+        $totalJobs = 0
+        foreach ($p in $printers) {
+            $jobs = 0
+            try { $jobs = @(Get-PrintJob -PrinterName $p.Name -ErrorAction Stop).Count } catch { $jobs = 0 }
+            $totalJobs += $jobs
+            $defText = if ($p.Default) { '，默认打印机' } else { '' }
+            if ($p.PrinterStatus -eq 'Normal' -or $p.PrinterStatus -eq 0) {
+                Add-Sys "打印机：$($p.Name)" '正常' "状态正常$defText，排队任务 $jobs 个。"
+            } else {
+                Add-Sys "打印机：$($p.Name)" '注意' "状态 $($p.PrinterStatus)$defText，排队任务 $jobs 个。打不了先看是否脱机/缺纸，取消卡住的任务再打。"
+            }
+        }
+        if ($totalJobs -gt 0) { Add-Sys '打印队列' '注意' "一共卡着 $totalJobs 个打印任务。打印机图标右键-查看正在打印的内容，取消全部再重新打。" }
+    } catch { Add-Sys '打印机检测' '注意' "这一类没查完：$($_.Exception.Message)。" }
+
+    # ---- 4. 网络异常 ----
+    try {
+        Set-Status '电脑异常修复检测(4/9)：网络……'; Pump-UI
+        $adapters = @(Get-NetAdapter -ErrorAction SilentlyContinue | Where-Object { $_.Status -eq 'Up' })
+        if ($adapters.Count -eq 0) { Add-Sys '网卡' '异常' '没有处于连接状态的网卡。查网线/WiFi 是否连上，设备管理器里网卡有没有感叹号。' }
+        foreach ($a in $adapters) {
+            Add-Sys "网卡：$($a.Name)" '正常' "$($a.InterfaceDescription)，速率 $($a.LinkSpeed)。"
+        }
+        $ipcfg = @(Get-NetIPConfiguration -ErrorAction SilentlyContinue | Where-Object { $_.IPv4Address })
+        $gateways = @($ipcfg | ForEach-Object { $_.IPv4DefaultGateway.NextHop } | Where-Object { $_ })
+        if ($gateways.Count -eq 0) { Add-Sys '默认网关' '注意' '没拿到网关地址，上不了网多半卡在这。重启路由器，或断开重连 WiFi。' }
+        foreach ($gw in $gateways) {
+            $pingOk = $false
+            try { $pingOk = Test-Connection -ComputerName $gw -Count 1 -Quiet -ErrorAction Stop } catch { $pingOk = $false }
+            if ($pingOk) { Add-Sys "网关连通性（$gw）" '正常' '能 ping 通路由器，本地网络通。' }
+            else { Add-Sys "网关连通性（$gw）" '注意' 'ping 不通路由器（也可能是路由器禁 ping）。上不了网先重启路由器和电脑网卡。' }
+        }
+        $dnsServers = @(Get-DnsClientServerAddress -AddressFamily IPv4 -ErrorAction SilentlyContinue | ForEach-Object { $_.ServerAddresses } | Where-Object { $_ } | Select-Object -Unique)
+        if ($dnsServers.Count -gt 0) { Add-Sys 'DNS 服务器' '正常' "当前 DNS：$($dnsServers -join '、')。网页打不开但 QQ 能上，多半 DNS 问题，可换 223.5.5.5 / 119.29.29.29。" }
+        else { Add-Sys 'DNS 服务器' '注意' '没查到 DNS。网页打不开时在网卡设置里手动填 223.5.5.5。' }
+        $proxyEnable = (Get-ItemProperty -Path 'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Internet Settings' -ErrorAction SilentlyContinue).ProxyEnable
+        $proxyServer = (Get-ItemProperty -Path 'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Internet Settings' -ErrorAction SilentlyContinue).ProxyServer
+        $tunAdapter = @($adapters | Where-Object { $_.Name -match 'TUN|Wintun|FlClash|Clash|Meta' -or $_.InterfaceDescription -match 'Wintun|TUN|Clash' })
+        $proxyText = if ($proxyEnable -eq 1) { "系统代理开着（$proxyServer）" } else { '系统代理关着' }
+        $tunText = if ($tunAdapter.Count -gt 0) { "检测到 TUN 虚拟网卡（$($tunAdapter[0].Name)），代理软件在接管流量" } else { '没检测到 TUN 虚拟网卡' }
+        Add-Sys '代理/TUN 现状' '正常' "$proxyText；$tunText。只报现状，本工具不动代理设置。上不了网先看代理软件节点是否正常。"
+    } catch { Add-Sys '网络检测' '注意' "这一类没查完：$($_.Exception.Message)。" }
+
+    # ---- 5. 游戏必备 ----
+    try {
+        Set-Status '电脑异常修复检测(5/9)：游戏组件和显卡……'; Pump-UI
+        $gpus = @(Get-CimInstance Win32_VideoController -Property Name,DriverVersion,DriverDate,Status -ErrorAction SilentlyContinue)
+        foreach ($g in $gpus) {
+            $dateText = ''
+            try { if ($g.DriverDate) { $dateText = '，驱动日期 ' + ([Management.ManagementDateTimeConverter]::ToDateTime($g.DriverDate)).ToString('yyyy-MM-dd') } } catch { $dateText = '' }
+            if ($g.Status -eq 'OK') { Add-Sys "显卡：$($g.Name)" '正常' "驱动版本 $($g.DriverVersion)$dateText。更新驱动去 NVIDIA/联想官网，别用驱动精灵类软件。" }
+            else { Add-Sys "显卡：$($g.Name)" '异常' "设备状态 $($g.Status)，驱动 $($g.DriverVersion)$dateText。去官网重装显卡驱动。" }
+        }
+        if (Test-Path -LiteralPath (Join-Path $sys32 'GameInput.dll')) { Add-Sys 'GameInput 手柄组件' '正常' '在，手柄输入正常。' }
+        else { Add-Sys 'GameInput 手柄组件' '注意' '没查到。手柄异常时在微软商店装 Xbox 配件/GameInput。' }
+        $xbox = $null -ne (Get-AppxPackage -Name 'Microsoft.GamingApp' -ErrorAction SilentlyContinue)
+        if ($xbox) { Add-Sys 'Xbox 应用' '正常' '已装，PC Game Pass 能用。' }
+        else { Add-Sys 'Xbox 应用' '正常' '未装。不玩 Xbox/PC Game Pass 就不用装。' }
+        $gameMode = (Get-ItemProperty -Path 'HKCU:\SOFTWARE\Microsoft\GameBar' -ErrorAction SilentlyContinue).AllowAutoGameMode
+        if ($gameMode -eq 1) { Add-Sys 'Windows 游戏模式' '正常' '开着，玩游戏时系统会优先给游戏资源。' }
+        elseif ($gameMode -eq 0) { Add-Sys 'Windows 游戏模式' '注意' '关着。设置-游戏-游戏模式里打开，帧数更稳。' }
+        else { Add-Sys 'Windows 游戏模式' '正常' '默认状态（没手动改过），一般不用管。' }
+        $hags = (Get-ItemProperty -Path 'HKLM:\SYSTEM\CurrentControlSet\Control\GraphicsDrivers' -ErrorAction SilentlyContinue).HwSchMode
+        if ($hags -eq 2) { Add-Sys '硬件加速 GPU 调度' '正常' '开着，RTX 4060 能吃到这份性能。' }
+        elseif ($hags -eq 1) { Add-Sys '硬件加速 GPU 调度' '注意' '关着。设置-系统-屏幕-显示卡-默认图形设置里打开，重启生效。' }
+        else { Add-Sys '硬件加速 GPU 调度' '正常' '默认状态，RTX 4060 一般默认开，不用管。' }
+    } catch { Add-Sys '游戏组件检测' '注意' "这一类没查完：$($_.Exception.Message)。" }
+
+    # ---- 6. 电脑卡慢 ----
+    try {
+        Set-Status '电脑异常修复检测(6/9)：卡慢因素……'; Pump-UI
+        $disks = @(Get-CimInstance Win32_LogicalDisk -Filter 'DriveType=3' -Property DeviceID,FreeSpace,Size -ErrorAction SilentlyContinue)
+        foreach ($d in $disks) {
+            $freeGB = [Math]::Round($d.FreeSpace / 1GB, 1)
+            $totalGB = [Math]::Round($d.Size / 1GB, 0)
+            $freePct = if ($d.Size -gt 0) { [Math]::Round($d.FreeSpace * 100 / $d.Size, 0) } else { 0 }
+            if ($d.DeviceID -eq $env:SystemDrive -and $freeGB -lt 20) {
+                Add-Sys "$($d.DeviceID) 盘剩余空间" '异常' "只剩 ${freeGB}GB / ${totalGB}GB（${freePct}%），系统盘低于 20GB 会明显卡、更新也会失败。先一键清理缓存，再看隔离区要不要彻底删。"
+            } elseif ($freePct -lt 10) {
+                Add-Sys "$($d.DeviceID) 盘剩余空间" '注意' "剩 ${freeGB}GB / ${totalGB}GB（${freePct}%），快满了，删点大文件或挪到别的盘。"
+            } else {
+                Add-Sys "$($d.DeviceID) 盘剩余空间" '正常' "剩 ${freeGB}GB / ${totalGB}GB（${freePct}%），够用。"
+            }
+        }
+        try {
+            $phys = @(Get-PhysicalDisk -ErrorAction Stop)
+            foreach ($pd in $phys) {
+                if ($pd.HealthStatus -eq 'Healthy') { Add-Sys "硬盘健康：$($pd.FriendlyName)" '正常' "$($pd.MediaType) 硬盘，健康状态 Healthy。" }
+                else { Add-Sys "硬盘健康：$($pd.FriendlyName)" '异常' "健康状态 $($pd.HealthStatus)。先备份重要文件，再用联想/硬盘厂商工具深查，坏盘别拖。" }
+            }
+        } catch { Add-Sys '硬盘健康' '注意' '这台机器没查到硬盘健康状态（SMART），不代表硬盘有问题，卡顿明显时用厂商工具查。' }
+        $os = Get-CimInstance Win32_OperatingSystem -Property TotalVisibleMemorySize,FreePhysicalMemory -ErrorAction SilentlyContinue
+        $memTotal = if ($os) { [Math]::Round($os.TotalVisibleMemorySize / 1MB, 1) } else { 0 }
+        $memFree = if ($os) { [Math]::Round($os.FreePhysicalMemory / 1MB, 1) } else { 0 }
+        $memUsePct = if ($memTotal -gt 0) { [Math]::Round(($memTotal - $memFree) * 100 / $memTotal, 0) } else { 0 }
+        if ($memFree -lt 1 -and $memTotal -gt 0) { Add-Sys '内存占用' '异常' "共 ${memTotal}GB，可用只剩 ${memFree}GB（已用 ${memUsePct}%），会卡。关掉占内存的软件，或重启一次。" }
+        elseif ($memUsePct -gt 85) { Add-Sys '内存占用' '注意' "共 ${memTotal}GB，可用 ${memFree}GB（已用 ${memUsePct}%），偏高。看下面占内存前几名的进程。" }
+        else { Add-Sys '内存占用' '正常' "共 ${memTotal}GB，可用 ${memFree}GB（已用 ${memUsePct}%），健康。" }
+        $procs = @(Get-Process -ErrorAction SilentlyContinue)
+        $topMem = @($procs | Sort-Object WorkingSet64 -Descending | Select-Object -First 5 | ForEach-Object { "$($_.ProcessName) $([Math]::Round($_.WorkingSet64/1MB,0))MB" })
+        Add-Sys '当前进程与占内存大户' '正常' "共 $($procs.Count) 个进程。占内存前五：$($topMem -join '、')。不认识的大户先别乱杀，截图问小鱼。"
+        $cpuLoad = $null
+        try { $cpuLoad = (Get-CimInstance Win32_Processor -Property LoadPercentage -ErrorAction Stop | Measure-Object -Property LoadPercentage -Average).Average } catch { $cpuLoad = $null }
+        if ($null -ne $cpuLoad) {
+            if ($cpuLoad -gt 85) { Add-Sys 'CPU 当前占用' '注意' "现在 $cpuLoad%，偏高。等后台任务跑完，或看任务管理器谁在吃 CPU。" }
+            else { Add-Sys 'CPU 当前占用' '正常' "现在 $cpuLoad%，正常。" }
+        }
+        $startupNames = New-Object System.Collections.Generic.List[string]
+        foreach ($rk in @('HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Run','HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Run')) {
+            $props = Get-ItemProperty -Path $rk -ErrorAction SilentlyContinue
+            if ($props) { foreach ($p in $props.PSObject.Properties) { if ($p.Name -notlike 'PS*') { $startupNames.Add($p.Name) } } }
+        }
+        foreach ($sf in @((Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\Startup'), (Join-Path $env:ProgramData 'Microsoft\Windows\Start Menu\Programs\Startup'))) {
+            foreach ($f in (Get-ChildItem -LiteralPath $sf -File -Force -ErrorAction SilentlyContinue)) {
+                if ($f.Name -ne 'desktop.ini') { $startupNames.Add($f.BaseName) }
+            }
+        }
+        if ($startupNames.Count -gt 15) { Add-Sys '开机启动项' '注意' "共 $($startupNames.Count) 个偏多，开机会慢：$($startupNames -join '、')。设置-应用-启动里关掉不用的。" }
+        else { Add-Sys '开机启动项' '正常' "共 $($startupNames.Count) 个：$($startupNames -join '、')。" }
+        $dumps = @(Get-ChildItem -LiteralPath (Join-Path $env:SystemRoot 'Minidump') -File -ErrorAction SilentlyContinue)
+        $bigDump = Get-Item -LiteralPath (Join-Path $env:SystemRoot 'MEMORY.DMP') -Force -ErrorAction SilentlyContinue
+        if ($dumps.Count -gt 0 -or $bigDump) {
+            $latest = if ($dumps.Count -gt 0) { ($dumps | Sort-Object LastWriteTime -Descending | Select-Object -First 1).LastWriteTime.ToString('yyyy-MM-dd') } else { '无小转储' }
+            Add-Sys '蓝屏记录' '注意' "蓝屏小转储 $($dumps.Count) 个（最近 $latest）$(if ($bigDump) { '，还有大转储 MEMORY.DMP ' + (Format-Size $bigDump.Length) })。偶尔一次不用慌，频繁蓝屏查显卡驱动和内存。"
+        } else { Add-Sys '蓝屏记录' '正常' '没有蓝屏转储，系统稳。' }
+        $rebootPending = (Test-Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Component Based Servicing\RebootPending') -or (Test-Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update\RebootRequired')
+        if ($rebootPending) { Add-Sys '待重启更新' '注意' '有更新等重启。重启一次能解决不少卡慢和异常，找个空闲时间重启。' }
+        else { Add-Sys '待重启更新' '正常' '没有等重启的更新。' }
+    } catch { Add-Sys '卡慢检测' '注意' "这一类没查完：$($_.Exception.Message)。" }
+
+    # ---- 7. 系统优化现状 ----
+    try {
+        Set-Status '电脑异常修复检测(7/9)：系统优化现状……'; Pump-UI
+        $hiber = Get-Item -LiteralPath (Join-Path $env:SystemDrive 'hiberfil.sys') -Force -ErrorAction SilentlyContinue
+        if ($hiber) { Add-Sys '休眠文件' '正常' "休眠开着，休眠文件 $(Format-Size $hiber.Length)。不用休眠可管理员运行 powercfg /h off 省空间，本工具不自动改。" }
+        else { Add-Sys '休眠文件' '正常' '休眠已关闭，不占 C 盘空间。' }
+        $fastBoot = (Get-ItemProperty -Path 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager\Power' -ErrorAction SilentlyContinue).HiberbootEnabled
+        if ($fastBoot -eq 1) { Add-Sys '快速启动' '正常' '开着，开机快。驱动/更新出怪问题时可关掉试试。' }
+        elseif ($fastBoot -eq 0) { Add-Sys '快速启动' '正常' '关着，每次都是完整启动，稍慢但干净。' }
+        else { Add-Sys '快速启动' '正常' '默认状态，不用管。' }
+        $sense = (Get-ItemProperty -Path 'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\StorageSense\Parameters\StoragePolicy' -ErrorAction SilentlyContinue).'01'
+        if ($sense -eq 1) { Add-Sys '存储感知' '正常' '开着，系统会自动清临时文件。' }
+        elseif ($sense -eq 0) { Add-Sys '存储感知' '注意' '关着。设置-系统-存储里打开，临时文件自动清，省心。' }
+        else { Add-Sys '存储感知' '正常' '默认状态，不用管。' }
+        try {
+            $plan = Get-CimInstance -Namespace 'root\cimv2\power' -ClassName Win32_PowerPlan -Filter 'IsActive=True' -Property ElementName -ErrorAction Stop | Select-Object -First 1
+            if ($plan) { Add-Sys '电源计划' '正常' "当前：$($plan.ElementName)。打游戏卡顿时切到高性能/拯救者野兽模式。" }
+        } catch { }
+        $pageAuto = (Get-CimInstance Win32_ComputerSystem -Property AutomaticManagedPagefile -ErrorAction SilentlyContinue).AutomaticManagedPagefile
+        if ($pageAuto) { Add-Sys '虚拟内存' '正常' '系统自动管理，推荐就这样，别手动改小。' }
+        else { Add-Sys '虚拟内存' '注意' '手动设置的。设太小会报内存不足，建议改回系统自动管理。' }
+        try {
+            $rps = @(Get-ComputerRestorePoint -ErrorAction Stop)
+            if ($rps.Count -gt 0) {
+                $lastRp = ($rps | Sort-Object CreationTime -Descending | Select-Object -First 1)
+                Add-Sys '系统还原点' '正常' "有 $($rps.Count) 个还原点。装驱动/大更新前本工具的「创建系统还原点」按钮也能手动建。"
+            } else { Add-Sys '系统还原点' '注意' '一个还原点都没有。点本工具「创建系统还原点」建一个，系统出事能退回去。' }
+        } catch { Add-Sys '系统还原点' '注意' '没查到还原点（可能系统保护关着）。设置里搜「创建还原点」打开系统保护。' }
+        [void](Svc-Row 'wuauserv' 'Windows 更新' '更新服务停了收不到安全补丁，到 services.msc 设为手动或自动。')
+        $auOptions = (Get-ItemProperty -Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update' -ErrorAction SilentlyContinue).AUOptions
+        if ($auOptions -eq 1) { Add-Sys 'Windows 自动更新' '注意' '自动更新被关了。安全补丁不装风险大，设置-Windows 更新里打开。' }
+        else { Add-Sys 'Windows 自动更新' '正常' '自动更新开着（默认），补丁会自己装。' }
+    } catch { Add-Sys '优化现状检测' '注意' "这一类没查完：$($_.Exception.Message)。" }
+
+    # ---- 8. 系统异常: 关键服务 / 驱动异常设备 / 事件日志 ----
+    try {
+        Set-Status '电脑异常修复检测(8/9)：关键服务和异常设备……'; Pump-UI
+        [void](Svc-Row 'WinDefend' 'Windows Defender 防毒' '防毒服务停了很危险。装了火绒等第三方杀毒时它会自动让位，那种情况不用管。')
+        [void](Svc-Row 'MpsSvc' 'Windows 防火墙' '防火墙停了电脑裸奔，到 services.msc 设为自动并启动。')
+        [void](Svc-Row 'WSearch' 'Windows 搜索索引' '它停了搜文件会很慢，到 services.msc 设为自动（延迟启动）并启动。')
+        [void](Svc-Row 'BITS' '后台传输 BITS' '它停了 Windows 更新下载会卡，到 services.msc 设为手动并启动。')
+        [void](Svc-Row 'Dhcp' 'DHCP 自动获取 IP' '它停了拿不到 IP 上不了网，到 services.msc 设为自动并启动。')
+        [void](Svc-Row 'Dnscache' 'DNS 客户端缓存' '它停了网页解析会出问题，到 services.msc 设为自动并启动。')
+        $badDevs = @(Get-CimInstance Win32_PnPEntity -Property Name,ConfigManagerErrorCode,Status -ErrorAction SilentlyContinue | Where-Object { $_.ConfigManagerErrorCode -ne 0 })
+        if ($badDevs.Count -eq 0) { Add-Sys '驱动异常设备' '正常' '设备管理器里没有报错的设备，驱动都正常。' }
+        foreach ($bd in ($badDevs | Select-Object -First 10)) {
+            Add-Sys "异常设备：$($bd.Name)" '异常' "驱动错误代码 $($bd.ConfigManagerErrorCode)。设备管理器里右键更新驱动，或去联想官网按机型下对应驱动。代码 28=没装驱动，10=设备无法启动，43=设备被系统停用。"
+        }
+        if ($badDevs.Count -gt 10) { Add-Sys '异常设备（其余）' '异常' "还有 $($badDevs.Count - 10) 个异常设备没列完，去设备管理器看黄色感叹号。" }
+        try {
+            $errEvents = @(Get-WinEvent -FilterHashtable @{ LogName = 'System'; Level = 2; StartTime = (Get-Date).AddDays(-7) } -MaxEvents 50 -ErrorAction Stop)
+            if ($errEvents.Count -eq 0) { Add-Sys '系统事件日志（近7天错误）' '正常' '近 7 天系统日志没有错误记录，稳。' }
+            elseif ($errEvents.Count -ge 50) { Add-Sys '系统事件日志（近7天错误）' '注意' '近 7 天系统错误至少 50 条（只数了前 50）。频繁卡死/蓝屏时把事件查看器截图给小鱼看。' }
+            else { Add-Sys '系统事件日志（近7天错误）' '正常' "近 7 天系统错误 $($errEvents.Count) 条，少量错误很常见，电脑用着没事就不用管。" }
+        } catch { Add-Sys '系统事件日志' '正常' '事件日志没读到或无错误记录，不用管。' }
+        Add-Sys '系统文件完整性' '正常' '本工具不自动跑修复。怀疑系统文件损坏（老报错/功能缺失）时，管理员打开终端运行 sfc /scannow，再运行 DISM /Online /Cleanup-Image /RestoreHealth。'
+    } catch { Add-Sys '系统异常检测' '注意' "这一类没查完：$($_.Exception.Message)。" }
+
+    # ---- 9. 常用软件抽查 ----
+    try {
+        Set-Status '电脑异常修复检测(9/9)：常用软件抽查……'; Pump-UI
+        $browserProg = (Get-ItemProperty -Path 'HKCU:\SOFTWARE\Microsoft\Windows\Shell\Associations\UrlAssociations\http\UserChoice' -ErrorAction SilentlyContinue).ProgId
+        $browserName = switch -Regex ([string]$browserProg) {
+            'Chrome' { 'Chrome' } 'MSEdge' { 'Edge' } 'Firefox' { 'Firefox' } '360' { '360浏览器' } default { if ($browserProg) { $browserProg } else { '没查到' } }
+        }
+        Add-Sys '默认浏览器' '正常' "当前默认：$browserName。被流氓软件改了默认浏览器时在设置-应用-默认应用里改回来。"
+        $office = Find-App 'Microsoft (Office|365)|Office 家庭|Office 专业'
+        if ($office.Count -gt 0) { Add-Sys 'Office 办公软件' '正常' "已装：$($office[0])。" }
+        else { Add-Sys 'Office 办公软件' '正常' '没查到 Office。不用就不用装，要用去微软官网/联想应用商店装正版。' }
+        $steam = Find-App '^Steam$'
+        if ($steam.Count -gt 0) { Add-Sys 'Steam' '正常' '已装。游戏报缺 DLL 先装上面运行库，再在 Steam 里验证游戏文件完整性。' }
+        $wechat = Find-App '微信|WeChat'
+        if ($wechat.Count -gt 0) { Add-Sys '微信电脑版' '正常' "已装：$($wechat[0])。微信卡顿时清它的缓存（本工具只扫缓存里有），别删聊天记录目录。" }
+    } catch { Add-Sys '常用软件检测' '注意' "这一类没查完：$($_.Exception.Message)。" }
+
+    Set-ScanButtons $true
+    Set-Status "电脑异常修复检测完成：共 $($script:SysTotal) 项，异常 $($script:SysBad) 项、注意 $($script:SysWarn) 项、正常 $($script:SysOk) 项。异常排在最前，双击任意一行看完整说明。检测只报告不改系统，修复按说明手动来。"
+}
+
+# ---------- 深度扫描: 递归挖到底 ----------
+function Scan-Deep {
+    Set-ScanButtons $false
+    $script:SizeCache = @{}
+    Remove-RowsByType @('深度扫描', '占用大户', '大文件')
+    $script:CancelScan = $false
+    $cacheNames = @('cache','caches','code cache','gpucache','cacheddata','shadercache','dxcache','glcache',
+                    'webcache','htmlcache','mediacache','deriveddatacache','.cache','cachestorage',
+                    'temp','tmp','crashdumps','dumps','thumbnailcache','thumbcache')
+    $logNames = @('logs','log')
+    $skipPath = '(?i)\\(Windows|System32|SysWOW64|WinSxS|Installer|DriverStore|servicing|System Volume Information|\$Recycle\.Bin|Recovery|WindowsApps|Microsoft Office|Windows Defender|Windows Kits|Reference Assemblies|\.git|WeChat Files|db_storage)(\\|$)'
+    $roots = @($env:APPDATA, $env:LOCALAPPDATA,
+               (Join-Path $env:USERPROFILE 'AppData\LocalLow'),
+               $env:ProgramData, $env:USERPROFILE,
+               ${env:ProgramFiles}, ${env:ProgramFiles(x86)})
+    $usersRoot = Join-Path $env:SystemDrive 'Users'
+    foreach ($u in (Get-ChildItem -LiteralPath $usersRoot -Directory -Force -ErrorAction SilentlyContinue)) {
+        if ($u.Name -in @('Public','Default','Default User','All Users')) { continue }
+        if ($u.FullName -eq $env:USERPROFILE) { continue }
+        $roots += (Join-Path $u.FullName 'AppData\Local')
+        $roots += (Join-Path $u.FullName 'AppData\Roaming')
+    }
+    # 其它固定盘根目录也扫一层已知垃圾
+    foreach ($drv in (Get-PSDrive -PSProvider FileSystem -ErrorAction SilentlyContinue)) {
+        if ($drv.Root -and $drv.Root -ne $env:SystemDrive + '\') { $roots += $drv.Root }
+    }
+    $foundCount = 0; $dirCount = 0
+    $fileGroups = @{}
+    foreach ($root in $roots) {
+        if ($script:CancelScan) { break }
+        if (-not $root -or -not (Test-Path -LiteralPath $root)) { continue }
+        $stack = New-Object System.Collections.Generic.Stack[object]
+        $stack.Push(@{ Path = $root; Depth = 0 })
+        while ($stack.Count -gt 0) {
+            Pump-UI; if ($script:CancelScan) { throw 'XIAOYU_USER_CANCEL' }
+            if ($script:CancelScan) { break }
+            $cur = $stack.Pop()
+            $dirCount++
+            if ($dirCount % 50 -eq 0) {
+                Set-Status "深度扫描中……已看 $dirCount 个文件夹，找到 $foundCount 项。当前：$($cur.Path)"
+            }
+            $children = @(Get-ChildItem -LiteralPath $cur.Path -Directory -Force -ErrorAction SilentlyContinue)
+            foreach ($child in $children) {
+                if ($child.Attributes -band [IO.FileAttributes]::ReparsePoint) { continue }
+                $full = $child.FullName
+                if ($full -match $skipPath) { continue }
+                $lname = $child.Name.ToLowerInvariant()
+                $isCache = $cacheNames -contains $lname
+                $isLog = $logNames -contains $lname
+                if ($isCache -or $isLog) {
+                    $size = Get-PathSize $full $null
+                    $min = if ($isLog) { 20MB } else { 5MB }
+                    if ($size -ge $min) {
+                        Add-Row '深度扫描' $full $full $size $(if ($isLog) { '深处挖到的日志文件夹' } else { '深处挖到的缓存文件夹，确认后再勾' }) $false 'CacheFolder' ''
+                        $foundCount++
+                    }
+                    continue
+                }
+                if ($lname -eq 'node_modules') {
+                    $size = Get-PathSize $full $null
+                    if ($size -ge 100MB) {
+                        Add-Row '深度扫描' $full $full $size '开发依赖，删了项目要重新装包' $false 'ResidueFolder' ''
+                        $foundCount++
+                    }
+                    continue
+                }
+                if ($cur.Depth -lt 8) { $stack.Push(@{ Path = $full; Depth = $cur.Depth + 1 }) }
+            }
+            # 散落的垃圾文件按文件夹分组: tmp/dmp/bak/chk/old/Thumbs.db/旧log
+            foreach ($f in (Get-ChildItem -LiteralPath $cur.Path -File -Force -ErrorAction SilentlyContinue)) {
+                $ext = $f.Extension.ToLowerInvariant()
+                $isJunk = $ext -in @('.tmp','.temp','.dmp','.bak','.chk','.old') -or $f.Name -eq 'Thumbs.db' -or
+                          ($ext -eq '.log' -and $f.LastWriteTime -lt (Get-Date).AddDays(-30))
+                if (-not $isJunk) { continue }
+                if (-not $fileGroups.ContainsKey($cur.Path)) { $fileGroups[$cur.Path] = [long]0 }
+                $fileGroups[$cur.Path] += [long]$f.Length
+            }
+        }
+    }
+    foreach ($folder in $fileGroups.Keys) {
+        if ($fileGroups[$folder] -ge 10MB) {
+            Add-Row '深度扫描' "散落垃圾文件 — $folder" $folder ([long]$fileGroups[$folder]) 'tmp/dmp/bak/旧log 等' $false 'DeepFiles' '*.tmp,*.temp,*.dmp,*.bak,*.chk,*.old,Thumbs.db'
+            $foundCount++
+        }
+    }
+    # 占用大户提示: C 盘和 AppData 顶层大文件夹(只提示, 不直接删)
+    Set-Status '正在统计占用大户……'
+    foreach ($baseDir in @($env:SystemDrive + '\', $env:LOCALAPPDATA, $env:APPDATA, $env:ProgramData)) {
+        foreach ($dir in (Get-ChildItem -LiteralPath $baseDir -Directory -Force -ErrorAction SilentlyContinue)) {
+            if ($dir.Attributes -band [IO.FileAttributes]::ReparsePoint) { continue }
+            $size = Get-PathSize $dir.FullName $null
+            if ($size -ge 2GB) {
+                Add-Row '占用大户' $dir.FullName $dir.FullName $size '只提示占用，不能直接删，看清是什么再处理' $false 'None' ''
+            }
+        }
+    }
+    # 大文件与旧安装包: 下载/桌面/文档/图片/视频
+    Set-Status '正在找大文件和旧安装包……'
+    $bigFiles = @()
+    foreach ($folderName in @('Downloads','Desktop','Documents','Pictures','Videos')) {
+        $bf = Join-Path $env:USERPROFILE $folderName
+        if (-not (Test-Path -LiteralPath $bf)) { continue }
+        foreach ($f in (Get-ChildItem -LiteralPath $bf -File -Recurse -Force -ErrorAction SilentlyContinue)) {
+            $isInstaller = $f.Extension.ToLowerInvariant() -in @('.exe','.msi','.zip','.rar','.7z','.iso','.img')
+            if ($f.Length -ge 200MB -or ($isInstaller -and $f.Length -ge 50MB -and $f.LastWriteTime -lt (Get-Date).AddDays(-90))) {
+                $bigFiles += $f
+            }
+        }
+    }
+    foreach ($f in ($bigFiles | Sort-Object Length -Descending | Select-Object -First 100)) {
+        $note = if ($f.Extension.ToLowerInvariant() -in @('.vhdx','.vhd','.vmdk')) { '虚拟磁盘，千万别直接删' } else { '大文件/旧安装包，确认不要了再勾' }
+        $act = if ($f.Extension.ToLowerInvariant() -in @('.vhdx','.vhd','.vmdk')) { 'None' } else { 'ResidueFolder' }
+        Add-Row '大文件' $f.FullName $f.FullName ([long]$f.Length) $note $false $act ''
+        $foundCount++
+    }
+    # WSL/Docker 虚拟磁盘占用提示
+    foreach ($vhdx in (Get-ChildItem -LiteralPath $env:LOCALAPPDATA -Filter '*.vhdx' -File -Recurse -Force -ErrorAction SilentlyContinue)) {
+        if ($vhdx.Length -ge 1GB) {
+            Add-Row '系统占用' "虚拟磁盘 $($vhdx.Name)" $vhdx.FullName ([long]$vhdx.Length) 'WSL/Docker 的盘，别删；要瘦身得压缩' $false 'None' ''
+        }
+    }
+    Set-ScanButtons $true
+    if ($script:CancelScan) {
+        Set-Status "深度扫描已停止：看了 $dirCount 个文件夹，找到 $foundCount 项。"
+    } else {
+        Set-Status "深度扫描完成：看了 $dirCount 个文件夹，挖到 $foundCount 项。深度项默认都不勾选，确认后再勾。"
+    }
+}
+
+# 系统自带磁盘清理: 处理 WinSxS/驱动包/更新清理等不能手删的
+function Run-CleanMgr {
+    if (-not (Test-IsAdmin)) {
+        [void][System.Windows.Forms.MessageBox]::Show('系统磁盘清理需要管理员权限，请先点「管理员重启」。', '小鱼电脑清理')
+        return
+    }
+    $r = [System.Windows.Forms.MessageBox]::Show(
+        "将调用 Windows 自带磁盘清理，处理更新清理、驱动包、传递优化、临时文件等不能手删的系统项。`n可能要跑几分钟，期间别关机。继续吗？",
+        '系统磁盘清理', 'YesNo', 'Question')
+    if ($r -ne 'Yes') { return }
+    # v38: 不再默认勾 Device Driver Packages / Update Cleanup / Upgrade Discarded Files /
+    # Memory Dump 等, 避免删旧驱动包、Windows.old 回退与诊断转储; 需要时用系统自带界面手动选。
+    $cats = @('Active Setup Temp Folders','BranchCache','D3D Shader Cache','Delivery Optimization Files',
+              'Diagnostic Data Viewer database files','Downloaded Program Files',
+              'Internet Cache Files','Old ChkDsk Files',
+              'Setup Log Files',
+              'Temporary Files','Temporary Setup Files','Thumbnail Cache',
+              'Windows Defender','Windows Error Reporting Archive Files',
+              'Windows Error Reporting Files','Windows Error Reporting Queue Files',
+              'Windows Error Reporting Temp Files','Windows Upgrade Log Files')
+    $rootKey = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\VolumeCaches'
+    foreach ($cat in $cats) {
+        $k = Join-Path $rootKey $cat
+        if (Test-Path -LiteralPath $k) {
+            Set-ItemProperty -Path $k -Name 'StateFlags4242' -Value 2 -Type DWord -ErrorAction SilentlyContinue
+        }
+    }
+    Set-Status '系统磁盘清理运行中，可能要几分钟……'
+    Start-Process cleanmgr.exe -ArgumentList '/sagerun:4242'
+    Set-Status '系统磁盘清理已在后台运行，跑完它自己会关。可以过几分钟再点「扫描全部」看还剩多少。'
+    Write-Log '运行系统磁盘清理 cleanmgr sagerun:4242'
+}
+
+function Remove-CacheContents([string]$path) {
+    # 只删目标目录内容; 跳过 junction/符号链接子项, 不穿透到链接目标
+    $skippedLinks = 0
+    $isTempDir = ($path -match '(?i)\\(temp|tmp)$' -or $path -eq $env:TEMP)
+    foreach ($child in (Get-ChildItem -LiteralPath $path -Force -ErrorAction SilentlyContinue)) {
+        if ($child.Attributes -band [IO.FileAttributes]::ReparsePoint) { $skippedLinks++; continue }
+        # v40: 缓存目录里混着草稿/素材子目录时硬跳过(剪映/CapCut的drafts/materials/imports是工程不是缓存)
+        if ($child.PSIsContainer -and $child.Name -in @('drafts','Drafts','materials','imports','projects','草稿','素材','effect','music','onlineMaterial','artistEffect','template','AITextTemplate','local_models','agencycache','recordings','recording','录制','录制文件','incomplete','partial','未完成','sync','同步','ownership')) { continue }
+        # v38 存储感知式年龄门槛: 临时目录只删 1 天前未动的, 避免删正在安装/运行的程序临时文件
+        if ($isTempDir -and $child.LastWriteTime -gt (Get-Date).AddDays(-1)) { continue }
+        Remove-SafeItem $child.FullName
+    }
+    return $skippedLinks
+}
+
+# ---------- 清理 ----------
+function Clean-Selected {
+    $checked = @($list.CheckedItems)
+    if ($checked.Count -eq 0) {
+        [void][System.Windows.Forms.MessageBox]::Show('还没有勾选任何项目。先扫描，再勾选要清理的。', '小鱼电脑清理')
+        return
+    }
+    $appMap = @{ chrome='Chrome'; msedge='Edge'; firefox='Firefox'; WeChat='微信'; xwechat='微信';
+                 QQ='QQ'; DingTalk='钉钉'; Feishu='飞书'; Lark='飞书'; wps='WPS'; et='WPS'; wpp='WPS';
+                 steam='Steam'; EpicGamesLauncher='Epic'; Discord='Discord'; Spotify='Spotify';
+                 Code='VS Code'; nvcontainer='NVIDIA'; Quark='夸克浏览器'; UCBrowser='UC浏览器'; JianyingPro='剪映'; CapCut='CapCut'; WXWork='企业微信'; BaiduNetdisk='百度网盘'; Arc='Arc浏览器'; zen='Zen浏览器'; floorp='Floorp浏览器'; brave='Brave浏览器'; vivaldi='Vivaldi浏览器'; opera='Opera浏览器'; Telegram='Telegram'; Slack='Slack'; WeMeet='腾讯会议'; Photoshop='Photoshop'; Canva='Canva'; IDM='IDM下载器'; vlc='VLC' }
+    $running = @()
+    foreach ($pn in $appMap.Keys) {
+        if (Get-Process -Name $pn -ErrorAction SilentlyContinue) {
+            if ($running -notcontains $appMap[$pn]) { $running += $appMap[$pn] }
+        }
+    }
+    if ($running.Count -gt 0) {
+        $wr = [System.Windows.Forms.MessageBox]::Show(
+            "检测到这些软件正在运行：$($running -join '、')。`n它们的缓存正被占用，会删不掉。建议先关掉它们再清理。`n`n点「确定」照样清理（删不掉的会跳过），点「取消」先去关软件。",
+            '有软件正在运行', 'OKCancel', 'Warning')
+        if ($wr -ne 'OK') { return }
+    }
+    $total = [long]0
+    foreach ($i in $checked) { $total += [long]$i.Tag.Size }
+    $msg = "确定清理已勾选的 $($checked.Count) 项（约 $(Format-Size $total)）吗？`n`n" +
+           "· 缓存/回收站：直接删除`n" +
+           $(if ($chkPermanent.Checked) { "· 卸载残留：永久删除，不可恢复！`n" }
+             else { "· 卸载残留：移入隔离区 $script:QuarantineRoot，可恢复`n" }) +
+           "· 注册表残留：先导出 .reg 备份到隔离区，再删除"
+    $hasResidue = $null -ne ($checked | Where-Object { $_.Tag.Type -ne '缓存垃圾' -or $_.Tag.HighRisk } | Select-Object -First 1)
+    if ($hasResidue -and -not (Test-IsAdmin)) {
+        $rp2 = [System.Windows.Forms.MessageBox]::Show(
+            '这次包含残留/注册表等推测项。普通模式建不了系统还原点，误判恢复更麻烦。建议点「取消」先管理员重启建还原点；点「确定」仍继续清理。',
+            '小鱼电脑清理', 'OKCancel', 'Warning')
+        if ($rp2 -ne 'OK') { return }
+    }
+    if ($hasResidue -and (Test-IsAdmin)) {
+        $rp = [System.Windows.Forms.MessageBox]::Show(
+            '这次包含残留/注册表清理。先创建一个系统还原点更保险（可能要一两分钟）。点「是」创建，点「否」直接清理，点「取消」不清理。',
+            '小鱼电脑清理', 'YesNoCancel', 'Question')
+        if ($rp -eq 'Cancel') { return }
+        if ($rp -eq 'Yes') {
+            Set-Status '正在创建系统还原点……'
+            try {
+                Enable-ComputerRestore -Drive $env:SystemDrive -Confirm:$false -ErrorAction SilentlyContinue
+                Checkpoint-Computer -Description 'XiaoyuCleaner 清理前' -RestorePointType MODIFY_SETTINGS -Confirm:$false -ErrorAction Stop
+                Set-Status '还原点创建完成，开始清理……'
+            } catch {
+                Set-Status '还原点没创建成功（可能刚创建过），继续清理……'
+            }
+        }
+    }
+    $r = [System.Windows.Forms.MessageBox]::Show($msg, '确认清理', 'YesNo', 'Warning')
+    if ($r -ne 'Yes') { return }
+
+    Set-ScanButtons $false
+    $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
+    $quarantine = Join-Path $script:QuarantineRoot $stamp
+    $done = New-Object System.Collections.Generic.List[object]
+    $freed = [long]0; $failed = 0; $failDetails = @()
+    foreach ($item in $checked) {
+        Set-Status "正在清理：$($item.SubItems[2].Text)……"
+        Pump-UI
+        $tag = $item.Tag
+        Set-Status "正在清理: $($item.SubItems[2].Text)"
+        try {
+            switch ($tag.Action) {
+                'CacheFolder' {
+                    if (-not $tag.Path) { throw '路径为空，已跳过保平安' }
+                    if (Test-ProtectedPath $tag.Path) { throw '受保护路径，已跳过' }
+                    if (Test-DangerousPath $tag.Path) { throw '系统关键目录，已跳过保平安' }
+                    if ($tag.Path -like '*\System32\winevt\Logs') { throw '事件日志整项已禁用：不会清空全部日志（含安全日志）' }
+                    try {
+                        $targetItem = Get-Item -LiteralPath $tag.Path -Force -ErrorAction Stop
+                        if ($targetItem.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw '目标是链接/联接，已跳过保平安' }
+                    } catch { if ($_.Exception.Message -match '链接') { throw } }
+                    $stopSvcs = @()
+                    if ($tag.Path -like '*DeliveryOptimization*') { $stopSvcs = @('dosvc') }
+                    elseif ($tag.Path -like '*SoftwareDistribution*') { $stopSvcs = @('wuauserv','bits') }
+                    elseif ($tag.Path -like '*FontCache*') { $stopSvcs = @('FontCache') }
+                    elseif ($tag.Path -like '*\Microsoft\Search\Data*') { $stopSvcs = @('WSearch') }
+                    $stopped = @()
+                    foreach ($sn in $stopSvcs) {
+                        try {
+                            $svcObj = Get-Service -Name $sn -ErrorAction Stop
+                            if ($svcObj.Status -eq 'Running') { Stop-Service -Name $sn -Force -Confirm:$false -ErrorAction Stop; $stopped += $sn }
+                        } catch { if ($_.Exception.Message -eq 'XIAOYU_USER_CANCEL') { throw } }
+                    }
+                    try {
+                        for ($try = 1; $try -le 2; $try++) {
+                            [void](Remove-CacheContents $tag.Path)
+                            if ((Get-PathSize $tag.Path $null -NoCache) -le 0) { break }
+                            Start-Sleep -Milliseconds 400
+                        }
+                    } finally {
+                        foreach ($sn in $stopped) { try { Start-Service -Name $sn -ErrorAction SilentlyContinue } catch { if ($_.Exception.Message -eq 'XIAOYU_USER_CANCEL') { throw } } }
+                    }
+                    $remain = Get-PathSize $tag.Path $null -NoCache
+                    # v38: 不再自动 takeown/icacls 抢权限改 ACL(不可还原)。删不掉就如实报失败。
+                    $freed += [Math]::Max([long]0, [long]$tag.Size - $remain)
+                    if ($remain -gt 5MB -and $remain -gt ([long]$tag.Size * 0.2)) {
+                        throw "还有 $(Format-Size $remain) 没删掉，多半被正在运行的软件或系统服务占用，关掉对应软件或重启后再清"
+                    }
+                    $done.Add($item)
+                }
+                'CacheFiles' {
+                    if (Test-IsReparsePoint $tag.Path) { throw '这是链接文件夹，删里面等于删指向的真实目录，已跳过保平安' }
+                    $isPsRootTemp = ($tag.Path -match '^[A-Za-z]:\\$' -and $tag.Extra -eq 'Photoshop Temp*')
+                    if ((Test-ProtectedPath $tag.Path) -and -not $isPsRootTemp) { throw '受保护路径，已跳过' }
+                    if (Test-DangerousPath $tag.Path) { throw '系统关键目录，已跳过保平安' }
+                    $isExplorerCache = ($tag.Extra -like 'thumbcache*' -or $tag.Extra -like 'iconcache*')
+                    if ($isExplorerCache) {
+                        # 缩略图/图标缓存被资源管理器锁着, 先关它删完再打开(桌面会闪一下)
+                        Stop-Process -Name explorer -Force -Confirm:$false -ErrorAction SilentlyContinue
+                        Start-Sleep -Milliseconds 600
+                    }
+                    try {
+                        $literalFile = if ($tag.Extra) { Join-Path $tag.Path $tag.Extra } else { $null }
+                        if ($literalFile -and (Test-Path -LiteralPath $literalFile -PathType Leaf)) {
+                            # 文件名含 [ ] 等通配字符时按字面路径删, 不当 Filter 用
+                            Remove-Item -LiteralPath $literalFile -Force -Confirm:$false -ErrorAction SilentlyContinue
+                        } else {
+                            Get-ChildItem -LiteralPath $tag.Path -Filter $tag.Extra -File -Force -ErrorAction SilentlyContinue |
+                                Remove-Item -Force -Confirm:$false -ErrorAction SilentlyContinue
+                        }
+                    } finally {
+                        if ($isExplorerCache -and -not (Get-Process -Name explorer -ErrorAction SilentlyContinue)) {
+                            Start-Process explorer.exe
+                        }
+                    }
+                    $remain = Get-PathSize $tag.Path $tag.Extra -NoCache
+                    $freed += [Math]::Max([long]0, [long]$tag.Size - $remain)
+                    if ($remain -gt 5MB -and $remain -gt ([long]$tag.Size * 0.2)) {
+                        throw "还有 $(Format-Size $remain) 没删掉，多半被占用或没权限"
+                    }
+                    $done.Add($item)
+                }
+                'RecycleBin' {
+                    Clear-RecycleBin -Force -Confirm:$false -ErrorAction Stop
+                    $freed += [long]$tag.Size
+                    $done.Add($item)
+                }
+                'ResidueFolder' {
+                    if (Test-ProtectedPath $tag.Path) { throw '受保护路径，已跳过' }
+                    if (Test-DangerousPath $tag.Path) { throw '系统关键目录，已跳过保平安' }
+                    if (Test-IsReparsePoint $tag.Path) { throw '这是链接文件夹，移动/删除会动到指向的真实目录，已跳过保平安' }
+                    if ($chkPermanent.Checked) {
+                        Remove-SafeItem $tag.Path
+                        if (Test-Path -LiteralPath $tag.Path) { throw '永久删除没删干净，可能被占用' }
+                        $freed += [long]$tag.Size
+                        Write-Log "永久删除残留: $($tag.Path)"
+                    } else {
+                        if (-not (Test-Path -LiteralPath $quarantine)) {
+                            New-Item -ItemType Directory -Path $quarantine -Force | Out-Null
+                        }
+                        $destName = ($tag.Path -replace '[:\\]', '_')
+                        if ($destName.Length -gt 120) { $destName = $destName.Substring(0, 120) }
+                        $sha = [Security.Cryptography.SHA256]::Create()
+                        $hashBytes = $sha.ComputeHash([Text.Encoding]::UTF8.GetBytes($tag.Path.ToLowerInvariant()))
+                        $hashSuffix = ([BitConverter]::ToString($hashBytes) -replace '-', '').Substring(0, 8).ToLowerInvariant()
+                        $dest = Join-Path $quarantine ($destName + '__' + $hashSuffix)
+                        $destTry = 0
+                        while (Test-Path -LiteralPath $dest) { $destTry++; $dest = Join-Path $quarantine ($destName + '__' + $hashSuffix + '_' + $destTry) }
+                        try {
+                            Move-Item -LiteralPath $tag.Path -Destination $dest -Force -Confirm:$false -ErrorAction Stop
+                        } catch {
+                            # v38: 不再 takeown/icacls 抢权限改 ACL。被锁就排队重启移动(需管理员), 否则如实失败。
+                            try {
+                                if (-not (Test-IsAdmin)) { throw '文件被占用或没权限：关掉对应软件，或管理员重启后再清' }
+                                Move-Item -LiteralPath $tag.Path -Destination $dest -Force -Confirm:$false -ErrorAction Stop
+                            } catch {
+                                if (-not (Test-IsAdmin)) { throw '文件被占用或没权限：关掉对应软件，或管理员重启后再清' }
+                                # 还被锁着: 排队到重启时移动到隔离区
+                                $smKey = 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager'
+                                $existing = @((Get-ItemProperty -Path $smKey -Name PendingFileRenameOperations -ErrorAction SilentlyContinue).PendingFileRenameOperations | Where-Object { $_ })
+                                $existing += "\??\$($tag.Path)"
+                                $existing += "\??\$dest"
+                                Set-ItemProperty -Path $smKey -Name PendingFileRenameOperations -Value $existing -Type MultiString -ErrorAction Stop
+                                $item.SubItems[4].Text = '被锁住了，已排队：重启电脑后会自动移入隔离区'
+                                Write-Log "残留排队重启移动: $($tag.Path) -> $dest"
+                            }
+                        }
+                        Add-Content -LiteralPath (Join-Path $quarantine '恢复说明.txt') -Encoding UTF8 `
+                            -Value "原位置: $($tag.Path)`r`n隔离位置: $dest`r`n恢复方法: 把隔离位置的文件/文件夹移回原位置并改回原名。确认没问题后可删除整个隔离区释放空间。`r`n"
+                        Write-Log "残留移入隔离区: $($tag.Path) -> $dest"
+                    }
+                    $done.Add($item)
+                }
+                'Registry' {
+                    $keyPathCheck = $tag.Extra -replace '^Microsoft\.PowerShell\.Core\\Registry::', ''
+                    $keyPathCheck = $keyPathCheck -replace '^HKCU:', 'HKEY_CURRENT_USER' -replace '^HKLM:', 'HKEY_LOCAL_MACHINE' -replace '^HKCR:', 'HKEY_CLASSES_ROOT'
+                    $allowedReg = @(
+                        '^HKEY_(LOCAL_MACHINE|CURRENT_USER)\\SOFTWARE\\(WOW6432Node\\)?Microsoft\\Windows\\CurrentVersion\\(Uninstall|App Paths)\\.+',
+                        '^HKEY_(LOCAL_MACHINE|CURRENT_USER)\\SOFTWARE\\(WOW6432Node\\)?[^\\]+(\\[^\\]+)?$',
+                        '^HKEY_CLASSES_ROOT\\CLSID\\\{.+\}$',
+                        '^HKEY_CLASSES_ROOT\\[^\\]+\\(shellex|shell)\\.+',
+                        '^HKEY_CLASSES_ROOT\\[^\\]+$'
+                    )
+                    $regOk = $false
+                    foreach ($pat in $allowedReg) { if ($keyPathCheck -match $pat) { $regOk = $true; break } }
+                    if ($keyPathCheck -match '\\SOFTWARE\\(WOW6432Node\\)?(Microsoft|Windows|Classes|Policies|Clients|RegisteredApplications|ODBC|Intel|NVIDIA|AMD|Lenovo|Realtek|Google|Mozilla|Adobe|Autodesk|JetBrains|Unity|Valve|Steam|Tencent|NetEase|Kingsoft|Baidu|Alibaba|ByteDance|Bilibili|Docker|VMware|Oracle|Java|Python|Nodejs|GitHub|Discord|Spotify|Zoom|Slack|Notion|Obsidian|Everything|PowerToys)(\\|$)') { $regOk = $false }
+                    if ($keyPathCheck -match '^HKEY_CURRENT_USER\\Software\\(Classes\\Local Settings\\Software\\Microsoft\\Windows\\Shell\\MuiCache|Microsoft\\Windows\\CurrentVersion\\Explorer\\(UserAssist|RecentDocs|RunMRU))$') { $regOk = $true }
+                    if ($keyPathCheck -match '^HKEY_(CURRENT_USER|LOCAL_MACHINE)\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\(MyComputer|Desktop)\\NameSpace\\[^\\]+$') { $regOk = $true }
+                    if ($keyPathCheck -match '^HKEY_(CURRENT_USER|LOCAL_MACHINE)\\Software\\(Google\\Chrome|Microsoft\\Edge)\\NativeMessagingHosts\\[^\\]+$') { $regOk = $true }
+                    if ($keyPathCheck -match '^HKEY_CLASSES_ROOT\\(CLSID|Interface|TypeLib|AppID|Wow6432Node)$') { $regOk = $false }
+                    # v52: SOFTWARE 本身/WOW6432Node 本身/HKCR 系统外壳叶, 名单再宽也不许删
+                    if ($keyPathCheck -match '^HKEY_(LOCAL_MACHINE|CURRENT_USER)\\SOFTWARE(\\WOW6432Node)?$') { $regOk = $false }
+                    if ($keyPathCheck -match '^HKEY_CLASSES_ROOT\\(\*|Directory|Drive|Folder|DesktopBackground|AllFilesystemObjects|Background|Unknown|lnkfile|exefile|dllfile|batfile|cmdfile|comfile|piffile|scrfile|regfile)$') { $regOk = $false }
+                    if (-not $regOk) { throw '注册表位置不在安全名单内，已跳过保平安' }
+                    if (-not (Test-Path -LiteralPath $quarantine)) {
+                        New-Item -ItemType Directory -Path $quarantine -Force | Out-Null
+                    }
+                    $keyPath = $tag.Extra -replace '^Microsoft\.PowerShell\.Core\\Registry::', ''
+                    $keyPath = $keyPath -replace '^HKCU:', 'HKEY_CURRENT_USER' -replace '^HKLM:', 'HKEY_LOCAL_MACHINE' -replace '^HKCR:', 'HKEY_CLASSES_ROOT'
+                    $backup = Join-Path $quarantine (($keyPath -replace '[\\:]', '_') + '.reg')
+                    & reg.exe export $keyPath $backup /y | Out-Null
+                    if (-not (Test-Path -LiteralPath $backup) -or (Get-Item -LiteralPath $backup).Length -eq 0) {
+                        throw '注册表备份失败，已取消删除保平安'
+                    }
+                    Remove-Item -Path $tag.Extra -Recurse -Force -Confirm:$false -ErrorAction Stop
+                    Write-Log "删除注册表残留(已备份 $backup): $keyPath"
+                    $done.Add($item)
+                }
+
+                'DeepFiles' {
+                    if (Test-IsReparsePoint $tag.Path) { throw '这是链接文件夹，删里面等于删指向的真实目录，已跳过保平安' }
+                    if (Test-ProtectedPath $tag.Path) { throw '受保护路径，已跳过' }
+                    if (Test-DangerousPath $tag.Path) { throw '系统关键目录，已跳过保平安' }
+                    $before = Get-PathSize $tag.Path $null -NoCache
+                    foreach ($pat in ($tag.Extra -split ',')) {
+                        Get-ChildItem -LiteralPath $tag.Path -Filter $pat -File -Force -ErrorAction SilentlyContinue |
+                            Remove-Item -Force -Confirm:$false -ErrorAction SilentlyContinue
+                    }
+                    Get-ChildItem -LiteralPath $tag.Path -Filter '*.log' -File -Force -ErrorAction SilentlyContinue |
+                        Where-Object { $_.LastWriteTime -lt (Get-Date).AddDays(-30) } |
+                        Remove-Item -Force -Confirm:$false -ErrorAction SilentlyContinue
+                    $freed += [Math]::Max([long]0, $before - (Get-PathSize $tag.Path $null -NoCache))
+                    $done.Add($item)
+                }
+                'HibernateOff' {
+                    if (-not (Test-IsAdmin)) { throw '需要管理员权限，请点「管理员重启」后再清' }
+                    & powercfg.exe /hibernate off
+                    if ($LASTEXITCODE -ne 0) { throw '关闭休眠失败' }
+                    $freed += [long]$tag.Size
+                    $done.Add($item)
+                }
+                'None' {
+                    throw '这一项只是提示占用，不能直接删'
+                }
+                'FirewallRule' {
+                    if (-not (Test-IsAdmin)) { throw '需要管理员权限，请点「管理员重启」后再清' }
+                    if (-not (Test-Path -LiteralPath $quarantine)) { New-Item -ItemType Directory -Path $quarantine -Force | Out-Null }
+                    $fwBackup = Join-Path $quarantine ('firewall-rules-backup-' + (Get-Date -Format 'HHmmssfff') + '.reg')  # v53 不覆盖上一条的备份
+                    & reg.exe export 'HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Services\SharedAccess\Parameters\FirewallPolicy\FirewallRules' $fwBackup /y | Out-Null
+                    if (-not (Test-Path -LiteralPath $fwBackup) -or (Get-Item -LiteralPath $fwBackup).Length -eq 0) {
+                        throw '防火墙规则备份失败，已取消删除保平安'
+                    }
+                    Remove-NetFirewallRule -Name $tag.Extra -Confirm:$false -ErrorAction Stop
+                    Write-Log "删除防火墙残留规则: $($tag.Extra)"
+                    $done.Add($item)
+                }
+                'DriverPackage' {
+                    if ([string]$tag.Extra -notmatch '^oem\d+\.inf$') { throw '驱动包名不合法，已跳过保平安' }
+                    if (-not (Test-IsAdmin)) { throw '需要管理员权限，请点「管理员重启」后再清' }
+                    if (-not (Test-Path -LiteralPath $quarantine)) { New-Item -ItemType Directory -Path $quarantine -Force | Out-Null }
+                    $drvBackupDir = Join-Path $quarantine ('driver-' + ($tag.Extra -replace '[^A-Za-z0-9_.-]', '_'))
+                    New-Item -ItemType Directory -Path $drvBackupDir -Force | Out-Null
+                    & pnputil.exe /export-driver $tag.Extra $drvBackupDir | Out-Null
+                    if ($LASTEXITCODE -ne 0 -or -not (Get-ChildItem -LiteralPath $drvBackupDir -File -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1)) {
+                        throw "驱动包备份导出失败，已取消删除保平安: $($tag.Extra)"
+                    }
+                    Write-Log "旧驱动包已备份到 $drvBackupDir"
+                    & pnputil.exe /delete-driver $tag.Extra | Out-Null
+                    if ($LASTEXITCODE -ne 0) { throw "驱动包删除失败（可能正在使用）: $($tag.Extra)" }
+                    Write-Log "删除旧驱动包: $($tag.Extra)"
+                    $done.Add($item)
+                }
+                'PathEntry' {
+                    $parts = $tag.Extra -split '\|', 2
+                    $scope = $parts[0]; $entry = $parts[1]
+                    if ($scope -notin @('Machine','User') -or -not $entry) { throw 'PATH 参数不合法，已跳过保平安' }
+                    if ($scope -eq 'Machine' -and -not (Test-IsAdmin)) { throw '需要管理员权限，请点「管理员重启」后再清' }
+                    $oldPath = [Environment]::GetEnvironmentVariable('Path', $scope)
+                    Write-Log "PATH($scope) 修改前备份: $oldPath"
+                    if (-not (Test-Path -LiteralPath $quarantine)) { New-Item -ItemType Directory -Path $quarantine -Force | Out-Null }
+                    $pathBackup = Join-Path $quarantine "PATH-$scope-backup.txt"
+                    Set-Content -LiteralPath $pathBackup -Value $oldPath -Encoding UTF8 -ErrorAction Stop
+                    if (-not (Test-Path -LiteralPath $pathBackup) -or ($oldPath -and (Get-Item -LiteralPath $pathBackup).Length -eq 0)) {
+                        throw 'PATH 备份失败，已取消修改保平安'
+                    }
+                    $newPath = (($oldPath -split ';') | Where-Object { $_.Trim().Trim('"').TrimEnd('\') -ne $entry.Trim().Trim('"').TrimEnd('\') }) -join ';'
+                    # 直接写注册表并保留原值类型(REG_EXPAND_SZ 不被降级成 REG_SZ)
+                    $envKeyPath = if ($scope -eq 'Machine') { 'SYSTEM\CurrentControlSet\Control\Session Manager\Environment' } else { 'Environment' }
+                    $envRoot = if ($scope -eq 'Machine') { [Microsoft.Win32.Registry]::LocalMachine } else { [Microsoft.Win32.Registry]::CurrentUser }
+                    $envKey = $envRoot.OpenSubKey($envKeyPath, $true)
+                    try {
+                        $kind = $envKey.GetValueKind('Path')
+                        $envKey.SetValue('Path', $newPath, $kind)
+                    } finally { $envKey.Close() }
+                    $done.Add($item)
+                }
+                'DeviceRemove' {
+                    if ([string]$tag.Extra -notmatch '^[A-Za-z0-9_\\&\-\.\{\}]+$') { throw '设备实例ID不合法，已跳过保平安' }
+                    if (-not (Test-IsAdmin)) { throw '需要管理员权限，请点「管理员重启」后再清' }
+                    & pnputil.exe /remove-device $tag.Extra | Out-Null
+                    if ($LASTEXITCODE -ne 0) { throw "幽灵设备删除失败: $($tag.Extra)" }
+                    Write-Log "删除幽灵设备: $($tag.Extra)"
+                    $done.Add($item)
+                }
+                'RegistryValue' {
+                    if (-not (Test-Path -LiteralPath $quarantine)) { New-Item -ItemType Directory -Path $quarantine -Force | Out-Null }
+                    $parts = $tag.Extra -split '\|', 2
+                    # v52 白名单: 只许删 Run 开机项任意值 / IFEO 子键的 Debugger / Windows 的 AppInit_DLLs, 其余一律拒绝
+                    $rvKey = $parts[0] -replace '^Microsoft\.PowerShell\.Core\\Registry::', ''
+                    $rvKey = $rvKey -replace '^HKCU:', 'HKEY_CURRENT_USER' -replace '^HKLM:', 'HKEY_LOCAL_MACHINE' -replace '^HKCR:', 'HKEY_CLASSES_ROOT'
+                    $rvOk = ($rvKey -match '^HKEY_(CURRENT_USER|LOCAL_MACHINE)\\Software\\(WOW6432Node\\)?Microsoft\\Windows\\CurrentVersion\\Run$') -or
+                            ($rvKey -match '^HKEY_LOCAL_MACHINE\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Image File Execution Options\\[^\\]+$' -and $parts[1] -eq 'Debugger') -or
+                            ($rvKey -eq 'HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Windows' -and $parts[1] -eq 'AppInit_DLLs')
+                    if (-not $rvOk) { throw '注册表值位置不在安全名单内，已跳过保平安' }
+                    if ($rvKey -match '\\Run$') {
+                        $rvNow = (Get-ItemProperty -Path $parts[0] -Name $parts[1] -ErrorAction SilentlyContinue).($parts[1])
+                        if ($rvNow) {
+                            $rvExe = $null
+                            if ([string]$rvNow -match '^\s*"([^"]+\.exe)"') { $rvExe = $Matches[1] }
+                            elseif ([string]$rvNow -match '^\s*([A-Za-z]:\\.+?\.exe)') { $rvExe = $Matches[1] }
+                            if ($rvExe -and (Test-Path -LiteralPath ([Environment]::ExpandEnvironmentVariables($rvExe)))) { throw '复查发现开机项程序还在，已取消删除保平安' }
+                        }
+                    }
+                    $keyPath = $parts[0] -replace '^Microsoft\.PowerShell\.Core\\Registry::', ''
+                    $keyPath = $keyPath -replace '^HKCU:', 'HKEY_CURRENT_USER' -replace '^HKLM:', 'HKEY_LOCAL_MACHINE' -replace '^HKCR:', 'HKEY_CLASSES_ROOT'
+                    $backup = Join-Path $quarantine (($keyPath -replace '[\\:]', '_') + '.reg')
+                    & reg.exe export $keyPath $backup /y | Out-Null
+                    if (-not (Test-Path -LiteralPath $backup) -or (Get-Item -LiteralPath $backup).Length -eq 0) {
+                        throw '注册表备份失败，已取消删除保平安'
+                    }
+                    Remove-ItemProperty -Path $parts[0] -Name $parts[1] -Force -Confirm:$false -ErrorAction Stop
+                    Write-Log "删除开机启动残留(已备份): $($parts[1])"
+                    $done.Add($item)
+                }
+                'ScheduledTask' {
+                    if (-not (Test-Path -LiteralPath $quarantine)) { New-Item -ItemType Directory -Path $quarantine -Force | Out-Null }
+                    $parts = $tag.Extra -split '\|', 2
+                    if ($parts[0] -like '\Microsoft\*') { throw '微软系统计划任务，已跳过保平安' }  # v52 删除前复查
+                    $taskNow = Get-ScheduledTask -TaskPath $parts[0] -TaskName $parts[1] -ErrorAction SilentlyContinue
+                    if (-not $taskNow) { throw '计划任务已不存在，跳过' }
+                    foreach ($actNow in $taskNow.Actions) {
+                        if ($actNow.Execute) {
+                            $exeNow = [Environment]::ExpandEnvironmentVariables(([string]$actNow.Execute).Trim(' ', '"'))
+                            if ($exeNow -match '^[A-Za-z]:\\' -and (Test-Path -LiteralPath $exeNow)) { throw '复查发现计划任务程序还在，已取消删除保平安' }
+                        }
+                    }
+                    $xml = Export-ScheduledTask -TaskPath $parts[0] -TaskName $parts[1] -ErrorAction SilentlyContinue
+                    if (-not $xml) { throw '计划任务 XML 备份失败，已取消删除保平安' }
+                    $taskFileName = (($parts[0] + $parts[1]) -replace '[\\/:*?"<>|]', '_') + '.xml'
+                    $taskBackup = Join-Path $quarantine $taskFileName
+                    Set-Content -LiteralPath $taskBackup -Value $xml -Encoding UTF8 -ErrorAction Stop
+                    if (-not (Test-Path -LiteralPath $taskBackup) -or (Get-Item -LiteralPath $taskBackup).Length -eq 0) {
+                        throw '计划任务备份文件写入失败，已取消删除保平安'
+                    }
+                    Unregister-ScheduledTask -TaskPath $parts[0] -TaskName $parts[1] -Confirm:$false -ErrorAction Stop
+                    Write-Log "删除计划任务残留(已备份): $($parts[0])$($parts[1])"
+                    $done.Add($item)
+                }
+                'Service' {
+                    if (-not (Test-IsAdmin)) { throw '需要管理员权限，请点「管理员重启」后再清' }
+                    if ([string]$tag.Extra -notmatch '^[A-Za-z0-9_.\- ]+$') { throw '服务名不合法，已跳过保平安' }  # v52 防查询注入
+                    $svcCheck = Get-CimInstance Win32_Service -Filter "Name='$($tag.Extra)'" -ErrorAction SilentlyContinue
+                    if ($svcCheck) {
+                        $pnCheck = [Environment]::ExpandEnvironmentVariables([string]$svcCheck.PathName)
+                        $exeCheck = $null
+                        if ($pnCheck -match '^\s*"([^"]+\.exe)"') { $exeCheck = $Matches[1] }
+                        elseif ($pnCheck -match '^\s*([A-Za-z]:\\.+?\.exe)') { $exeCheck = $Matches[1] }
+                        if ($exeCheck -and (Test-Path -LiteralPath $exeCheck)) {
+                            throw '复查发现服务程序还在，已取消删除保平安'
+                        }
+                        if ($exeCheck -and $exeCheck -like "$env:SystemRoot*") {
+                            throw '系统服务，已取消删除保平安'
+                        }
+                    }
+                    if (-not (Test-Path -LiteralPath $quarantine)) { New-Item -ItemType Directory -Path $quarantine -Force | Out-Null }
+                    $svcBackup = Join-Path $quarantine ($tag.Extra + '-service.txt')
+                    & sc.exe qc $tag.Extra | Set-Content -LiteralPath $svcBackup -Encoding UTF8
+                    if ($LASTEXITCODE -ne 0) { throw '服务配置备份失败，已取消删除保平安' }
+                    $svcRegBackup = Join-Path $quarantine ($tag.Extra + '-service.reg')
+                    & reg.exe export "HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Services\$($tag.Extra)" $svcRegBackup /y | Out-Null
+                    if (-not (Test-Path -LiteralPath $svcBackup) -or (Get-Item -LiteralPath $svcBackup).Length -eq 0 -or
+                        -not (Test-Path -LiteralPath $svcRegBackup) -or (Get-Item -LiteralPath $svcRegBackup).Length -eq 0) {
+                        throw '服务配置备份失败，已取消删除保平安'
+                    }
+                    & sc.exe stop $tag.Extra | Out-Null
+                    & sc.exe delete $tag.Extra | Out-Null
+                    if ($LASTEXITCODE -ne 0) { throw "删除服务失败，代码 $LASTEXITCODE" }
+                    Write-Log "删除服务残留: $($tag.Extra)"
+                    $done.Add($item)
+                }
+            }
+        } catch {
+            $failed++
+            $reason = $_.Exception.Message
+            if ($reason -match 'Access.*denied|Unauthorized|拒绝访问|权限') {
+                $reason = '没权限：点「管理员重启」后再清'
+            } elseif ($reason -match 'being used by another process|in use|占用|无法访问') {
+                $reason = '文件被占用：关掉对应软件后再清'
+            }
+            $item.SubItems[4].Text = "删除失败：$reason"
+            $failDetails += "· $($item.SubItems[2].Text)`n  $reason"
+            $item.Checked = $false
+            Write-Log "清理失败: $($item.SubItems[2].Text) - $($_.Exception.Message)"
+        }
+    }
+    foreach ($i in $done) {
+        if ($i.Tag.Path) { $script:SeenRows.Remove(($i.Tag.Path + '|' + $i.Tag.Action + '|' + $i.Tag.Extra).ToLowerInvariant()) }
+        $list.Items.Remove($i)
+    }
+    $script:SizeCache = @{}
+    $note = if ($chkPermanent.Checked) { '' } else { ' 残留已进隔离区，确认电脑正常后删掉隔离区即可真正释放空间。' }
+    Set-ScanButtons $true
+    Set-Status ("清理完成：成功 {0} 项，失败/跳过 {1} 项，实际释放约 {2}。{3}" -f $done.Count, $failed, (Format-Size $freed), $note)
+    Write-Log "清理完成 成功=$($done.Count) 失败=$failed 释放=$freed"
+    if ($failed -gt 0) {
+        $detailText = ($failDetails | Select-Object -First 12) -join "`n"
+        if ($failDetails.Count -gt 12) { $detailText += "`n……还有 $($failDetails.Count - 12) 项，详见日志" }
+        [void][System.Windows.Forms.MessageBox]::Show(
+            "有 $failed 项没删掉，原因如下：`n`n$detailText`n`n这些多半是被正在运行的软件或系统服务占用，关掉对应软件、或重启电脑后再清一次就行，不用担心。",
+            '有几项没删掉', 'OK', 'Information')
+    }
+}
+
+
+# ---------- 后台扫描: 不卡窗口 ----------
+$script:RowQueue = New-Object 'System.Collections.Concurrent.ConcurrentQueue[object]'
+$script:SharedState = [hashtable]::Synchronized(@{ Cancel = $false })
+$script:ScanTimer = New-Object System.Windows.Forms.Timer
+$script:ScanTimer.Interval = 120
+$script:AfterScan = $null
+$script:ScanRunspace = $null
+$script:ScanPowerShell = $null
+$script:ScanTimer.Add_Tick({
+    $msgs = New-Object System.Collections.Generic.List[object]
+    $msg = $null
+    while ($msgs.Count -lt 1000 -and $script:RowQueue.TryDequeue([ref]$msg)) {
+        $msgs.Add($msg)
+    }
+    if ($msgs.Count -eq 0) { return }
+    $latestStatus = $null
+    $rowMsgs = @()
+    $doneMsg = $false
+    foreach ($m in $msgs) {
+        switch ($m.Kind) {
+            'Status' { $latestStatus = $m.Text }
+            'Row' { $rowMsgs += $m }
+            'RemoveTypes' { $rowMsgs += $m }
+            'Done' { $doneMsg = $true }
+        }
+    }
+    if ($latestStatus) { $lblStatus.Text = $latestStatus }
+    if ($rowMsgs.Count -gt 0) {
+        $topIndex = -1
+        try { if ($list.TopItem) { $topIndex = $list.TopItem.Index } } catch { if ($_.Exception.Message -eq 'XIAOYU_USER_CANCEL') { throw } }
+        $list.BeginUpdate()
+        try {
+            foreach ($m in $rowMsgs) {
+                if ($m.Kind -eq 'Row') {
+                    Add-Row $m.Type $m.Name $m.Path ([long]$m.Size) $m.Note ([bool]$m.Checked) $m.Action ([string]$m.Extra)
+                } elseif ($m.Kind -eq 'RemoveTypes') {
+                    Remove-RowsByType ([string[]]$m.Types)
+                }
+            }
+        } finally { $list.EndUpdate() }
+        if ($topIndex -ge 0 -and $topIndex -lt $list.Items.Count) {
+            try { $list.TopItem = $list.Items[$topIndex] } catch { if ($_.Exception.Message -eq 'XIAOYU_USER_CANCEL') { throw } }
+        }
+    }
+    if ($doneMsg) {
+        Sort-Rows
+        $script:ScanTimer.Stop()
+        Set-ScanButtons $true
+        if ($script:ScanPowerShell) { $script:ScanPowerShell.Dispose(); $script:ScanPowerShell = $null }
+        if ($script:ScanRunspace) { $script:ScanRunspace.Close(); $script:ScanRunspace.Dispose(); $script:ScanRunspace = $null }
+        if ($script:AfterScan) {
+            $cb = $script:AfterScan
+            $script:AfterScan = $null
+            & $cb
+        }
+    }
+})
+
+function Start-BackgroundScan([string]$call, [scriptblock]$after) {
+    if ($script:ScanPowerShell) { Set-Status '已经有扫描在跑了，等它跑完或点停止。'; return }
+    $script:SharedState.Cancel = $false
+    $script:AfterScan = $after
+    Set-ScanButtons $false
+    Set-Status '扫描在后台跑，窗口可以随便拖动……'
+    $exclude = @('Pump-UI','New-Button','Set-ScanButtons','Set-Status','Add-Row','Remove-RowsByType','Run-CleanMgr','Clean-Selected','Start-BackgroundScan','Sort-Rows','Get-Recommendation','Get-Consequence','Test-HighRiskRow','Remove-CacheContents')
+    $funcText = New-Object System.Text.StringBuilder
+    foreach ($fn in (Get-ChildItem function:)) {
+        if ($exclude -contains $fn.Name) { continue }
+        [void]$funcText.AppendLine("function $($fn.Name) {")
+        [void]$funcText.AppendLine($fn.ScriptBlock.ToString())
+        [void]$funcText.AppendLine('}')
+    }
+    $bgScript = @"
+`$script:RowQueue = `$RowQueue
+`$script:SharedState = `$SharedState
+`$script:IgnorePaths = `$IgnorePathsCopy
+`$script:CachedTokens = `$CachedTokensCopy
+`$script:CachedWeakTokens = `$WeakTokensCopy
+`$script:SeenRows = @{}
+`$script:SizeCache = @{}
+`$script:CancelScan = `$false
+`$script:LastPump = [DateTime]::MinValue
+`$ConfirmPreference = 'None'
+`$script:QuarantineRoot = Join-Path `$env:USERPROFILE 'XiaoyuCleanerQuarantine'
+`$script:LogFile = Join-Path `$env:USERPROFILE 'XiaoyuCleaner.log'
+function Pump-UI { if (`$script:SharedState.Cancel) { `$script:CancelScan = `$true } }
+`$script:LastBgStatus = [DateTime]::MinValue
+function Set-Status([string]`$msg) {
+    `$now = [DateTime]::UtcNow
+    if ((`$now - `$script:LastBgStatus).TotalMilliseconds -ge 300 -or `$msg -match '完成|失败|停止|出错') {
+        `$script:LastBgStatus = `$now
+        `$script:RowQueue.Enqueue(@{ Kind = 'Status'; Text = ('[' + (Get-Date -Format 'HH:mm:ss') + '] ' + `$msg) })
+    }
+    Pump-UI
+    if (`$script:CancelScan) { throw 'XIAOYU_USER_CANCEL' }
+}
+function Add-Row([string]`$type, [string]`$name, [string]`$path, [long]`$size,
+                 [string]`$note, [bool]`$checked, [string]`$action, [string]`$extra) {
+    if (`$path -and `$script:IgnorePaths.ContainsKey(`$path.ToLowerInvariant())) { return }
+    if (`$path) {
+        `$rowKey = (`$path + '|' + `$action + '|' + `$extra).ToLowerInvariant()
+        if (`$script:SeenRows.ContainsKey(`$rowKey)) { return }
+        `$script:SeenRows[`$rowKey] = `$true
+    }
+    `$script:RowQueue.Enqueue(@{ Kind = 'Row'; Type = `$type; Name = `$name; Path = `$path;
+        Size = `$size; Note = `$note; Checked = `$checked; Action = `$action; Extra = `$extra })
+}
+function Remove-RowsByType([string[]]`$types) {
+    `$script:RowQueue.Enqueue(@{ Kind = 'RemoveTypes'; Types = `$types })
+}
+function Set-ScanButtons([bool]`$enabled) {}
+$($funcText.ToString())
+try {
+    $call
+} catch {
+    if (`$_.Exception.Message -eq 'XIAOYU_USER_CANCEL') {
+        `$script:RowQueue.Enqueue(@{ Kind = 'Status'; Text = '已停止扫描。已扫出的结果还在列表里，红色不建议删的别勾。' })
+    } else {
+        `$script:RowQueue.Enqueue(@{ Kind = 'Status'; Text = "扫描出错：`$(`$_.Exception.Message)（第 `$(`$_.InvocationInfo.ScriptLineNumber) 行）" })
+    }
+} finally {
+    `$script:RowQueue.Enqueue(@{ Kind = 'Done' })
+}
+"@
+    $script:ScanRunspace = [runspacefactory]::CreateRunspace()
+    $script:ScanRunspace.ApartmentState = 'STA'
+    $script:ScanRunspace.ThreadOptions = 'ReuseThread'
+    $script:ScanRunspace.Open()
+    $script:ScanRunspace.SessionStateProxy.SetVariable('RowQueue', $script:RowQueue)
+    $script:ScanRunspace.SessionStateProxy.SetVariable('SharedState', $script:SharedState)
+    $script:ScanRunspace.SessionStateProxy.SetVariable('IgnorePathsCopy', $script:IgnorePaths)
+    $script:ScanRunspace.SessionStateProxy.SetVariable('CachedTokensCopy', $script:CachedTokens)
+    $script:ScanRunspace.SessionStateProxy.SetVariable('WeakTokensCopy', $script:CachedWeakTokens)
+    $script:ScanPowerShell = [powershell]::Create()
+    $script:ScanPowerShell.Runspace = $script:ScanRunspace
+    [void]$script:ScanPowerShell.AddScript($bgScript)
+    [void]$script:ScanPowerShell.BeginInvoke()
+    $script:ScanTimer.Start()
+}
+
+$btnOneClick.Add_Click({
+    Start-BackgroundScan 'Scan-Cache' {
+        $safe = @($list.CheckedItems | Where-Object { $_.Tag.Type -eq '缓存垃圾' -and $_.Tag.Level -eq 0 -and -not $_.Tag.HighRisk -and $_.Tag.Action -in @('CacheFolder','CacheFiles') })  # v53 一键绝不碰残留/注册表/高危缓存/检测行
+        if ($safe.Count -eq 0) {
+            Set-Status '没扫到可安全清理的缓存，电脑已经很干净啦。'
+            return
+        }
+        foreach ($i in $list.Items) { $i.Checked = ($i.Tag.Type -eq '缓存垃圾' -and $safe -contains $i) }
+        Clean-Selected
+    }
+})
+$btnScanAll.Add_Click({ Start-BackgroundScan 'Scan-Cache; Scan-Residue; Scan-Deep' $null })
+$btnAll.Add_Click({
+    # 全选只勾安全缓存(绿色建议删且非高危)。残留/注册表/驱动/服务/数据目录等推测与高危项永不参与全选, 只能逐项手动勾。
+    $safeCount = 0
+    foreach ($i in $list.Items) {
+        $isSafe = ($i.Tag.Type -eq '缓存垃圾' -and $i.Tag.Level -eq 0 -and -not $i.Tag.HighRisk -and $i.Tag.Action -in @('CacheFolder','CacheFiles'))
+        $i.Checked = $isSafe
+        if ($isSafe) { $safeCount++ }
+    }
+    Set-Status "已全选安全项 $safeCount 项。残留/注册表/驱动/服务/数据目录等高危推测项未勾，需要请逐项看路径手动勾。"
+})
+$btnNone.Add_Click({ foreach ($i in $list.Items) { $i.Checked = $false } })
+$btnDeep.Add_Click({ Start-BackgroundScan 'Scan-Deep' $null })
+$btnCancel.Add_Click({ $script:CancelScan = $true; $script:SharedState.Cancel = $true; Set-Status '正在停止扫描……' })
+$btnCleanMgr.Add_Click({ Run-CleanMgr })
+$btnReport.Add_Click({
+    $report = Join-Path ([Environment]::GetFolderPath('Desktop')) ('XiaoyuCleaner-report-' + (Get-Date -Format 'yyyyMMdd-HHmmss') + '.txt')
+    $lines = @('类型`t建议`t名称/路径`t大小`t说明')
+    foreach ($i in $list.Items) {
+        $lines += "$($i.SubItems[0].Text)`t$($i.SubItems[1].Text)`t$($i.SubItems[2].Text)`t$($i.SubItems[3].Text)`t$($i.SubItems[4].Text)"
+    }
+    Set-Content -LiteralPath $report -Value $lines -Encoding UTF8
+    Set-Status "报告已导出到桌面 $(Split-Path $report -Leaf)，共 $($list.Items.Count) 项。报告含本机完整路径，外发前先脱敏。"
+    Start-Process notepad.exe -ArgumentList ('"' + $report + '"')
+})
+$btnIgnore.Add_Click({
+    $toIgnore = @($list.CheckedItems | Where-Object { $_.Tag.Path })
+    if ($toIgnore.Count -eq 0) { Set-Status '先勾选要忽略的项目，再点这个按钮。'; return }
+    foreach ($i in $toIgnore) {
+        if (-not $script:IgnorePaths.ContainsKey($i.Tag.Path.ToLowerInvariant())) {
+            Add-Content -LiteralPath $script:IgnoreFile -Value $i.Tag.Path -Encoding UTF8
+        }
+        $script:IgnorePaths[$i.Tag.Path.ToLowerInvariant()] = $true
+    }
+    for ($idx = $list.Items.Count - 1; $idx -ge 0; $idx--) {
+        if ($list.Items[$idx].Checked -and $list.Items[$idx].Tag.Path) { $list.Items.RemoveAt($idx) }
+    }
+    Set-Status "已忽略 $($toIgnore.Count) 项，以后扫描不再报它们。"
+})
+$btnRestore.Add_Click({
+    if (-not (Test-IsAdmin)) {
+        [void][System.Windows.Forms.MessageBox]::Show('创建还原点需要管理员权限，请先点「管理员重启」。', '小鱼电脑清理')
+        return
+    }
+    Set-Status '正在创建系统还原点……'
+    try {
+        Enable-ComputerRestore -Drive $env:SystemDrive -Confirm:$false -ErrorAction SilentlyContinue
+        Checkpoint-Computer -Description 'XiaoyuCleaner 手动创建' -RestorePointType MODIFY_SETTINGS -Confirm:$false -ErrorAction Stop
+        Set-Status '系统还原点创建完成。'
+    } catch {
+        Set-Status "还原点创建失败：$($_.Exception.Message)"
+    }
+})
+$btnCache.Add_Click({ Start-BackgroundScan 'Scan-Cache' $null })
+$btnResidue.Add_Click({ Start-BackgroundScan 'Scan-Residue' $null })
+$btnSystemCheck.Add_Click({ Start-BackgroundScan 'Scan-System' $null })
+$btnClean.Add_Click({ Clean-Selected })
+$btnQuarantine.Add_Click({
+    if (-not (Test-Path -LiteralPath $script:QuarantineRoot)) {
+        New-Item -ItemType Directory -Path $script:QuarantineRoot -Force | Out-Null
+    }
+    Start-Process explorer.exe -ArgumentList ('"' + $script:QuarantineRoot + '"')
+})
+
+$btnEmptyQ.Add_Click({
+    if (-not (Test-Path -LiteralPath $script:QuarantineRoot)) {
+        Set-Status '隔离区是空的，没有待彻底删除的残留。'
+        return
+    }
+    $qSize = Get-PathSize $script:QuarantineRoot $null -NoCache
+    if ($qSize -le 0) {
+        Set-Status '隔离区是空的，没有待彻底删除的残留。'
+        return
+    }
+    $r = [System.Windows.Forms.MessageBox]::Show(
+        "隔离区里有约 $(Format-Size $qSize) 已隔离的残留。`n`n彻底删除后不可恢复，空间才会真正释放。确定电脑用着没问题再删。`n`n确定彻底删除吗？",
+        '彻底删除隔离区', 'YesNo', 'Warning')
+    if ($r -ne 'Yes') { return }
+    Set-Status '正在彻底删除隔离区……'
+    Clear-SafeFolder $script:QuarantineRoot
+    $remain = Get-PathSize $script:QuarantineRoot $null -NoCache
+    Write-Log "彻底删除隔离区 释放=$($qSize - $remain) 剩余=$remain"
+    if ($remain -gt 0) {
+        Set-Status "隔离区已删大部分，还剩 $(Format-Size $remain) 被占用，重启后再删一次。"
+    } else {
+        Set-Status "隔离区已彻底删除，释放约 $(Format-Size $qSize)，残留真没了。"
+    }
+})
+$btnAdmin.Add_Click({
+    if (Test-IsAdmin) {
+        [void][System.Windows.Forms.MessageBox]::Show('已经是管理员模式了。', '小鱼电脑清理')
+    } else {
+        try {
+        if ($env:XIAOYU_BAT -and (Test-Path -LiteralPath $env:XIAOYU_BAT)) {
+            # 单文件版: 以管理员身份重新运行 bat 本身
+            Start-Process -FilePath $env:XIAOYU_BAT -Verb RunAs -ErrorAction Stop
+        } else {
+            Start-Process powershell.exe -Verb RunAs -ErrorAction Stop -ArgumentList @(
+                '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-STA', '-File', "`"$PSCommandPath`"")
+        }
+        $form.Close()
+        } catch { Set-Status '管理员重启已取消，继续普通模式。' }
+    }
+})
+
+# ---------- 检查更新(v54): 主人点确认才升级, 下载/校验失败绝不替换旧版 ----------
+function Get-RemoteVersion {
+    $txt = Invoke-WebRequest -Uri $script:UpdateVersionUrl -UseBasicParsing -TimeoutSec 10 -ErrorAction Stop
+    $v = 0
+    if ([int]::TryParse(([string]$txt.Content).Trim(), [ref]$v)) { return $v }
+    return 0
+}
+function Invoke-SelfUpdate {
+    try {
+        Set-Status '正在检查更新……'
+        $remote = Get-RemoteVersion
+        if ($remote -le 0) { Set-Status '检查更新失败：更新源还没建好或网络不通，旧版照常可用。'; return }
+        if ($remote -le $script:Version) {
+            [void][System.Windows.Forms.MessageBox]::Show("已经是最新版 v$($script:Version) 了。", '检查更新')
+            Set-Status "检查更新完成：已是最新版 v$($script:Version)。"
+            return
+        }
+        $r = [System.Windows.Forms.MessageBox]::Show(
+            "发现新版 v$remote（当前 v$($script:Version)）。`n`n点「是」自动下载并原地升级，旧版会备份成 .bak 文件，升级后重新打开工具即可。`n点「否」这次先不升。",
+            '发现新版', 'YesNo', 'Question')
+        if ($r -ne 'Yes') { Set-Status "有新版 v$remote，这次先不升级。"; return }
+        if (-not $env:XIAOYU_BAT -or -not (Test-Path -LiteralPath $env:XIAOYU_BAT)) {
+            Set-Status '找不到工具自身文件位置，没法自动升级，旧版照常可用。'; return
+        }
+        Set-Status "正在下载 v$remote……"
+        $tmpFile = Join-Path $env:TEMP ('XiaoyuCleaner-update-' + $remote + '.bat')
+        Invoke-WebRequest -Uri $script:UpdateBatUrl -UseBasicParsing -TimeoutSec 60 -OutFile $tmpFile -ErrorAction Stop
+        # 校验: 大小合理 + 含启动标记 + 含新版本号, 任一不过绝不替换
+        $newFile = Get-Item -LiteralPath $tmpFile -ErrorAction Stop
+        $newText = [IO.File]::ReadAllText($tmpFile, [Text.Encoding]::UTF8)
+        $valid = ($newFile.Length -gt 50KB) -and ($newFile.Length -lt 5MB) -and
+                 ($newText.Contains('#__PS_START__')) -and
+                 ($newText -match ('\$script:Version\s*=\s*' + $remote))
+        if (-not $valid) {
+            Remove-Item -LiteralPath $tmpFile -Force -Confirm:$false -ErrorAction SilentlyContinue
+            Set-Status '新版文件校验没通过（可能下载不完整），已放弃升级，旧版照常可用。'
+            return
+        }
+        $bakFile = $env:XIAOYU_BAT + '.bak'
+        Copy-Item -LiteralPath $env:XIAOYU_BAT -Destination $bakFile -Force -Confirm:$false -ErrorAction Stop
+        Copy-Item -LiteralPath $tmpFile -Destination $env:XIAOYU_BAT -Force -Confirm:$false -ErrorAction Stop
+        Remove-Item -LiteralPath $tmpFile -Force -Confirm:$false -ErrorAction SilentlyContinue
+        Write-Log "自动升级 v$($script:Version) -> v$remote 完成, 旧版备份 $bakFile"
+        $r2 = [System.Windows.Forms.MessageBox]::Show(
+            "升级到 v$remote 完成，旧版已备份为同目录 .bak 文件。`n`n点「是」现在重新打开新版，点「否」下次打开就是新版。",
+            '升级完成', 'YesNo', 'Information')
+        if ($r2 -eq 'Yes') {
+            Start-Process -FilePath $env:XIAOYU_BAT
+            $form.Close()
+        } else {
+            Set-Status "已升级到 v$remote，关掉重开就是新版。"
+        }
+    } catch {
+        Set-Status "检查更新失败：$($_.Exception.Message)。旧版照常可用，没动任何文件。"
+    }
+}
+$btnUpdate.Add_Click({ Invoke-SelfUpdate })
+# 启动时静默检查: 后台查版本, 只在状态栏提示, 不弹窗不自动下载; 查不到就当没事
+$script:UpdateState = [hashtable]::Synchronized(@{ Done = $false; Remote = 0 })
+try {
+    $updRs = [runspacefactory]::CreateRunspace()
+    $updRs.Open()
+    $updRs.SessionStateProxy.SetVariable('UpdateState', $script:UpdateState)
+    $updRs.SessionStateProxy.SetVariable('VersionUrl', $script:UpdateVersionUrl)
+    $updPs = [powershell]::Create()
+    $updPs.Runspace = $updRs
+    [void]$updPs.AddScript({
+        try {
+            $txt = Invoke-WebRequest -Uri $VersionUrl -UseBasicParsing -TimeoutSec 8 -ErrorAction Stop
+            $v = 0
+            if ([int]::TryParse(([string]$txt.Content).Trim(), [ref]$v)) { $UpdateState.Remote = $v }
+        } catch { }
+        $UpdateState.Done = $true
+    })
+    [void]$updPs.BeginInvoke()
+    $script:UpdateTimer = New-Object System.Windows.Forms.Timer
+    $script:UpdateTimer.Interval = 1500
+    $script:UpdateTimer.Add_Tick({
+        if ($script:UpdateState.Done) {
+            $script:UpdateTimer.Stop()
+            if ($script:UpdateState.Remote -gt $script:Version) {
+                Set-Status "发现新版 v$($script:UpdateState.Remote)（当前 v$($script:Version)），点右上角「检查更新」可自动升级，不升也不影响使用。"
+                $btnUpdate.Text = "有新版 v$($script:UpdateState.Remote)"
+                $btnUpdate.BackColor = [System.Drawing.Color]::FromArgb(254, 243, 199)
+            }
+        }
+    })
+    $script:UpdateTimer.Start()
+} catch { }
+
+Write-Log '程序启动'
+if (-not (Test-IsAdmin)) {
+    $ar = [System.Windows.Forms.MessageBox]::Show(
+        "建议先用普通模式扫一遍、看报告，确认要清系统缓存/服务残留时再管理员重启。管理员模式误判时破坏面更大。`n`n点「是」以管理员身份重新打开，点「否」普通模式继续（推荐先普通）。",
+        '小鱼电脑清理', 'YesNo', 'Question', 'Button2')
+    if ($ar -eq 'Yes') {
+        try {
+        if ($env:XIAOYU_BAT -and (Test-Path -LiteralPath $env:XIAOYU_BAT)) {
+            Start-Process -FilePath $env:XIAOYU_BAT -Verb RunAs -ErrorAction Stop
+        } else {
+            Start-Process powershell.exe -Verb RunAs -ErrorAction Stop -ArgumentList @(
+                '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-STA', '-File', "`"$PSCommandPath`"")
+        }
+        exit
+        } catch { Write-Log '管理员重启已取消，普通模式继续' }
+    }
+}
+[void]$form.ShowDialog()
