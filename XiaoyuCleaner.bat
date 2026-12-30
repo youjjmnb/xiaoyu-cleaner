@@ -1,6 +1,6 @@
 ﻿@echo off
 chcp 65001 >nul
-title 小鱼电脑清理 v72
+title 小鱼电脑清理 v73
 if not defined XIAOYU_HIDDEN (set "XIAOYU_HIDDEN=1" & start "" /min "%~f0" & exit /b)
 set "XIAOYU_BAT=%~f0"
 echo 正在打开小鱼电脑清理，请稍等一下...
@@ -12,6 +12,7 @@ pause
 :done
 exit /b
 #__PS_START__
+# 小鱼电脑清理 v73（深色高级界面: 深蓝灰底+蓝紫渐变, 左导航图标格, 顶部分类页签, 卡片网格圆角按钮; A级深挖补齐: 硬件监控/驱动备份回滚/游戏加速/Defender扫描/网络测速占用/蓝屏解析/护眼, 固件类只读显示不写; 照主人截图全挖 Legion Zone/联想管家磁盘清理: 新增磁盘瘦身页六大项——C盘清理分类(推荐清理/需确认清理/不常用系统应用, 安全项才预勾)、C盘游戏搬家、C盘软件/大文件搬家(目录用junction联接, 复制校验后才切换, 备份记录可回滚; 大文件复制哈希校验后才删源)、碎片清理(SSD只TRIM绝不碎片整理, 机械盘才整理)、大文件/重复文件专清、微信/QQ专清(只清cache/temp/AppWebCache, 聊天数据只提示不删); 系统修复六分类同v72; 其余防线同v72）
 # 小鱼电脑清理 v72（照 Legion Zone 系统修复分类: 异常修复页加页签 全部/游戏异常修复/DLL修复/运行库修复/系统优化/电脑卡慢优化/电脑声音, 点哪类只查哪类(预取按类裁剪, 分类扫描不冒充全面体检健康分); 行名带分类前缀; 声音专项: 声卡驱动厂商/版本/日期/错误码检测+微软通用驱动提示+RPC依赖+一键声音修复(重启音频服务链/重扫设备, 驱动仍异常引导Windows可选更新与联想官网, 不乱下驱动不下单个DLL); DLL专项: 系统核心DLL/UCRT/媒体基础DLL缺失分组检测, 缺核心走SFC+DISM; 游戏补GameDVR后台录制/游戏服务/显卡驱动新旧; 运行库补.NET桌面运行时; 卡慢补最近开机耗时; 优化补系统版本/视觉效果现状; 其余功能防线同v71）
 # 小鱼电脑清理 v71（更新机制优化: raw破缓存时间戳+no-cache头/主备双地址/失败自动重试/点一下直接下载校验替换并自动重启新版不再二次确认/静默检查按钮变一键升级/按钮显示当前版本/原地替换失败落同目录新版文件自动打开; 其余功能防线同v70）
 # 小鱼电脑清理 v70（合并版: v68提速全套[并行检测/共享缓存/轻修复并行/DISM-SFC实时进度/不中途杀DISM/异常实时排前] + v69安全加固[路径规范化+祖先链接拦截/注册表字面删除/隔离区链接检查/System32硬保护/驱动先备份/杀进程验身份/确认默认否/取消看门狗/更新验语法CRLF原子替换/winget指定源/签名收紧/忙锁finally/关窗拦截]; 界面保留浅色, 不采用深炭侧栏）
@@ -51,7 +52,7 @@ $ConfirmPreference = 'None'
 $script:QuarantineRoot = Join-Path $env:USERPROFILE 'XiaoyuCleanerQuarantine'
 $script:LogFile = Join-Path $env:USERPROFILE 'XiaoyuCleaner.log'
 # v54 版本号单一变量: 以后升级只改这一处, 标题/窗口/更新比对都引用它
-$script:Version = 72
+$script:Version = 73
 # v54 更新源(可配置): 主人 GitHub 仓 raw 地址, 仓里放 XiaoyuCleaner.bat + version.txt(纯数字版本号)
 $script:UpdateBatUrl = 'https://raw.githubusercontent.com/youjjmnb/xiaoyu-cleaner/main/XiaoyuCleaner.bat'
 $script:UpdateVersionUrl = 'https://raw.githubusercontent.com/youjjmnb/xiaoyu-cleaner/main/version.txt'
@@ -670,14 +671,17 @@ function Clear-SafeFolder([string]$path) {
 }
 
 # ---------- 窗口 v56 界面重做 ----------
-# 配色 v60 浅色: 背景 #F5F7FA / 卡片纯白 / 边框 #E2E8F0 / 隔行 #F8FAFC / 文字 #1F2937 次灰 #64748B / 强调蓝紫
-$script:C_BG=[System.Drawing.Color]::FromArgb(238,242,255)
-$script:C_CARD=[System.Drawing.Color]::FromArgb(255,255,255)
-$script:C_BORDER=[System.Drawing.Color]::FromArgb(226,232,240)
-$script:C_CARD2=[System.Drawing.Color]::FromArgb(248,250,252)
-$script:C_TEXT=[System.Drawing.Color]::FromArgb(31,41,55)
-$script:C_SUB=[System.Drawing.Color]::FromArgb(100,116,139)
+# 配色 v73 深色高级感(主人不喜欢纯黑): 深蓝灰底 #141B2E / 卡片 #1E2740 / 隔行 #232E4A / 边框 #33415E
+# 文字 #E8EDF7 次灰 #9AA8C2 / 导航顶栏 #11182A / 强调蓝紫渐变 #3B82F6->#9333EA; 实色底不用透明标签防花屏
+$script:C_BG=[System.Drawing.Color]::FromArgb(20,27,46)
+$script:C_CARD=[System.Drawing.Color]::FromArgb(30,39,64)
+$script:C_BORDER=[System.Drawing.Color]::FromArgb(51,65,94)
+$script:C_CARD2=[System.Drawing.Color]::FromArgb(35,46,74)
+$script:C_TEXT=[System.Drawing.Color]::FromArgb(232,237,247)
+$script:C_SUB=[System.Drawing.Color]::FromArgb(154,168,194)
 $script:C_ACCENT=[System.Drawing.Color]::FromArgb(99,102,241)
+$script:C_NAV=[System.Drawing.Color]::FromArgb(17,24,42)
+$script:C_HOVER=[System.Drawing.Color]::FromArgb(44,58,94)
 function Set-Rounded($ctl,[int]$radius) {
     try {
         $w=[int]$ctl.Width; $h=[int]$ctl.Height
@@ -702,7 +706,7 @@ function Style-Card($ctl,$accent=$null) {
             $sh=New-Object System.Drawing.Drawing2D.GraphicsPath
             try {
                 $sh.AddArc(2,5,$r,$r,180,90); $sh.AddArc($s2.Width-$r-2,5,$r,$r,270,90); $sh.AddArc($s2.Width-$r-2,$s2.Height-$r-2,$r,$r,0,90); $sh.AddArc(2,$s2.Height-$r-2,$r,$r,90,90); $sh.CloseFigure()
-                $sb=New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(28,99,102,241))
+                $sb=New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(90,5,8,20))
                 try { $e.Graphics.FillPath($sb,$sh) } finally { $sb.Dispose() }
             } finally { $sh.Dispose() }
             # 卡面 + 边框
@@ -718,7 +722,7 @@ function Style-Card($ctl,$accent=$null) {
                     $oldClip=$e.Graphics.Clip
                     try {
                         $e.Graphics.SetClip($gp)
-                        $ab=New-Object System.Drawing.SolidBrush($s2.Tag)
+                        $ab=New-Object System.Drawing.Drawing2D.LinearGradientBrush([System.Drawing.RectangleF]::new([float]0,[float]0,[float]$s2.Width,[float]5),[System.Drawing.Color]::FromArgb(59,130,246),[System.Drawing.Color]::FromArgb(147,51,234),[float]0)
                         try { $e.Graphics.FillRectangle($ab,[System.Drawing.RectangleF]::new([float]0,[float]0,[float]$s2.Width,[float]5)) } finally { $ab.Dispose() }
                     } finally { $e.Graphics.Clip=$oldClip }
                 }
@@ -732,7 +736,7 @@ function Add-GradientBg($ctl) {
             if ($s2.Width -le 2 -or $s2.Height -le 2) { return }
             $e.Graphics.SmoothingMode=[System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
             $rf=[System.Drawing.RectangleF]::new([float]0,[float]0,[float]$s2.Width,[float]$s2.Height)
-            $br=New-Object System.Drawing.Drawing2D.LinearGradientBrush($rf,[System.Drawing.Color]::FromArgb(238,242,255),[System.Drawing.Color]::FromArgb(255,255,255),[float]35)
+            $br=New-Object System.Drawing.Drawing2D.LinearGradientBrush($rf,[System.Drawing.Color]::FromArgb(20,27,46),[System.Drawing.Color]::FromArgb(34,28,62),[float]35)
             try { $e.Graphics.FillRectangle($br,$rf) } finally { $br.Dispose() }
             # 右上柔光圆
             $cb=New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(26,147,51,234))
@@ -756,13 +760,14 @@ $pnlHeader = New-Object System.Windows.Forms.Panel
 $pnlHeader.Location = New-Object System.Drawing.Point(0, 0)
 $pnlHeader.Size = New-Object System.Drawing.Size(1280, 64)
 $pnlHeader.Anchor = 'Top,Left,Right'
-$pnlHeader.BackColor = [System.Drawing.Color]::FromArgb(248,250,255)
+$pnlHeader.BackColor = $script:C_NAV
 $form.Controls.Add($pnlHeader)
+$pnlHeader.Add_Paint({ param($s2,$e) try { $rf=[System.Drawing.RectangleF]::new([float]0,[float]($s2.Height-3),[float]$s2.Width,[float]3); $br=New-Object System.Drawing.Drawing2D.LinearGradientBrush($rf,[System.Drawing.Color]::FromArgb(59,130,246),[System.Drawing.Color]::FromArgb(147,51,234),[float]0); try { $e.Graphics.FillRectangle($br,$rf) } finally { $br.Dispose() } } catch { } })
 $lblTitle = New-Object System.Windows.Forms.Label
 $lblTitle.Text = "小鱼电脑清理 v$($script:Version)"
 $lblTitle.Location = New-Object System.Drawing.Point(24, 14)
 $lblTitle.AutoSize = $true
-$lblTitle.BackColor = [System.Drawing.Color]::FromArgb(248,250,255)
+$lblTitle.BackColor = $script:C_NAV
 $lblTitle.Font = New-Object System.Drawing.Font('Microsoft YaHei UI', 19, [System.Drawing.FontStyle]::Bold)
 $lblTitle.ForeColor = $script:C_TEXT
 $pnlHeader.Controls.Add($lblTitle)
@@ -771,7 +776,7 @@ $lblAdmin = New-Object System.Windows.Forms.Label
 $lblAdmin.Text = $adminText
 $lblAdmin.Location = New-Object System.Drawing.Point(292, 22)
 $lblAdmin.AutoSize = $true
-$lblAdmin.BackColor = [System.Drawing.Color]::FromArgb(248,250,255)
+$lblAdmin.BackColor = $script:C_NAV
 $lblAdmin.ForeColor = $script:C_SUB
 $pnlHeader.Controls.Add($lblAdmin)
 
@@ -822,7 +827,7 @@ function Paint-Pill($s,$e) {
         $path = Get-CapsulePath ([float]0) ([float]0) $w $bodyH
         try {
             if (-not $s.Enabled) {
-                $fb = New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(226,232,240))
+                $fb = New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(35,46,74))
                 try { $e.Graphics.FillPath($fb,$path) } finally { $fb.Dispose() }
                 $fg = [System.Drawing.Color]::FromArgb(100,116,139)
             } elseif ($isPrimary) {
@@ -838,29 +843,49 @@ function Paint-Pill($s,$e) {
                 try { $e.Graphics.FillPath($fb,$path) } finally { $fb.Dispose() }
                 $fg = [System.Drawing.Color]::FromArgb(15,20,32)
             } elseif ($style -eq 'danger') {
-                $fill = if ($down) { [System.Drawing.Color]::FromArgb(252,165,165) } elseif ($hover) { [System.Drawing.Color]::FromArgb(254,202,202) } else { [System.Drawing.Color]::FromArgb(254,226,226) }
+                $fill = if ($down) { [System.Drawing.Color]::FromArgb(92,38,52) } elseif ($hover) { [System.Drawing.Color]::FromArgb(76,32,48) } else { [System.Drawing.Color]::FromArgb(58,32,48) }
                 $fb = New-Object System.Drawing.SolidBrush($fill)
                 try { $e.Graphics.FillPath($fb,$path) } finally { $fb.Dispose() }
-                $fg = [System.Drawing.Color]::FromArgb(185,28,28)
+                $fg = [System.Drawing.Color]::FromArgb(252,165,165)
             } elseif ($style -eq 'nav') {
-                $fill = if ($down) { [System.Drawing.Color]::FromArgb(224,231,255) } elseif ($hover) { [System.Drawing.Color]::FromArgb(238,242,255) } else { [System.Drawing.Color]::FromArgb(248,250,255) }
+                $fill = if ($down) { [System.Drawing.Color]::FromArgb(51,65,94) } elseif ($hover) { $script:C_HOVER } else { $script:C_NAV }
                 $fb = New-Object System.Drawing.SolidBrush($fill)
                 try { $e.Graphics.FillPath($fb,$path) } finally { $fb.Dispose() }
                 $fg = $script:C_SUB
             } else {
-                $fill = if ($down) { [System.Drawing.Color]::FromArgb(199,210,254) } elseif ($hover) { [System.Drawing.Color]::FromArgb(224,231,255) } else { [System.Drawing.Color]::White }
+                $fill = if ($down) { [System.Drawing.Color]::FromArgb(53,70,110) } elseif ($hover) { $script:C_HOVER } else { $script:C_CARD2 }
                 $fb = New-Object System.Drawing.SolidBrush($fill)
                 try { $e.Graphics.FillPath($fb,$path) } finally { $fb.Dispose() }
-                $fg = [System.Drawing.Color]::FromArgb(79,70,229)
+                $fg = $script:C_TEXT
             }
-            if (-not $isPrimary -and $s.Enabled -and $style -ne 'nav') { $bp=New-Object System.Drawing.Pen([System.Drawing.Color]::FromArgb(199,210,254),[float]1); try { $e.Graphics.DrawPath($bp,$path) } finally { $bp.Dispose() } }
+            if (-not $isPrimary -and $s.Enabled -and $style -ne 'nav') { $bp=New-Object System.Drawing.Pen($script:C_BORDER,[float]1); try { $e.Graphics.DrawPath($bp,$path) } finally { $bp.Dispose() } }
         } finally { $path.Dispose() }
         $tb = New-Object System.Drawing.SolidBrush($fg)
         $sf = New-Object System.Drawing.StringFormat
         try {
             $sf.LineAlignment=[System.Drawing.StringAlignment]::Center
             $sf.FormatFlags=[System.Drawing.StringFormatFlags]::NoWrap
-            if ($style -eq 'nav') {
+            if ($style -eq 'nav' -and $st -and $st.Icon) {
+                try {
+                    $iconSize=[float][Math]::Min(32,$bodyH-10); $iconY=[float](($bodyH-$iconSize)/2)
+                    $ip=Get-CapsulePath ([float]10) $iconY $iconSize $iconSize
+                    try {
+                        if ($selected) {
+                            $ibr=New-Object System.Drawing.Drawing2D.LinearGradientBrush([System.Drawing.RectangleF]::new([float]10,$iconY,$iconSize,$iconSize),[System.Drawing.Color]::FromArgb(59,130,246),[System.Drawing.Color]::FromArgb(147,51,234),[float]45)
+                            try { $e.Graphics.FillPath($ibr,$ip) } finally { $ibr.Dispose() }
+                        } else {
+                            $ib=New-Object System.Drawing.SolidBrush($script:C_CARD2)
+                            try { $e.Graphics.FillPath($ib,$ip) } finally { $ib.Dispose() }
+                        }
+                    } finally { $ip.Dispose() }
+                    $ifont=New-Object System.Drawing.Font('Microsoft YaHei UI',12,[System.Drawing.FontStyle]::Bold)
+                    $ibrush=New-Object System.Drawing.SolidBrush($(if ($selected) { [System.Drawing.Color]::White } else { [System.Drawing.Color]::FromArgb(165,180,252) }))
+                    $isf=New-Object System.Drawing.StringFormat
+                    try { $isf.Alignment=[System.Drawing.StringAlignment]::Center; $isf.LineAlignment=[System.Drawing.StringAlignment]::Center; $e.Graphics.DrawString([string]$st.Icon,$ifont,$ibrush,[System.Drawing.RectangleF]::new([float]10,$iconY,$iconSize,$iconSize),$isf) } finally { $isf.Dispose(); $ibrush.Dispose(); $ifont.Dispose() }
+                } catch { }
+                $sf.Alignment=[System.Drawing.StringAlignment]::Near
+                $tr = [System.Drawing.RectangleF]::new([float]52,[float]0,[float]($w-58),$bodyH)
+            } elseif ($style -eq 'nav') {
                 try {
                     $db=New-Object System.Drawing.SolidBrush($(if ($selected) { [System.Drawing.Color]::White } else { [System.Drawing.Color]::FromArgb(148,163,184) }))
                     try { $e.Graphics.FillEllipse($db,[float]18,[float](($bodyH-8)/2),[float]8,[float]8) } finally { $db.Dispose() }
@@ -875,9 +900,9 @@ function Paint-Pill($s,$e) {
         } finally { $sf.Dispose(); $tb.Dispose() }
     } catch {
         try {
-            $fb2 = New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(238,242,255))
+            $fb2 = New-Object System.Drawing.SolidBrush($script:C_CARD2)
             try { $e.Graphics.FillRectangle($fb2,[System.Drawing.RectangleF]::new([float]0,[float]0,[float][Math]::Max(1,$s.Width),[float][Math]::Max(1,$s.Height))) } finally { $fb2.Dispose() }
-            $tb2 = New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(79,70,229))
+            $tb2 = New-Object System.Drawing.SolidBrush($script:C_TEXT)
             $sf2 = New-Object System.Drawing.StringFormat
             try { $sf2.Alignment=[System.Drawing.StringAlignment]::Center; $sf2.LineAlignment=[System.Drawing.StringAlignment]::Center; $e.Graphics.DrawString([string]$s.Text,$s.Font,$tb2,[System.Drawing.RectangleF]::new([float]0,[float]0,[float][Math]::Max(1,$s.Width),[float][Math]::Max(1,$s.Height)),$sf2) } finally { $sf2.Dispose(); $tb2.Dispose() }
         } catch { }
@@ -909,8 +934,8 @@ function New-Button([string]$text, $parent, [int]$x, [int]$y, [int]$w, [int]$h, 
     switch ($style) {
         'primary' { $b.Font=New-Object System.Drawing.Font('Microsoft YaHei UI',14,[System.Drawing.FontStyle]::Bold); $b.ForeColor=[System.Drawing.Color]::White }
         'repair'  { $b.Font=New-Object System.Drawing.Font('Microsoft YaHei UI',13,[System.Drawing.FontStyle]::Bold); $b.ForeColor=[System.Drawing.Color]::White }
-        'danger'  { $b.Font=New-Object System.Drawing.Font('Microsoft YaHei UI',12,[System.Drawing.FontStyle]::Bold); $b.ForeColor=[System.Drawing.Color]::FromArgb(185,28,28) }
-        default   { $b.Font=New-Object System.Drawing.Font('Microsoft YaHei UI',12); $b.ForeColor=[System.Drawing.Color]::FromArgb(79,70,229) }
+        'danger'  { $b.Font=New-Object System.Drawing.Font('Microsoft YaHei UI',12,[System.Drawing.FontStyle]::Bold); $b.ForeColor=[System.Drawing.Color]::FromArgb(252,165,165) }
+        default   { $b.Font=New-Object System.Drawing.Font('Microsoft YaHei UI',12); $b.ForeColor=$script:C_TEXT }
     }
     Register-Pill $b $style
     $parent.Controls.Add($b)
@@ -918,13 +943,14 @@ function New-Button([string]$text, $parent, [int]$x, [int]$y, [int]$w, [int]$h, 
     return $b
 }
 function New-PageTitle($parent,[string]$text,[string]$sub) {
-    $t=New-Object System.Windows.Forms.Label; $t.Text=$text; $t.Location=New-Object System.Drawing.Point(28,18); $t.AutoSize=$true
+    $bar=New-Object System.Windows.Forms.Panel; $bar.Location=New-Object System.Drawing.Point(28,20); $bar.Size=New-Object System.Drawing.Size(5,36); $bar.BackColor=$script:C_ACCENT; $parent.Controls.Add($bar)
+    $t=New-Object System.Windows.Forms.Label; $t.Text=$text; $t.Location=New-Object System.Drawing.Point(46,18); $t.AutoSize=$true
     $t.Font=New-Object System.Drawing.Font('Microsoft YaHei UI',20,[System.Drawing.FontStyle]::Bold); $t.ForeColor=$script:C_TEXT; $t.BackColor=$script:C_BG
     $parent.Controls.Add($t)
-    $s=New-Object System.Windows.Forms.Label; $s.Text=$sub; $s.Location=New-Object System.Drawing.Point(30,58); $s.AutoSize=$true
+    $s=New-Object System.Windows.Forms.Label; $s.Text=$sub; $s.Location=New-Object System.Drawing.Point(48,58); $s.AutoSize=$true
     $s.Font=New-Object System.Drawing.Font('Microsoft YaHei UI',11); $s.ForeColor=$script:C_SUB; $s.BackColor=$script:C_BG; $parent.Controls.Add($s)
     $div=New-Object System.Windows.Forms.Panel; $div.Location=New-Object System.Drawing.Point(28,92); $div.Size=New-Object System.Drawing.Size(1048,1)
-    $div.Anchor='Top,Left,Right'; $div.BackColor=[System.Drawing.Color]::FromArgb(199,210,254); $parent.Controls.Add($div)
+    $div.Anchor='Top,Left,Right'; $div.BackColor=$script:C_BORDER; $parent.Controls.Add($div)
 }
 
 # ---- 左侧导航 + 内容页 ----
@@ -932,10 +958,10 @@ $pnlNav = New-Object System.Windows.Forms.Panel
 $pnlNav.Location = New-Object System.Drawing.Point(0, 64)
 $pnlNav.Size = New-Object System.Drawing.Size(176, 736)
 $pnlNav.Anchor = 'Top,Left,Bottom'
-$pnlNav.BackColor = [System.Drawing.Color]::FromArgb(248,250,255)
+$pnlNav.BackColor = $script:C_NAV
 $form.Controls.Add($pnlNav)
 $script:Pages = @{}; $script:NavButtons = @{}; $script:CurrentPage = 'Home'
-foreach ($pg in @('Home','Cache','Residue','Repair','Startup','Privacy','Big','Software','Toolbox')) {
+foreach ($pg in @('Home','Cache','Disk','Monitor','Residue','Repair','Startup','Privacy','Big','Software','Toolbox')) {
     $p = New-Object System.Windows.Forms.Panel
     $p.Location = New-Object System.Drawing.Point(176, 64)
     $p.Size = New-Object System.Drawing.Size(1104, 736)
@@ -962,18 +988,18 @@ function Show-Page([string]$name) {
     if ($progress) { $progress.BringToFront() }
     if ($lblStatus) { $lblStatus.BringToFront() }
 }
-$navDefs = @(@('Home','首页体检'),@('Cache','垃圾清理'),@('Residue','卸载残留'),@('Repair','异常修复'),@('Startup','开机加速'),@('Privacy','隐私清理'),@('Big','大文件'),@('Software','软件卸载'),@('Toolbox','工具箱'))
+$navDefs = @(@('Home','首页体检','首'),@('Cache','垃圾清理','垃'),@('Disk','磁盘瘦身','瘦'),@('Monitor','硬件监控','监'),@('Residue','卸载残留','卸'),@('Repair','系统修复','修'),@('Startup','开机加速','开'),@('Privacy','隐私清理','隐'),@('Big','大文件','大'),@('Software','软件卸载','软'),@('Toolbox','工具箱','工'))
 $ny = 20
 foreach ($nd in $navDefs) {
     $nb = New-Object System.Windows.Forms.Button
     $nb.Text = $nd[1]; $nb.Tag = $nd[0]
-    $nb.Location = New-Object System.Drawing.Point(12, $ny); $nb.Size = New-Object System.Drawing.Size(152, 44); Set-Rounded $nb 44
+    $nb.Location = New-Object System.Drawing.Point(12, $ny); $nb.Size = New-Object System.Drawing.Size(152, 46); Set-Rounded $nb 46
     $nb.FlatStyle='Flat'; $nb.FlatAppearance.BorderSize=0; $nb.BackColor=[System.Drawing.Color]::Transparent
     $nb.ForeColor=$script:C_SUB; $nb.Font=New-Object System.Drawing.Font('Microsoft YaHei UI',12)
-    $nb.TextAlign='MiddleLeft'; $nb.Cursor=[System.Windows.Forms.Cursors]::Hand; $nb.FlatAppearance.MouseOverBackColor=[System.Drawing.Color]::FromArgb(238,242,255); $nb.FlatAppearance.MouseDownBackColor=[System.Drawing.Color]::FromArgb(224,231,255)
-    Register-Pill $nb 'nav'
+    $nb.TextAlign='MiddleLeft'; $nb.Cursor=[System.Windows.Forms.Cursors]::Hand; $nb.FlatAppearance.MouseOverBackColor=$script:C_HOVER; $nb.FlatAppearance.MouseDownBackColor=$script:C_BORDER
+    Register-Pill $nb 'nav'; $script:BtnState[$nb].Icon = $nd[2]
     $nb.Add_Click({ Show-Page $this.Tag })
-    $pnlNav.Controls.Add($nb); Set-PillRegion $nb; $script:NavButtons[$nd[0]] = $nb; $ny += 60
+    $pnlNav.Controls.Add($nb); Set-PillRegion $nb; $script:NavButtons[$nd[0]] = $nb; $ny += 56
 }
 
 # ---- 首页: 健康分 + 三卡 + 大按钮 ----
@@ -995,7 +1021,7 @@ $script:HealthRing.Add_Paint({ param($s2,$e)
         $score=-1; $parsed=0; if ([int]::TryParse([string]$lblHealth.Text,[ref]$parsed)) { $score=$parsed }
         $col=if ($score -lt 0) { [System.Drawing.Color]::FromArgb(148,163,184) } elseif ($score -ge 90) { [System.Drawing.Color]::FromArgb(22,163,74) } elseif ($score -ge 70) { [System.Drawing.Color]::FromArgb(99,102,241) } elseif ($score -ge 50) { [System.Drawing.Color]::FromArgb(217,119,6) } else { [System.Drawing.Color]::FromArgb(220,38,38) }
         $rect=[System.Drawing.RectangleF]::new([float]12,[float]12,[float]136,[float]136)
-        $track=New-Object System.Drawing.Pen([System.Drawing.Color]::FromArgb(226,232,240),[float]16)
+        $track=New-Object System.Drawing.Pen([System.Drawing.Color]::FromArgb(51,65,94),[float]16)
         try { $track.StartCap=[System.Drawing.Drawing2D.LineCap]::Round; $track.EndCap=[System.Drawing.Drawing2D.LineCap]::Round; $e.Graphics.DrawArc($track,$rect,[float]-90,[float]360) } finally { $track.Dispose() }
         if ($score -ge 0) {
             $pen=New-Object System.Drawing.Pen($col,[float]16)
@@ -1051,12 +1077,35 @@ $btnScanAll = New-Button '扫描全部（含深度）' $pgHome 36 456 240 44 'gh
 
 # ---- 各功能页(每页大按钮<=6) ----
 New-PageTitle $script:Pages['Cache'] '垃圾清理' '绿色安全缓存可一键清；推测项默认不勾，逐项看路径。'
-$btnCache = New-Button '只扫缓存' $script:Pages['Cache'] 28 104 190 52 'primary'
-$btnDeep = New-Button '深度扫描' $script:Pages['Cache'] 234 104 190 52
-$btnCleanMgr = New-Button '系统磁盘清理' $script:Pages['Cache'] 440 104 190 52
-$btnAll = New-Button '全选安全项' $script:Pages['Cache'] 646 104 150 52 'ghost'
-$btnNone = New-Button '全不选' $script:Pages['Cache'] 812 104 100 52 'ghost'
-$btnClean = New-Button '删除已勾选' $script:Pages['Cache'] 928 104 128 52 'danger'
+$btnCache = New-Button '只扫缓存' $script:Pages['Cache'] 28 104 320 58 'primary'
+$btnDeep = New-Button '深度扫描' $script:Pages['Cache'] 364 104 320 58
+$btnCleanMgr = New-Button '系统磁盘清理' $script:Pages['Cache'] 700 104 320 58
+$btnAll = New-Button '全选安全项' $script:Pages['Cache'] 28 174 320 58 'ghost'
+$btnNone = New-Button '全不选' $script:Pages['Cache'] 364 174 320 58 'ghost'
+$btnClean = New-Button '删除已勾选' $script:Pages['Cache'] 700 174 320 58 'danger'
+
+
+New-PageTitle $script:Pages['Disk'] '磁盘瘦身' '照 Legion Zone 分六项：清理分推荐/需确认/不常用应用；搬家用联接不影响使用；SSD 只 TRIM；微信/QQ 只清缓存不删聊天。'
+$btnDiskClean = New-Button 'C盘清理分类' $script:Pages['Disk'] 28 104 320 58 'primary'
+$btnGameMove = New-Button 'C盘游戏搬家' $script:Pages['Disk'] 364 104 320 58
+$btnSoftMove = New-Button '软件/大文件搬家' $script:Pages['Disk'] 700 104 320 58
+$btnFragment = New-Button '碎片清理' $script:Pages['Disk'] 28 174 320 58
+$btnBigDup = New-Button '大文件/重复专清' $script:Pages['Disk'] 364 174 320 58
+$btnWeQq = New-Button '微信/QQ专清' $script:Pages['Disk'] 700 174 320 58
+$btnDiskAll = New-Button '全选安全项' $script:Pages['Disk'] 28 244 320 58 'ghost'
+$btnCleanDisk = New-Button '一键瘦身（删已勾选）' $script:Pages['Disk'] 364 244 320 58 'danger'
+$btnRepairDisk = New-Button '应用已勾选（搬家/碎片）' $script:Pages['Disk'] 700 244 320 58 'repair'
+
+New-PageTitle $script:Pages['Monitor'] '硬件监控' '温度占用实时看，驱动可备份回滚；固件类只读显示不乱改，性能/显卡模式去 Legion Zone 切。'
+$btnHardware = New-Button '硬件监控' $script:Pages['Monitor'] 28 104 320 58 'primary'
+$btnDriverBak = New-Button '驱动备份/回滚' $script:Pages['Monitor'] 364 104 320 58
+$btnGameBoost = New-Button '游戏加速' $script:Pages['Monitor'] 700 104 320 58
+$btnDefender = New-Button 'Defender 扫描' $script:Pages['Monitor'] 28 174 320 58
+$btnNetwork = New-Button '网络测速/占用' $script:Pages['Monitor'] 364 174 320 58
+$btnBsod = New-Button '蓝屏解析' $script:Pages['Monitor'] 700 174 320 58
+$btnEye = New-Button '护眼开关' $script:Pages['Monitor'] 28 244 320 58
+$btnFirmware = New-Button '固件状态（只读）' $script:Pages['Monitor'] 364 244 320 58
+$btnRepairMon = New-Button '应用已勾选' $script:Pages['Monitor'] 700 244 320 58 'repair'
 
 New-PageTitle $script:Pages['Residue'] '卸载残留' '卸了软件留下的尾巴，默认不勾，先进隔离区可恢复。'
 $btnResidue = New-Button '只扫卸载残留' $script:Pages['Residue'] 28 104 240 52 'primary'
@@ -1065,10 +1114,10 @@ $btnQuarantine = New-Button '打开隔离区' $script:Pages['Residue'] 500 104 2
 $btnIgnore = New-Button '忽略已勾选' $script:Pages['Residue'] 716 104 200 52 'ghost'
 
 New-PageTitle $script:Pages['Repair'] '系统修复' '照 Legion Zone 分六类：点页签只查这一类，勾哪项修哪项，修前先建还原点；不乱下驱动和单个 DLL。'
-$btnSystemCheck2 = New-Button '全面检测' $script:Pages['Repair'] 28 104 220 52 'primary'
-$btnRepair = New-Button '修复已勾选异常' $script:Pages['Repair'] 264 104 260 52 'repair'
-$btnRestore = New-Button '创建还原点' $script:Pages['Repair'] 540 104 200 52
-$btnReport = New-Button '导出报告' $script:Pages['Repair'] 756 104 180 52 'ghost'
+$btnSystemCheck2 = New-Button '全面检测' $script:Pages['Repair'] 28 168 240 52 'primary'
+$btnRepair = New-Button '修复已勾选异常' $script:Pages['Repair'] 284 168 280 52 'repair'
+$btnRestore = New-Button '创建还原点' $script:Pages['Repair'] 580 168 220 52
+$btnReport = New-Button '导出报告' $script:Pages['Repair'] 816 168 204 52 'ghost'
 # v72 Legion Zone 式分类页签: 全部+游戏异常/DLL/运行库/系统优化/卡慢优化/电脑声音
 $script:SysScanCat = 'All'
 $script:RepairTabButtons = @()
@@ -1083,7 +1132,7 @@ function Set-RepairTab([string]$cat) {
 $tabDefs = @(@('All','全部'),@('Game','游戏异常修复'),@('Dll','DLL修复'),@('Runtime','运行库修复'),@('Optimize','系统优化'),@('Slow','电脑卡慢优化'),@('Sound','电脑声音'))
 $tabX = 28
 foreach ($td in $tabDefs) {
-    $tabBtn = New-Button $td[1] $script:Pages['Repair'] $tabX 168 144 44 'nav'
+    $tabBtn = New-Button $td[1] $script:Pages['Repair'] $tabX 104 144 48 'nav'
     $tabBtn.Tag = $td[0]
     $tabBtn.Add_Click({
         Set-RepairTab $this.Tag
@@ -1106,11 +1155,11 @@ $btnClean3 = New-Button '删除已勾选' $script:Pages['Privacy'] 540 104 200 5
 $btnRepair3 = New-Button '应用已勾选开关' $script:Pages['Privacy'] 756 104 240 52 'repair'
 
 New-PageTitle $script:Pages['Big'] '大文件' '只列不删，勾选后进隔离区；重复文件每组至少留一份。'
-$btnBigFiles = New-Button '大文件查找' $script:Pages['Big'] 28 104 200 52 'primary'
-$btnDiskMap = New-Button '磁盘空间分析' $script:Pages['Big'] 244 104 200 52
-$btnDup = New-Button '重复文件' $script:Pages['Big'] 460 104 180 52
-$btnEmpty = New-Button '空文件/空文件夹' $script:Pages['Big'] 656 104 220 52
-$btnClean4 = New-Button '删除已勾选' $script:Pages['Big'] 892 104 128 52 'danger'
+$btnBigFiles = New-Button '大文件查找' $script:Pages['Big'] 28 104 320 58 'primary'
+$btnDiskMap = New-Button '磁盘空间分析' $script:Pages['Big'] 364 104 320 58
+$btnDup = New-Button '重复文件' $script:Pages['Big'] 700 104 320 58
+$btnEmpty = New-Button '空文件/空文件夹' $script:Pages['Big'] 28 174 320 58
+$btnClean4 = New-Button '删除已勾选' $script:Pages['Big'] 700 174 320 58 'danger'
 
 New-PageTitle $script:Pages['Software'] '软件卸载' '调软件自己的官方卸载程序，卸完去残留页清尾巴。'
 $btnSoftware = New-Button '扫描已装软件' $script:Pages['Software'] 28 104 240 52 'primary'
@@ -1141,7 +1190,7 @@ $btnUpdate.Anchor='Top,Right'
 $script:CancelScan = $false
 $script:SeenRows = @{}
 function Set-ScanButtons([bool]$enabled) {
-    foreach ($b in @($btnOneClick,$btnScanAll,$btnClean,$btnClean2,$btnClean3,$btnClean4,$btnAll,$btnNone,$btnCache,$btnResidue,$btnDeep,$btnCleanMgr,$btnReport,$btnIgnore,$btnRestore,$btnEmptyQ,$btnQuarantine,$btnAdmin,$btnSystemCheck,$btnSystemCheck2,$btnUpdate,$btnRepair,$btnRepair2,$btnRepair3,$btnRepair4,$btnRepair5,$btnStartup,$btnPrivacy,$btnBigFiles,$btnSoftware,$btnDup,$btnEmpty,$btnDiskMap,$btnMem,$btnBattery,$btnCtxMenu,$btnTasks,$btnPrivacyHard,$btnComponents,$btnDriverPkg,$btnAppx,$btnHosts,$btnPower)) {
+    foreach ($b in @($btnOneClick,$btnScanAll,$btnClean,$btnClean2,$btnClean3,$btnClean4,$btnAll,$btnNone,$btnCache,$btnResidue,$btnDeep,$btnCleanMgr,$btnReport,$btnIgnore,$btnRestore,$btnEmptyQ,$btnQuarantine,$btnAdmin,$btnSystemCheck,$btnSystemCheck2,$btnUpdate,$btnRepair,$btnRepair2,$btnRepair3,$btnRepair4,$btnRepair5,$btnStartup,$btnPrivacy,$btnBigFiles,$btnSoftware,$btnDup,$btnEmpty,$btnDiskMap,$btnMem,$btnBattery,$btnCtxMenu,$btnTasks,$btnPrivacyHard,$btnComponents,$btnDriverPkg,$btnAppx,$btnHosts,$btnPower,$btnDiskClean,$btnGameMove,$btnSoftMove,$btnCleanDisk,$btnFragment,$btnBigDup,$btnWeQq,$btnRepairDisk,$btnDiskAll,$btnHardware,$btnDriverBak,$btnGameBoost,$btnDefender,$btnNetwork,$btnBsod,$btnEye,$btnFirmware,$btnRepairMon)) {
         if ($b) { $b.Enabled = $enabled }
     }
     foreach ($tb3 in @($script:RepairTabButtons)) { if ($tb3) { $tb3.Enabled = $enabled } }
@@ -1188,6 +1237,10 @@ $list.SmallImageList = $rowImg
 [void]$list.Columns.Add('名称 / 路径', 330)
 [void]$list.Columns.Add('大小', 64)
 [void]$list.Columns.Add('说明', 378)  # v62: 五列合计1008<=列表宽1028, 说明列不再被截断
+$list.OwnerDraw = $true
+$list.Add_DrawColumnHeader({ param($s2,$e) try { $hb=New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(23,32,54)); try { $e.Graphics.FillRectangle($hb,$e.Bounds) } finally { $hb.Dispose() }; $hp=New-Object System.Drawing.Pen($script:C_BORDER,[float]1); try { $e.Graphics.DrawRectangle($hp,$e.Bounds) } finally { $hp.Dispose() }; [System.Windows.Forms.TextRenderer]::DrawText($e.Graphics,$e.Header.Text,(New-Object System.Drawing.Font('Microsoft YaHei UI',10.5,[System.Drawing.FontStyle]::Bold)),(New-Object System.Drawing.Rectangle(($e.Bounds.X+8),$e.Bounds.Y,($e.Bounds.Width-12),$e.Bounds.Height)),$script:C_SUB,[System.Windows.Forms.TextFormatFlags]::VerticalCenter) } catch { $e.DrawDefault=$true } })
+$list.Add_DrawItem({ param($s2,$e) $e.DrawDefault=$true })
+$list.Add_DrawSubItem({ param($s2,$e) $e.DrawDefault=$true })
 $script:ListCard.Controls.Add($list)
 $script:EmptyHint = New-Object System.Windows.Forms.Label
 $script:EmptyHint.Text = '还没有结果——点上面的扫描/检测按钮，结果会列在这里。'
@@ -1204,7 +1257,7 @@ function Layout-ListCard {
     try {
         if (-not $script:ListCard) { return }
         if ($script:CurrentPage -eq 'Home') { $script:ListCard.Visible = $false; if ($script:EmptyHint) { $script:EmptyHint.Visible = $false }; return }
-        $top = if ($script:CurrentPage -eq 'Toolbox') { 364 } else { 240 }
+        $top = if ($script:CurrentPage -eq 'Toolbox') { 364 } elseif ($script:CurrentPage -in @('Disk','Monitor')) { 316 } else { 240 }
         $x = 204; $w = [Math]::Max(320, $form.ClientSize.Width - $x - 28)
         $h = [Math]::Max(160, $form.ClientSize.Height - $top - 140)  # v69 给进度条+状态栏留位
         $script:ListCard.Bounds = New-Object System.Drawing.Rectangle($x, $top, $w, $h)
@@ -1265,12 +1318,16 @@ function Get-Recommendation([string]$type, [string]$note, [bool]$checked, [strin
     if ($note -match '不建议清|别动|不能直接删') { return @{ Text = '不建议删'; Level = 2 } }
     if ($note -match '置信度低') { return @{ Text = '不建议删'; Level = 2 } }
     if ($note -match '数据目录|丢数据|个人/根目录|可能是资料') { return @{ Text = '不建议删'; Level = 2 } }
-    if ($type -eq '缓存垃圾' -and $checked) { return @{ Text = '建议删'; Level = 0 } }
+    if ($type -match '搬家|碎片清理') { return @{ Text = '可执行'; Level = 1 } }
+    if ($type -eq '不常用应用') { return @{ Text = '可卸载'; Level = 1 } }
+    if ($type -eq '需确认清理') { return @{ Text = '谨慎删'; Level = 1 } }
+    if ($type -eq '磁盘瘦身') { return @{ Text = '只看'; Level = 1 } }
+    if (($type -eq '缓存垃圾' -or $type -eq '推荐清理') -and $checked) { return @{ Text = '建议删'; Level = 0 } }
     # v38: 推测类一律不给绿色。置信度高也只是推测, 必须逐项看路径。
     if ($type -in @('失效快捷方式','开机启动残留','空文件夹','失效链接')) {
         return @{ Text = '可删'; Level = 1 }
     }
-    if ($type -eq '缓存垃圾') { return @{ Text = '可删'; Level = 1 } }
+    if ($type -in @('缓存垃圾','推荐清理','微信QQ专清')) { return @{ Text = '可删'; Level = 1 } }
     return @{ Text = '谨慎删'; Level = 1 }
 }
 function Test-HighRiskRow([string]$type, [string]$name, [string]$path, [string]$note, [string]$action) {
@@ -1287,6 +1344,9 @@ function Get-Consequence([string]$type, [string]$name, [string]$action) {
     if ($name -match '着色器|Shader|DXCache|GLCache|D3DSCache') { return '后果：游戏首次启动重新编译着色器，可能卡几分钟，之后恢复' }
     if ($name -match 'Chrome|Edge|Firefox|Brave|Opera|Vivaldi|浏览器') { return '后果：网页重新加载缓存，不影响书签/密码/历史' }
     if ($name -match '缩略图|图标缓存') { return '后果：桌面闪一下，图标重新生成' }
+    if ($type -match '搬家') { return '后果：文件搬到别的盘，原位置留联接，软件照常打开；备份记录可回滚，搬前先关对应软件' }
+    if ($type -eq '碎片清理') { return '后果：SSD 只做 TRIM 不伤盘；机械盘整理期间电脑会变慢，别关机' }
+    if ($type -eq '不常用应用') { return '后果：卸载后可在微软商店装回，应用数据可能一并没了' }
     if ($name -match '微信|QQ|钉钉|飞书|企业微信') { return '后果：聊天图片/文件缓存重新下载，不删聊天记录（接收文件项除外）' }
     if ($name -match '剪映|CapCut') { return '后果：素材缓存重新生成，不动草稿' }
     if ($name -match '搜索索引') { return '后果：Windows 搜索要重建索引，期间搜文件变慢' }
@@ -3456,7 +3516,7 @@ function Clean-Selected {
            $(if ($chkPermanent.Checked) { "· 卸载残留：永久删除，不可恢复！`n" }
              else { "· 卸载残留：移入隔离区 $script:QuarantineRoot，可恢复`n" }) +
            "· 注册表残留：先导出 .reg 备份到隔离区，再删除"
-    $hasResidue = $null -ne ($checked | Where-Object { $_.Tag.Type -ne '缓存垃圾' -or $_.Tag.HighRisk } | Select-Object -First 1)
+    $hasResidue = $null -ne ($checked | Where-Object { $_.Tag.Type -notin @('缓存垃圾','推荐清理','微信QQ专清') -or $_.Tag.HighRisk } | Select-Object -First 1)
     if ($hasResidue -and -not (Test-IsAdmin)) {
         $rp2 = [System.Windows.Forms.MessageBox]::Show(
             '这次包含残留/注册表等推测项。普通模式建不了系统还原点，误判恢复更麻烦。建议点「取消」先管理员重启建还原点；点「确定」仍继续清理。',
@@ -4437,6 +4497,573 @@ function Invoke-ComponentCleanup {
     [void][System.Windows.Forms.MessageBox]::Show("组件清理完成，C 盘释放约 $(Format-Size $freed)。", '组件清理')
 }
 
+
+# ---------- v73 磁盘瘦身: 照 Legion Zone/联想管家截图全挖 ----------
+function Get-MoveDestDrive([long]$needBytes) {
+    $sys = $env:SystemDrive.TrimEnd('\').ToUpperInvariant()
+    $best = $null; $bestFree = [long]0
+    foreach ($d in [IO.DriveInfo]::GetDrives()) {
+        try {
+            if ($d.DriveType -ne [IO.DriveType]::Fixed -or -not $d.IsReady) { continue }
+            if ($d.Name.TrimEnd('\').ToUpperInvariant() -eq $sys) { continue }
+            if ($d.AvailableFreeSpace -gt ($needBytes + 1GB) -and $d.AvailableFreeSpace -gt $bestFree) { $best = $d.Name; $bestFree = $d.AvailableFreeSpace }
+        } catch { }
+    }
+    return $best
+}
+function Get-DirStats([string]$path) {
+    [long]$size = 0; [long]$count = 0
+    $stack = New-Object System.Collections.Generic.Stack[string]
+    $stack.Push($path)
+    while ($stack.Count -gt 0) {
+        $cur = $stack.Pop()
+        try {
+            $di = New-Object IO.DirectoryInfo($cur)
+            foreach ($fi in $di.EnumerateFiles()) { try { $size += [long]$fi.Length; $count++ } catch { } }
+            foreach ($sub in $di.EnumerateDirectories()) {
+                try { if ($sub.Attributes -band [IO.FileAttributes]::ReparsePoint) { continue } } catch { continue }
+                $stack.Push($sub.FullName)
+            }
+        } catch { if ($_.Exception.Message -eq 'XIAOYU_USER_CANCEL') { throw } }
+        Pump-UI
+    }
+    return @{ Size = $size; Count = $count }
+}
+function Test-NestedReparse([string]$path) {
+    $stack = New-Object System.Collections.Generic.Stack[string]
+    $stack.Push($path)
+    while ($stack.Count -gt 0) {
+        $cur = $stack.Pop()
+        try {
+            $di = New-Object IO.DirectoryInfo($cur)
+            foreach ($sub in $di.EnumerateDirectories()) {
+                try {
+                    if ($sub.Attributes -band [IO.FileAttributes]::ReparsePoint) { return $true }
+                    $stack.Push($sub.FullName)
+                } catch { }
+            }
+            foreach ($fi in $di.EnumerateFiles()) {
+                try { if ($fi.Attributes -band [IO.FileAttributes]::ReparsePoint) { return $true } } catch { }
+            }
+        } catch { if ($_.Exception.Message -eq 'XIAOYU_USER_CANCEL') { throw } }
+    }
+    return $false
+}
+function Add-MoveRow([string]$type, [string]$name, [string]$path, [string]$category, [string]$note) {
+    if (-not (Test-Path -LiteralPath $path)) { return [long]0 }
+    $size = Get-PathSize $path $null
+    $last = try { (Get-Item -LiteralPath $path -Force).LastWriteTime.ToString('yyyy/M/d') } catch { '' }
+    if (Test-IsReparsePoint $path) {
+        Add-Row $type $name $path $size "已经是联接（多半搬过了），不用再搬。路径：$path" $false 'None' ''
+        return [long]0
+    }
+    $destDrive = Get-MoveDestDrive $size
+    $destText = if ($destDrive) { "搬到 $($destDrive)小鱼搬家\$category\，原位置留联接，软件照常打开，最后使用 $last。路径：$path" } else { "没找到空间够的其它固定盘（要比 $(Format-Size $size) 再多 1GB），先腾地方。路径：$path" }
+    $extra = 'MoveJunction:' + (ConvertTo-B64 ($path + "`t" + $category))
+    Add-Row $type $name $path $size "$note $destText 勾选后点紫色「应用已勾选」搬家，搬前先关对应软件，复制校验通过才切换，有备份记录可回滚。" $false 'SysFix' $extra
+    return [long]$size
+}
+function Scan-DiskClean {
+    Set-ScanButtons $false
+    Remove-RowsByType @('磁盘瘦身','推荐清理','需确认清理','不常用应用')
+    Set-Status '正在按 Legion Zone 分类扫 C 盘（推荐/需确认/不常用应用）……'; Pump-UI
+    foreach ($d in [IO.DriveInfo]::GetDrives()) {
+        try {
+            if ($d.DriveType -ne [IO.DriveType]::Fixed -or -not $d.IsReady) { continue }
+            $used = $d.TotalSize - $d.AvailableFreeSpace
+            Add-Row '磁盘瘦身' "$($d.Name.TrimEnd('\')) 盘" '' ([long]$d.AvailableFreeSpace) "已用 $(Format-Size $used) / 共 $(Format-Size $d.TotalSize)，剩 $(Format-Size $d.AvailableFreeSpace)。只看不删。" $false 'None' ''
+        } catch { }
+    }
+    $targets = @(
+        @{ Cat='推荐清理'; N='日志文件'; P=(Join-Path $env:SystemRoot 'Logs'); Checked=$false; Note='Windows 日志，排查问题时有用，确认不用再勾' },
+        @{ Cat='推荐清理'; N='Edge 浏览器缓存'; P=(Join-Path $env:LOCALAPPDATA 'Microsoft\Edge\User Data\*\Cache'); Checked=$true; Note='不删书签/密码/历史' },
+        @{ Cat='推荐清理'; N='安装包残留（下载目录 exe 总量）'; P=(Join-Path $env:USERPROFILE 'Downloads'); Filter='*.exe'; Checked=$false; Note='只提示大小，下载目录里有资料，逐个核对别整清'; Act='None' },
+        @{ Cat='推荐清理'; N='临时文件'; P=$env:TEMP; Checked=$true; Note='用户临时文件，占用中的会跳过' },
+        @{ Cat='推荐清理'; N='WeGame 缓存'; P=(Join-Path $env:LOCALAPPDATA 'Tencent\WeGame\Cache'); Checked=$false; Note='先关 WeGame，只清页面缓存' },
+        @{ Cat='推荐清理'; N='系统文件（传递优化缓存）'; P=(Join-Path $env:ProgramData 'Microsoft\Windows\DeliveryOptimization\Cache'); Checked=$false; Note='更新共享缓存，需管理员' },
+        @{ Cat='推荐清理'; N='系统更新缓存'; P=(Join-Path $env:SystemRoot 'SoftwareDistribution\Download'); Checked=$false; Note='更新进行中勿清，需管理员' },
+        @{ Cat='推荐清理'; N='系统补丁（升级残留）'; P=(Join-Path $env:SystemDrive '$Windows.~BT'); Checked=$false; Note='系统升级残留' },
+        @{ Cat='推荐清理'; N='IE 缓存'; P=(Join-Path $env:LOCALAPPDATA 'Microsoft\Windows\INetCache'); Checked=$true; Note='可安全清理' },
+        @{ Cat='推荐清理'; N='NVIDIA 缓存'; P=(Join-Path $env:LOCALAPPDATA 'NVIDIA\DXCache'); Checked=$false; Note='着色器缓存，游戏首次启动重新编译' },
+        @{ Cat='推荐清理'; N='系统缓存（缩略图）'; P=(Join-Path $env:LOCALAPPDATA 'Microsoft\Windows\Explorer'); Filter='thumbcache*.db'; Checked=$true; Note='清理后自动重建，桌面闪一下' },
+        @{ Cat='推荐清理'; N='缩略图缓存'; P=(Join-Path $env:LOCALAPPDATA 'Microsoft\Windows\Explorer'); Filter='iconcache*.db'; Checked=$true; Note='图标缓存，清理后自动重建' },
+        @{ Cat='推荐清理'; N='微信缓存'; P=(Join-Path $env:USERPROFILE 'Documents\xwechat_files\*\cache'); Checked=$false; Note='先关微信，只清缓存不动聊天记录' },
+        @{ Cat='推荐清理'; N='Steam 缓存'; P=(Join-Path $env:LOCALAPPDATA 'Steam\htmlcache'); Checked=$false; Note='先关 Steam，页面缓存可重建' },
+        @{ Cat='推荐清理'; N='Windows 防御扫描历史'; P=(Join-Path $env:ProgramData 'Microsoft\Windows Defender\Scans\History'); Checked=$false; Note='杀毒扫描记录' },
+        @{ Cat='推荐清理'; N='OneDrive 日志'; P=(Join-Path $env:LOCALAPPDATA 'Microsoft\OneDrive\logs'); Checked=$true; Note='只清日志，不碰同步文件' },
+        @{ Cat='推荐清理'; N='DirectX 缓存'; P=(Join-Path $env:LOCALAPPDATA 'D3DSCache'); Checked=$false; Note='游戏首次启动重新编译' },
+        @{ Cat='推荐清理'; N='系统错误报告'; P=(Join-Path $env:ProgramData 'Microsoft\Windows\WER\ReportArchive'); Checked=$false; Note='诊断数据，排查问题时别清' },
+        @{ Cat='需确认清理'; N='转移虚拟内存（pagefile.sys）'; P=(Join-Path $env:SystemDrive 'pagefile.sys'); Checked=$false; Note='只提示：虚拟内存别手动删/搬，要改去系统设置改分页文件位置，改错会蓝屏'; Act='None' },
+        @{ Cat='需确认清理'; N='系统文件（旧系统 Windows.old）'; P=(Join-Path $env:SystemDrive 'Windows.old'); Checked=$false; Note='删了不能回退旧系统，确认新系统没问题再勾，进隔离区'; Act='ResidueFolder' },
+        @{ Cat='需确认清理'; N='驱动残留（DriverStore）'; P=(Join-Path $env:SystemRoot 'System32\DriverStore'); Checked=$false; Note='只提示：驱动仓库别整删，去工具箱「旧驱动包」逐个删旧版'; Act='None' },
+        @{ Cat='需确认清理'; N='微软产品（更新下载）'; P=(Join-Path $env:SystemRoot 'SoftwareDistribution\Download'); Checked=$false; Note='与推荐项同目录，重复不叠加；更新进行中勿清' },
+        @{ Cat='需确认清理'; N='日志文件（安装日志 Panther）'; P=(Join-Path $env:SystemRoot 'Panther'); Checked=$false; Note='系统安装/升级日志' },
+        @{ Cat='需确认清理'; N='系统冗余组件（WinSxS）'; P=(Join-Path $env:SystemRoot 'WinSxS'); Checked=$false; Note='勾选后点紫色按钮走官方 DISM 组件清理，不整删 WinSxS'; Act='SysFix'; Extra='FixComponentCleanup'; SkipSize=$true },
+        @{ Cat='需确认清理'; N='MS Office 缓存'; P=(Join-Path $env:LOCALAPPDATA 'Microsoft\Office\16.0\OfficeFileCache'); Checked=$false; Note='只提示：Office 文档缓存可能有未同步文档，去 Office 里清'; Act='None' },
+        @{ Cat='需确认清理'; N='WeGame 数据'; P=(Join-Path $env:APPDATA 'Tencent\WeGame'); Checked=$false; Note='只提示：这是登录/数据目录别删，想腾地方用游戏搬家'; Act='None' },
+        @{ Cat='需确认清理'; N='应用宝/腾讯数据提示'; P=(Join-Path $env:APPDATA 'Tencent'); Checked=$false; Note='只提示：腾讯各软件数据都在这，别整删，去微信/QQ专清只清缓存'; Act='None'; SkipSize=$true }
+    )
+    [long]$recTotal = 0; [long]$confirmTotal = 0; [long]$checkedTotal = 0
+    foreach ($t in $targets) {
+        $paths = @()
+        if ($t.P -like '*`**') { $paths = @(Get-ChildItem -Path $t.P -Directory -Force -ErrorAction SilentlyContinue | ForEach-Object { $_.FullName }) }
+        elseif (Test-Path -LiteralPath $t.P) { $paths = @($t.P) }
+        foreach ($p in $paths) {
+            $size = if ($t.SkipSize) { [long]0 } elseif ($t.Filter) { Get-PathSize $p $t.Filter } else { Get-PathSize $p $null }
+            if ($size -le 0 -and -not $t.SkipSize -and $t.Act -ne 'SysFix') { continue }
+            $act = if ($t.Act) { $t.Act } elseif ($t.Filter) { 'CacheFiles' } else { 'CacheFolder' }
+            $extra = if ($t.Extra) { $t.Extra } elseif ($t.Filter) { $t.Filter } else { '' }
+            Add-Row $t.Cat $t.N $p ([long]$size) "$($t.Note)。路径：$p" ([bool]$t.Checked) $act $extra
+            if ($t.Cat -eq '推荐清理') { $recTotal += [long]$size; if ($t.Checked) { $checkedTotal += [long]$size } } else { $confirmTotal += [long]$size }
+            Pump-UI
+        }
+    }
+    $unused = @(
+        @{ Pat='PowerAutomate'; N='Power Automate'; Del=$true }, @{ Pat='Whiteboard'; N='Microsoft Whiteboard'; Del=$true },
+        @{ Pat='ScreenSketch'; N='截图工具'; Del=$true }, @{ Pat='Windows\.Photos|Microsoft\.Photos'; N='照片查看器'; Del=$true },
+        @{ Pat='Microsoft\.Paint'; N='画图'; Del=$true }, @{ Pat='GamingApp|XboxApp'; N='XBOX'; Del=$true },
+        @{ Pat='OutlookForWindows'; N='Outlook'; Del=$true }, @{ Pat='Solitaire'; N='Solitaire & Casual'; Del=$true },
+        @{ Pat='ZuneMusic'; N='媒体播放器'; Del=$true }, @{ Pat='ZuneVideo'; N='Movies & TV'; Del=$true },
+        @{ Pat='BingWeather'; N='天气'; Del=$true }, @{ Pat='WindowsAlarms'; N='时钟'; Del=$true },
+        @{ Pat='WindowsCamera'; N='相机'; Del=$true }, @{ Pat='XboxIdentityProvider'; N='Xbox Identity'; Del=$false },
+        @{ Pat='MixedReality'; N='Microsoft Reality'; Del=$true }, @{ Pat='MSTeams|MicrosoftTeams'; N='Microsoft Teams'; Del=$true },
+        @{ Pat='XboxGameOverlay'; N='Xbox Game Bar'; Del=$false }, @{ Pat='Journal'; N='Journal'; Del=$true },
+        @{ Pat='WindowsMaps'; N='Maps'; Del=$true }, @{ Pat='SoundRecorder'; N='录音机'; Del=$true }
+    )
+    $appCount = 0; [long]$appTotal = 0
+    $appxList = @(Get-CachedAppx 60)
+    foreach ($u in $unused) {
+        $app = $appxList | Where-Object { $_.Name -match $u.Pat } | Select-Object -First 1
+        if (-not $app) { continue }
+        [long]$size = 0
+        try {
+            $pkg = Get-AppxPackage -Name $app.Name -ErrorAction SilentlyContinue | Select-Object -First 1
+            if ($pkg -and $pkg.InstallLocation -and (Test-Path -LiteralPath $pkg.InstallLocation)) { $size = Get-PathSize $pkg.InstallLocation $null }
+        } catch { }
+        if ($u.Del) {
+            $extra = 'RemoveAppx:' + (ConvertTo-B64 $app.PackageFullName)
+            Add-Row '不常用应用' $u.N '' $size "不常用系统应用，版本 $($app.Version)。勾选后点紫色按钮卸载，可在微软商店装回。" $false 'SysFix' $extra
+        } else {
+            Add-Row '不常用应用' $u.N '' $size "系统依赖组件（登录/Game Bar 要用），只提示不卸载。版本 $($app.Version)。" $false 'None' ''
+        }
+        $appCount++; $appTotal += $size; Pump-UI
+    }
+    Sort-Rows
+    Set-ScanButtons $true
+    Set-Status "C盘清理分类扫完：推荐清理约 $(Format-Size $recTotal)（已勾安全项约 $(Format-Size $checkedTotal)），需确认约 $(Format-Size $confirmTotal)，不常用应用 $appCount 个约 $(Format-Size $appTotal)。点一键瘦身删已勾选，需确认和不常用逐项勾。"
+}
+function Scan-GameMove {
+    Set-ScanButtons $false; Remove-RowsByType @('游戏搬家')
+    Set-Status '正在找 C 盘可搬家的游戏……'; Pump-UI
+    [long]$total = 0; $seen = @{}
+    $known = @(
+        @{ N='WeGame'; P=(Join-Path $env:APPDATA 'Tencent\WeGame') },
+        @{ N='Steam 数据'; P=(Join-Path $env:LOCALAPPDATA 'Steam') },
+        @{ N='Epic 启动器数据'; P=(Join-Path $env:LOCALAPPDATA 'EpicGamesLauncher') },
+        @{ N='Battle.net 数据'; P=(Join-Path $env:ProgramData 'Battle.net') },
+        @{ N='Riot 数据'; P=(Join-Path $env:LOCALAPPDATA 'Riot Games') }
+    )
+    foreach ($k in $known) {
+        if ($seen.ContainsKey($k.P.ToLowerInvariant())) { continue }
+        $seen[$k.P.ToLowerInvariant()] = $true
+        $total += Add-MoveRow '游戏搬家' $k.N $k.P '游戏' '游戏平台数据。'
+    }
+    foreach ($steamRoot in @((Join-Path ${env:ProgramFiles(x86)} 'Steam\steamapps\common'), (Join-Path $env:ProgramFiles 'Steam\steamapps\common'), (Join-Path $env:SystemDrive 'Games'))) {
+        if (-not (Test-Path -LiteralPath $steamRoot)) { continue }
+        foreach ($g in @(Get-ChildItem -LiteralPath $steamRoot -Directory -Force -ErrorAction SilentlyContinue)) {
+            if ($seen.ContainsKey($g.FullName.ToLowerInvariant())) { continue }
+            $size = Get-PathSize $g.FullName $null
+            if ($size -lt 500MB) { continue }
+            $seen[$g.FullName.ToLowerInvariant()] = $true
+            $total += Add-MoveRow '游戏搬家' $g.Name $g.FullName '游戏' 'Steam/C盘游戏本体。'
+            Pump-UI
+        }
+    }
+    foreach ($app in @(Get-CachedUninstallApps 30)) {
+        if (-not $app.InstallLocation -or $app.DisplayName -notmatch 'Steam|WeGame|Epic|Riot|Battle\.net|Ubisoft|GOG|EA app|Origin') { continue }
+        $loc = ([string]$app.InstallLocation).TrimEnd('\')
+        if ($loc -notlike "$env:SystemDrive\*" -or $seen.ContainsKey($loc.ToLowerInvariant())) { continue }
+        $seen[$loc.ToLowerInvariant()] = $true
+        $total += Add-MoveRow '游戏搬家' ([string]$app.DisplayName) $loc '游戏' '游戏平台安装目录，搬前关平台并退出登录状态确认。'
+    }
+    Sort-Rows; Set-ScanButtons $true
+    Set-Status "游戏搬家扫完：可搬约 $(Format-Size $total)。勾选后点紫色按钮，复制校验后原位置留联接，游戏照常启动。"
+}
+function Scan-SoftwareMove {
+    Set-ScanButtons $false; Remove-RowsByType @('软件搬家','大文件搬家')
+    Set-Status '正在找 C 盘可搬家的软件和大文件……'; Pump-UI
+    [long]$total = 0; $seen = @{}
+    $known = @(
+        @{ N='微信数据 xwechat'; P=(Join-Path $env:USERPROFILE 'Documents\xwechat_files'); Note='微信聊天数据目录，搬前彻底关微信；只搬家不删除，聊天记录跟着走。' },
+        @{ N='QQ 数据'; P=(Join-Path $env:APPDATA 'Tencent\QQ'); Note='QQ 数据目录，搬前关 QQ。' },
+        @{ N='WeGame'; P=(Join-Path $env:APPDATA 'Tencent\WeGame'); Note='WeGame 数据目录，搬前关 WeGame。' },
+        @{ N='OneDrive 程序'; P=(Join-Path $env:LOCALAPPDATA 'Microsoft\OneDrive'); Note='OneDrive 程序目录（不是同步文件夹），搬前退出 OneDrive。' },
+        @{ N='联想应用商店'; P=(Join-Path ${env:ProgramFiles(x86)} 'Lenovo\leapstore'); Note='Program Files 软件，搬家要管理员，更新可能受影响，慎勾。' }
+    )
+    foreach ($k in $known) {
+        $seen[$k.P.ToLowerInvariant()] = $true
+        $total += Add-MoveRow '软件搬家' $k.N $k.P '软件' $k.Note
+    }
+    $excludePat = 'Microsoft|Windows|Office|Edge|WebView|Defender|NVIDIA|PhysX|Driver|火绒|Security|Legion Zone|Lenovo Vantage|联想电脑管家|Visual C\+\+|\.NET|Java'
+    $cands = @()
+    foreach ($app in @(Get-CachedUninstallApps 30)) {
+        if (-not $app.InstallLocation -or -not $app.DisplayName) { continue }
+        if ($app.DisplayName -match $excludePat) { continue }
+        $loc = ([string]$app.InstallLocation).TrimEnd('\')
+        if ($loc -notlike "$env:SystemDrive\*" -or $seen.ContainsKey($loc.ToLowerInvariant())) { continue }
+        if (-not (Test-Path -LiteralPath $loc)) { continue }
+        $est = if ($app.EstimatedSize) { [long]$app.EstimatedSize * 1KB } else { [long]0 }
+        if ($est -lt 200MB) { continue }
+        $seen[$loc.ToLowerInvariant()] = $true
+        $cands += @{ N=[string]$app.DisplayName; P=$loc; Est=$est }
+    }
+    foreach ($c in ($cands | Sort-Object Est -Descending | Select-Object -First 15)) {
+        $total += Add-MoveRow '软件搬家' $c.N $c.P '软件' '软件安装目录，搬前关软件；Program Files 里的要管理员，更新/服务可能受影响，慎勾。'
+        Pump-UI
+    }
+    foreach ($app in @(Get-CachedUninstallApps 30)) {
+        if ($app.DisplayName -match 'WebView|Java|PhysX|FrameView' -and $app.InstallLocation) {
+            $loc = ([string]$app.InstallLocation).TrimEnd('\')
+            if ((Test-Path -LiteralPath $loc) -and -not $seen.ContainsKey($loc.ToLowerInvariant())) {
+                $seen[$loc.ToLowerInvariant()] = $true
+                Add-Row '软件搬家' ([string]$app.DisplayName) $loc (Get-PathSize $loc $null) '共享运行库/驱动组件，只提示不搬家，搬了别的软件会找不到它。' $false 'None' ''
+            }
+        }
+    }
+    [long]$bigTotal = 0; $bigFiles = @()
+    foreach ($d in @('Desktop','Downloads','Documents','Pictures','Videos')) {
+        $dir = Join-Path $env:USERPROFILE $d
+        if (Test-Path -LiteralPath $dir) {
+            $bigFiles += @(Get-ChildItem -LiteralPath $dir -File -Recurse -Attributes !ReparsePoint -Force -ErrorAction SilentlyContinue | Where-Object { $_.Length -gt 500MB })
+        }
+        Pump-UI
+    }
+    foreach ($f in ($bigFiles | Sort-Object Length -Descending | Select-Object -First 20)) {
+        $extra = 'MoveFile:' + (ConvertTo-B64 $f.FullName)
+        Add-Row '大文件搬家' $f.Name $f.FullName ([long]$f.Length) "大文件（$($f.LastWriteTime.ToString('yyyy/M/d')) 修改）。勾选后点紫色按钮搬到其它盘小鱼搬家\大文件，复制哈希校验通过才删源文件。路径：$($f.FullName)" $false 'SysFix' $extra
+        $bigTotal += [long]$f.Length
+    }
+    Sort-Rows; Set-ScanButtons $true
+    Set-Status "软件/大文件搬家扫完：软件可搬约 $(Format-Size $total)，大文件可搬约 $(Format-Size $bigTotal)。逐项勾，搬前关对应软件。"
+}
+function Scan-Fragment {
+    Set-ScanButtons $false; Remove-RowsByType @('碎片清理')
+    Set-Status '正在看每块盘是 SSD 还是机械盘……'; Pump-UI
+    $count = 0
+    foreach ($vol in @(Get-Volume -ErrorAction SilentlyContinue | Where-Object { $_.DriveLetter -and $_.DriveType -eq 'Fixed' })) {
+        $letter = [string]$vol.DriveLetter
+        $media = '未知'
+        try {
+            $part = Get-Partition -DriveLetter $letter -ErrorAction Stop
+            $disk = Get-Disk -Number $part.DiskNumber -ErrorAction Stop
+            $media = [string]$disk.MediaType
+            if ($media -eq 'Unspecified' -or -not $media) {
+                $phys = Get-PhysicalDisk -ErrorAction SilentlyContinue | Where-Object { $_.FriendlyName -eq $disk.FriendlyName } | Select-Object -First 1
+                if ($phys) { $media = [string]$phys.MediaType }
+            }
+        } catch { }
+        $freeText = "剩 $(Format-Size ([long]$vol.SizeRemaining)) / 共 $(Format-Size ([long]$vol.Size))"
+        if ($media -eq 'SSD') {
+            Add-Row '碎片清理' "$letter 盘（SSD）" '' ([long]$vol.SizeRemaining) "$freeText。SSD 绝不做碎片整理，只做 TRIM 回收，勾选后点紫色按钮执行（要管理员，几分钟）。" $false 'SysFix' "FixTrim:$letter"
+        } elseif ($media -eq 'HDD') {
+            Add-Row '碎片清理' "$letter 盘（机械盘）" '' ([long]$vol.SizeRemaining) "$freeText。机械盘可做碎片整理，勾选后点紫色按钮执行（要管理员，可能很久，期间别关机）。" $false 'SysFix' "FixDefrag:$letter"
+        } else {
+            Add-Row '碎片清理' "$letter 盘（介质未知）" '' ([long]$vol.SizeRemaining) "$freeText。没确认是 SSD 还是机械盘，只提示不整理，避免 SSD 被误整理。" $false 'None' ''
+        }
+        $count++; Pump-UI
+    }
+    if ($count -eq 0) { Add-Row '碎片清理' '磁盘' '' 0 '没读到固定磁盘信息。' $false 'None' '' }
+    Set-ScanButtons $true
+    Set-Status '碎片清理看完：SSD 只 TRIM，机械盘才整理，未知介质不动。勾选后点紫色按钮。'
+}
+function Scan-BigDupSpecial {
+    Scan-BigFiles
+    Scan-Duplicates
+    Set-Status '大文件/重复文件专清扫完：大文件和重复组都在列表里，重复每组至少留一份，勾选删除先进隔离区。'
+}
+function Scan-WeChatQq {
+    Set-ScanButtons $false; Remove-RowsByType @('微信QQ专清','聊天数据提示')
+    Set-Status '正在扫微信/QQ 缓存（只清缓存，不碰聊天记录）……'; Pump-UI
+    $patterns = @(
+        @{ N='微信缓存'; P=(Join-Path $env:USERPROFILE 'Documents\xwechat_files\*\cache') },
+        @{ N='微信临时文件'; P=(Join-Path $env:USERPROFILE 'Documents\xwechat_files\*\temp') },
+        @{ N='微信小程序缓存'; P=(Join-Path $env:APPDATA 'Tencent\xwechat\*\cache') },
+        @{ N='微信聊天缓存'; P=(Join-Path $env:USERPROFILE 'Documents\WeChat Files\*\FileStorage\Cache') },
+        @{ N='微信临时文件'; P=(Join-Path $env:USERPROFILE 'Documents\WeChat Files\*\FileStorage\Temp') },
+        @{ N='QQ 临时文件'; P=(Join-Path $env:APPDATA 'Tencent\QQ\Temp') },
+        @{ N='QQ 网页缓存'; P=(Join-Path $env:USERPROFILE 'Documents\Tencent Files\*\AppWebCache') },
+        @{ N='QQ 缓存'; P=(Join-Path $env:USERPROFILE 'Documents\Tencent Files\*\nt_qq\nt_data\Cache') },
+        @{ N='QQ 临时文件'; P=(Join-Path $env:USERPROFILE 'Documents\Tencent Files\*\nt_qq\nt_data\Temp') },
+        @{ N='QQ 界面缓存'; P=(Join-Path $env:LOCALAPPDATA 'Tencent\QQ\User Data\*\Cache') }
+    )
+    [long]$total = 0; $n = 0
+    foreach ($pat in $patterns) {
+        foreach ($dir in @(Get-ChildItem -Path $pat.P -Directory -Force -ErrorAction SilentlyContinue)) {
+            if (Test-IsReparsePoint $dir.FullName) { continue }
+            $size = Get-PathSize $dir.FullName $null
+            if ($size -le 0) { continue }
+            Add-Row '微信QQ专清' $pat.N $dir.FullName ([long]$size) "只清缓存/临时文件，不删聊天记录和收发文件。先关微信/QQ再清。路径：$($dir.FullName)" $false 'CacheFolder' ''
+            $total += [long]$size; $n++; Pump-UI
+        }
+    }
+    $dataHints = @(
+        @{ N='微信聊天数据（只提示）'; P=(Join-Path $env:USERPROFILE 'Documents\xwechat_files\*') },
+        @{ N='微信聊天图片（只提示）'; P=(Join-Path $env:USERPROFILE 'Documents\WeChat Files\*\FileStorage\Image') },
+        @{ N='微信聊天文件（只提示）'; P=(Join-Path $env:USERPROFILE 'Documents\WeChat Files\*\FileStorage\File') },
+        @{ N='微信聊天视频（只提示）'; P=(Join-Path $env:USERPROFILE 'Documents\WeChat Files\*\FileStorage\Video') },
+        @{ N='QQ 接收文件（只提示）'; P=(Join-Path $env:USERPROFILE 'Documents\Tencent Files\*\FileRecv') },
+        @{ N='QQ 聊天文件（只提示）'; P=(Join-Path $env:USERPROFILE 'Documents\Tencent Files\*\nt_qq\nt_data\File') },
+        @{ N='QQ 聊天图片（只提示）'; P=(Join-Path $env:USERPROFILE 'Documents\Tencent Files\*\nt_qq\nt_data\Pic') },
+        @{ N='QQ 聊天视频（只提示）'; P=(Join-Path $env:USERPROFILE 'Documents\Tencent Files\*\nt_qq\nt_data\Video') }
+    )
+    foreach ($h in $dataHints) {
+        foreach ($dir in @(Get-ChildItem -Path $h.P -Directory -Force -ErrorAction SilentlyContinue)) {
+            $size = Get-PathSize $dir.FullName $null
+            if ($size -le 0) { continue }
+            Add-Row '聊天数据提示' $h.N $dir.FullName ([long]$size) "这是聊天记录/收发文件原件，只看占用不删除。要腾地方用软件搬家整目录搬走，或在微信/QQ里自己清。路径：$($dir.FullName)" $false 'None' ''
+            Pump-UI
+        }
+    }
+    Sort-Rows; Set-ScanButtons $true
+    Set-Status "微信/QQ专清扫完：可清缓存 $n 处约 $(Format-Size $total)，聊天数据只提示不删。勾缓存项点一键瘦身删。"
+}
+
+
+# ---------- v73 A级深挖: 硬件监控/驱动备份回滚/游戏加速/Defender/网络/蓝屏/护眼/固件只读 ----------
+function Scan-Hardware {
+    Set-ScanButtons $false; Remove-RowsByType @('硬件监控')
+    Set-Status '正在读硬件监控（温度/占用/电池）……'; Pump-UI
+    try {
+        $cs = Get-CimInstance Win32_ComputerSystem -ErrorAction SilentlyContinue
+        $bios = Get-CimInstance Win32_BIOS -ErrorAction SilentlyContinue
+        $board = Get-CimInstance Win32_BaseBoard -ErrorAction SilentlyContinue
+        if ($cs) { Add-Row '硬件监控' '机型' '' 0 "$($cs.Manufacturer) $($cs.Model)，主板 $($board.Product)，BIOS $($bios.SMBIOSBIOSVersion)（$($bios.ReleaseDate)）。" $false 'None' '' }
+        $cpu = Get-CimInstance Win32_Processor -ErrorAction SilentlyContinue | Select-Object -First 1
+        if ($cpu) {
+            $load = $cpu.LoadPercentage
+            try { $load = [Math]::Round((Get-Counter '\Processor(_Total)\% Processor Time' -ErrorAction Stop).CounterSamples[0].CookedValue,0) } catch { }
+            Add-Row '硬件监控' 'CPU' '' 0 "$($cpu.Name)，$($cpu.NumberOfCores) 核 $($cpu.NumberOfLogicalProcessors) 线程，当前占用约 $load%，主频 $($cpu.CurrentClockSpeed)/$($cpu.MaxClockSpeed) MHz。" $false 'None' ''
+        }
+        $cpuTemp = $null
+        try {
+            $tz = Get-CimInstance -Namespace 'root\wmi' -ClassName MSAcpi_ThermalZoneTemperature -ErrorAction Stop | Select-Object -First 1
+            if ($tz) { $cpuTemp = [Math]::Round($tz.CurrentTemperature / 10 - 273.15, 0) }
+        } catch { }
+        if ($null -ne $cpuTemp -and $cpuTemp -gt 0 -and $cpuTemp -lt 130) {
+            Add-Row '硬件监控' 'CPU 温度（ACPI）' '' 0 "约 $cpuTemp°C。ACPI 读数常不准，只看趋势；准确温度去 Legion Zone 看。" $false 'None' ''
+        } else {
+            Add-Row '硬件监控' 'CPU 温度' '' 0 '这台机器 ACPI 没给出可信温度，不编数；去 Legion Zone 看实时温度。' $false 'None' ''
+        }
+        $smi = Get-Command nvidia-smi.exe -ErrorAction SilentlyContinue
+        if (-not $smi) { $smiPath = Join-Path $env:SystemRoot 'System32\nvidia-smi.exe'; if (Test-Path -LiteralPath $smiPath) { $smi = @{ Source = $smiPath } } }
+        if ($smi) {
+            try {
+                $out = & $smi.Source '--query-gpu=name,temperature.gpu,utilization.gpu,memory.used,memory.total,power.draw,clocks.sm' '--format=csv,noheader,nounits' 2>$null | Select-Object -First 1
+                if ($out) {
+                    $f = $out -split ',\s*'
+                    Add-Row '硬件监控' 'GPU（nvidia-smi）' '' 0 "$($f[0])，温度 $($f[1])°C，占用 $($f[2])%，显存 $($f[3])/$($f[4]) MB，功耗 $($f[5]) W，核心频率 $($f[6]) MHz。" $false 'None' ''
+                }
+            } catch { }
+        } else {
+            foreach ($g in @(Get-CimInstance Win32_VideoController -ErrorAction SilentlyContinue)) {
+                Add-Row '硬件监控' '显卡' '' 0 "$($g.Name)，驱动 $($g.DriverVersion)，刷新率 $($g.CurrentRefreshRate) Hz。没找到 nvidia-smi，温度读不到。" $false 'None' ''
+            }
+        }
+        if ($cs) {
+            $totalGB = [Math]::Round($cs.TotalPhysicalMemory / 1GB, 1)
+            $os = Get-CimInstance Win32_OperatingSystem -ErrorAction SilentlyContinue
+            $freeGB = if ($os) { [Math]::Round($os.FreePhysicalMemory / 1MB, 1) } else { 0 }
+            Add-Row '硬件监控' '内存' '' 0 "共 $totalGB GB，空闲约 $freeGB GB，已用约 $([Math]::Round($totalGB-$freeGB,1)) GB。" $false 'None' ''
+            foreach ($m in @(Get-CimInstance Win32_PhysicalMemory -ErrorAction SilentlyContinue)) {
+                Add-Row '硬件监控' '内存条' '' ([long]$m.Capacity) "$($m.Manufacturer) $([Math]::Round($m.Capacity/1GB,0)) GB，频率 $($m.Speed) MHz，插槽 $($m.DeviceLocator)。" $false 'None' ''
+            }
+        }
+        foreach ($d in [IO.DriveInfo]::GetDrives()) {
+            try {
+                if ($d.DriveType -ne [IO.DriveType]::Fixed -or -not $d.IsReady) { continue }
+                Add-Row '硬件监控' "$($d.Name.TrimEnd('\')) 盘" '' ([long]$d.AvailableFreeSpace) "剩 $(Format-Size $d.AvailableFreeSpace) / 共 $(Format-Size $d.TotalSize)，文件系统 $($d.DriveFormat)。" $false 'None' ''
+            } catch { }
+        }
+        try {
+            $batt = Get-CimInstance -Namespace 'root\wmi' -ClassName BatteryStaticData -ErrorAction Stop | Select-Object -First 1
+            $full = Get-CimInstance -Namespace 'root\wmi' -ClassName BatteryFullChargedCapacity -ErrorAction Stop | Select-Object -First 1
+            $cycle = $null
+            try { $cycle = (Get-CimInstance -Namespace 'root\wmi' -ClassName BatteryCycleCount -ErrorAction Stop | Select-Object -First 1).CycleCount } catch { }
+            if ($batt -and $full -and $batt.DesignedCapacity -gt 0) {
+                $wear = [Math]::Round((1 - $full.FullChargedCapacity / $batt.DesignedCapacity) * 100, 1)
+                Add-Row '硬件监控' '电池' '' 0 "设计 $($batt.DesignedCapacity) mWh，满充 $($full.FullChargedCapacity) mWh，损耗 $wear%$(if ($null -ne $cycle) { "，循环 $cycle 次" })。养护/快充模式在固件状态里看。" $false 'None' ''
+            }
+        } catch { }
+        $up = (Get-Date) - (Get-CimInstance Win32_OperatingSystem -ErrorAction SilentlyContinue).LastBootUpTime
+        Add-Row '硬件监控' '风扇转速 / 开机时长' '' 0 "风扇转速是联想 EC 私有接口，读不到不编数，去 Legion Zone 看。本次已开机 $([Math]::Floor($up.TotalHours)) 小时 $($up.Minutes) 分钟。" $false 'None' ''
+    } catch {
+        Add-Row '硬件监控' '硬件监控' '' 0 "读取出错：$($_.Exception.Message)" $false 'None' ''
+    }
+    Set-ScanButtons $true; Set-Status '硬件监控读完。温度/风扇读不到的如实标了，不编数。'
+}
+function Scan-DriverBackup {
+    Set-ScanButtons $false; Remove-RowsByType @('驱动备份')
+    Set-Status '正在看驱动备份和异常设备……'; Pump-UI
+    $backupRoot = Join-Path $env:USERPROFILE 'XiaoyuCleanerDriverBackup'
+    Add-Row '驱动备份' '备份全部驱动' '' 0 "勾选后点紫色按钮，用 pnputil 把全部第三方驱动导出到 $backupRoot\时间戳（要管理员，几分钟）。换驱动/重装前先备份。" $false 'SysFix' 'FixDriverBackupAll'
+    if (Test-Path -LiteralPath $backupRoot) {
+        foreach ($dir in @(Get-ChildItem -LiteralPath $backupRoot -Directory -Force -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending)) {
+            $infCount = @(Get-ChildItem -LiteralPath $dir.FullName -Filter '*.inf' -File -Recurse -Attributes !ReparsePoint -ErrorAction SilentlyContinue).Count
+            $extra = 'FixDriverRestore:' + (ConvertTo-B64 $dir.FullName)
+            Add-Row '驱动备份' "回滚备份 $($dir.Name)" $dir.FullName (Get-PathSize $dir.FullName $null) "里面 $infCount 个驱动包。勾选后点紫色按钮用 pnputil 装回这批驱动（要管理员，会覆盖当前驱动，慎勾）。" $false 'SysFix' $extra
+        }
+    }
+    try {
+        foreach ($dev in @(Get-PnpDevice -ErrorAction Stop | Where-Object { $_.Status -ne 'OK' -and $_.Status -ne 'Unknown' } | Select-Object -First 20)) {
+            Add-Row '驱动备份' "异常设备：$($dev.FriendlyName)" '' 0 "状态 $($dev.Status)，类别 $($dev.Class)。勾选打开设备管理器看，或先备份驱动再去联想官网按机型下原厂驱动。" $false 'SysFix' 'OpenDeviceMgr'
+        }
+    } catch { }
+    Add-Row '驱动备份' 'Windows 可选更新（驱动）' '' 0 '勾选打开 Windows 更新，可选更新里常有官方驱动。原厂匹配驱动去联想官网按机型下，别用驱动精灵。' $false 'SysFix' 'OpenUrl:ms-settings:windowsupdate'
+    Set-ScanButtons $true; Set-Status '驱动备份看完：先备份再换驱动，出事能回滚。'
+}
+function Scan-GameBoost {
+    Set-ScanButtons $false; Remove-RowsByType @('游戏加速')
+    Set-Status '正在列游戏加速可选项（逐个勾，不自动关）……'; Pump-UI
+    $protected = @('System','Registry','smss','csrss','wininit','winlogon','services','lsass','svchost','dwm','explorer','MsMpEng','HipsDaemon','HipsTray','fontdrvhost','Memory Compression','Secure System','Idle','LegionZone','LenovoPcManager')
+    foreach ($proc in (@(Get-CachedProcesses 10) | Where-Object { $protected -notcontains $_.ProcessName } | Sort-Object { $_.WorkingSet64 } -Descending | Select-Object -First 15)) {
+        $extra = "KillProcess:$($proc.Id):$($proc.ProcessName):$(try { $proc.StartTime.Ticks } catch { 0 })"
+        Add-Row '游戏加速' "关后台：$($proc.ProcessName) (PID $($proc.Id))" '' ([long]$proc.WorkingSet64) '占内存大户。勾选后点紫色按钮结束它释放内存，没保存的内容会丢，逐个确认别乱关游戏本身。' $false 'SysFix' $extra
+    }
+    Add-Row '游戏加速' '切高性能电源计划' '' 0 '打游戏插电用，帧率更稳但更热更耗电。玩完勾下面平衡计划切回。' $false 'SysFix' 'PowerPlan:8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c'
+    Add-Row '游戏加速' '切回平衡电源计划' '' 0 '日常用这个，省电安静。' $false 'SysFix' 'PowerPlan:381b4222-f694-41f0-9685-ff5bb260df2e'
+    Add-Row '游戏加速' '打开游戏模式' '' 0 'Windows 游戏模式，减少后台打扰，可在设置关回。' $false 'SysFix' 'FixGameMode'
+    Add-Row '游戏加速' '关后台游戏录制' '' 0 '关 GameDVR 后台录制，少占一点性能，可在设置-游戏里开回。' $false 'SysFix' 'FixGameDvr'
+    Set-ScanButtons $true; Set-Status '游戏加速列完：关后台逐个勾，电源计划玩完记得切回平衡。性能模式（安静/均衡/野兽）去 Legion Zone 切。'
+}
+function Scan-Defender {
+    Set-ScanButtons $false; Remove-RowsByType @('病毒扫描')
+    Set-Status '正在读 Defender 状态……'; Pump-UI
+    try {
+        $st = Get-MpComputerStatus -ErrorAction Stop
+        Add-Row '病毒扫描' 'Defender 状态' '' 0 "运行模式 $($st.AMRunningMode)，实时防护 $($st.RealTimeProtectionEnabled)，病毒库版本 $($st.AntivirusSignatureVersion)（$($st.AntivirusSignatureLastUpdated)），上次快速扫描 $($st.QuickScanEndTime)，上次全盘 $($st.FullScanEndTime)。装了火绒时 Defender 多半被动让位，扫描以火绒为准。" $false 'None' ''
+    } catch {
+        Add-Row '病毒扫描' 'Defender 状态' '' 0 "没读到 Defender 状态（可能被火绒接管）：$($_.Exception.Message)" $false 'None' ''
+    }
+    Add-Row '病毒扫描' 'Defender 快速扫描' '' 0 '用微软官方引擎扫常见藏毒位置，几分钟。勾选后点紫色按钮。' $false 'SysFix' 'FixDefenderQuick'
+    Add-Row '病毒扫描' 'Defender 全盘扫描' '' 0 '扫全部文件，可能一小时以上，插电再跑。勾选后点紫色按钮。' $false 'SysFix' 'FixDefenderFull'
+    Add-Row '病毒扫描' '更新病毒库' '' 0 '先更新病毒库再扫描更准。' $false 'SysFix' 'FixDefenderUpdate'
+    try {
+        foreach ($th in @(Get-MpThreatDetection -ErrorAction Stop | Sort-Object InitialDetectionTime -Descending | Select-Object -First 10)) {
+            Add-Row '病毒扫描' "威胁记录 $($th.ThreatID)" '' 0 "时间 $($th.InitialDetectionTime)，资源 $($th.Resources -join '；')。只看记录，处理去 Windows 安全中心。" $false 'None' ''
+        }
+    } catch { }
+    Set-ScanButtons $true; Set-Status 'Defender 看完。不自建杀毒引擎，调用官方扫描；火绒在时以火绒为准。'
+}
+function Scan-Network {
+    Set-ScanButtons $false; Remove-RowsByType @('网络测速')
+    Set-Status '正在看网卡、连接占用……'; Pump-UI
+    try {
+        foreach ($ad in @(Get-NetAdapter -ErrorAction Stop | Where-Object { $_.Status -eq 'Up' })) {
+            $statText = ''
+            try {
+                $ns = Get-NetAdapterStatistics -Name $ad.Name -ErrorAction Stop
+                $statText = "累计接收 $(Format-Size ([long]$ns.ReceivedBytes))，发送 $(Format-Size ([long]$ns.SentBytes))。"
+            } catch { }
+            Add-Row '网络测速' "网卡：$($ad.Name)" '' 0 "$($ad.InterfaceDescription)，速率 $($ad.LinkSpeed)。$statText" $false 'None' ''
+        }
+    } catch { }
+    try {
+        $conns = @(Get-NetTCPConnection -State Established -ErrorAction Stop)
+        foreach ($grp in ($conns | Group-Object OwningProcess | Sort-Object Count -Descending | Select-Object -First 15)) {
+            $pname = try { (Get-Process -Id ([int]$grp.Name) -ErrorAction Stop).ProcessName } catch { "PID $($grp.Name)" }
+            Add-Row '网络测速' "连接占用：$pname" '' 0 "当前 $($grp.Count) 条已建立连接。连接多不等于流量大，看着眼生再查。" $false 'None' ''
+        }
+    } catch { }
+    Add-Row '网络测速' '宽带测速（下载约25MB）' '' 0 '勾选后点紫色按钮，用 Cloudflare 测速点下约 25MB 算下载速度，会用一点流量，代理开着测的是代理速度。' $false 'SysFix' 'FixNetSpeed'
+    Add-Row '网络测速' '刷新 DNS 缓存' '' 0 '网页打不开但 QQ 能上时勾这个，不改 DNS 服务器。' $false 'SysFix' 'FixDnsFlush'
+    Set-ScanButtons $true; Set-Status '网络看完：测速勾选后点紫色按钮，占用看连接数排行。'
+}
+function Scan-Bsod {
+    Set-ScanButtons $false; Remove-RowsByType @('蓝屏解析')
+    Set-Status '正在解析蓝屏记录……'; Pump-UI
+    $dumpDir = Join-Path $env:SystemRoot 'Minidump'
+    $dumps = @()
+    if (Test-Path -LiteralPath $dumpDir) { $dumps = @(Get-ChildItem -LiteralPath $dumpDir -Filter '*.dmp' -File -Force -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending) }
+    if ($dumps.Count -eq 0) {
+        Add-Row '蓝屏解析' '蓝屏转储' '' 0 '没找到 minidump，近期没蓝屏或转储被清过。' $false 'None' ''
+    }
+    foreach ($d in ($dumps | Select-Object -First 10)) {
+        $suspects = ''
+        try {
+            $bytes = [IO.File]::ReadAllBytes($d.FullName)
+            $ascii = [Text.Encoding]::ASCII.GetString($bytes)
+            $sysNames = [regex]::Matches($ascii, '[A-Za-z0-9_\-]{3,40}\.sys') | ForEach-Object { $_.Value.ToLowerInvariant() } |
+                Where-Object { $_ -notin @('ntoskrnl.exe.sys') } | Group-Object | Sort-Object Count -Descending | Select-Object -First 5
+            if ($sysNames) { $suspects = '转储里出现较多的驱动：' + (($sysNames | ForEach-Object { "$($_.Name)×$($_.Count)" }) -join '、') + '（只是线索，不等于它就是元凶）。' }
+        } catch { }
+        Add-Row '蓝屏解析' "蓝屏转储 $($d.Name)" $d.FullName ([long]$d.Length) "时间 $($d.LastWriteTime.ToString('yyyy-MM-dd HH:mm'))。$suspects 完整解析要 WinDbg，先看下面错误码和最近装的驱动/更新。" $false 'None' ''
+        Pump-UI
+    }
+    try {
+        $events = @(Get-WinEvent -FilterHashtable @{ LogName='System'; Id=1001; ProviderName='Microsoft-Windows-WER-SystemErrorReporting' } -MaxEvents 5 -ErrorAction Stop)
+        foreach ($ev in $events) {
+            $msg = ($ev.Message -replace '\s+', ' ')
+            if ($msg.Length -gt 300) { $msg = $msg.Substring(0,300) + '…' }
+            Add-Row '蓝屏解析' "蓝屏事件 $($ev.TimeCreated.ToString('yyyy-MM-dd HH:mm'))" '' 0 $msg $false 'None' ''
+        }
+    } catch { }
+    $memDump = Join-Path $env:SystemRoot 'MEMORY.DMP'
+    if (Test-Path -LiteralPath $memDump) {
+        Add-Row '蓝屏解析' '大转储 MEMORY.DMP' $memDump ([long](Get-Item -LiteralPath $memDump -Force).Length) '蓝屏大转储，只提示不删，排查完去垃圾清理勾。' $false 'None' ''
+    }
+    Add-Row '蓝屏解析' '导出近7天系统错误' '' 0 '勾选后点紫色按钮，导出到桌面文本，截图发小鱼一起看。' $false 'SysFix' 'FixEventLog'
+    Set-ScanButtons $true; Set-Status '蓝屏解析看完：错误码+疑似驱动只是线索，别急着删驱动，先备份。'
+}
+function Scan-EyeCare {
+    Set-ScanButtons $false; Remove-RowsByType @('护眼')
+    Set-Status '正在看护眼开关……'; Pump-UI
+    $bright = $null
+    try { $bright = (Get-CimInstance -Namespace 'root\wmi' -ClassName WmiMonitorBrightness -ErrorAction Stop | Select-Object -First 1).CurrentBrightness } catch { }
+    Add-Row '护眼' '当前亮度' '' 0 $(if ($null -ne $bright) { "屏幕亮度 $bright%。晚上建议 50% 以下。" } else { '没读到亮度（外接显示器多半读不到），用显示器按键调。' }) $false 'None' ''
+    Add-Row '护眼' '亮度调到 50%' '' 0 '勾选后点紫色按钮调笔记本屏幕亮度。' $false 'SysFix' 'FixBrightness:50'
+    Add-Row '护眼' '亮度调到 80%' '' 0 '白天看不清时调回。' $false 'SysFix' 'FixBrightness:80'
+    $appsLight = (Get-ItemProperty -Path 'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Themes\Personalize' -ErrorAction SilentlyContinue).AppsUseLightTheme
+    Add-Row '护眼' '应用深色模式' '' 0 "当前应用主题：$(if ($appsLight -eq 0) { '深色' } else { '浅色' })。勾选后点紫色按钮切深色，护眼不刺眼。" $false 'SysFix' 'FixDarkMode:0'
+    Add-Row '护眼' '应用浅色模式' '' 0 '切回浅色。' $false 'SysFix' 'FixDarkMode:1'
+    Add-Row '护眼' '夜间模式（防蓝光）设置' '' 0 '勾选打开系统夜间模式设置，色温和定时在那调（注册表硬改容易失效，走官方入口）。' $false 'SysFix' 'OpenUrl:ms-settings:nightlight'
+    Set-ScanButtons $true; Set-Status '护眼看完：亮度/深色直接勾，夜间模式走系统设置。'
+}
+function Scan-Firmware {
+    Set-ScanButtons $false; Remove-RowsByType @('固件状态')
+    Set-Status '正在只读看固件状态（不改任何设置）……'; Pump-UI
+    try {
+        $cs = Get-CimInstance Win32_ComputerSystem -ErrorAction SilentlyContinue
+        $bios = Get-CimInstance Win32_BIOS -ErrorAction SilentlyContinue
+        Add-Row '固件状态' '机型/BIOS' '' 0 "$($cs.Manufacturer) $($cs.Model)，BIOS $($bios.SMBIOSBIOSVersion)。刷 BIOS 绝不代劳，去联想官网。" $false 'None' ''
+        $planOut = powercfg /getactivescheme 2>$null
+        Add-Row '固件状态' '当前电源计划' '' 0 "$(($planOut -join ' ').Trim())。性能模式（安静/均衡/野兽 Fn+Q）是固件控制，只读不到可信值，去 Legion Zone 看和切，我们不抢控制。" $false 'None' ''
+        $gpus = @(Get-CimInstance Win32_VideoController -ErrorAction SilentlyContinue)
+        $gpuNames = ($gpus | ForEach-Object { "$($_.Name) $($_.CurrentRefreshRate)Hz" }) -join '；'
+        $modeText = if ($gpus.Count -ge 2) { '核显+独显都在，多半混合模式' } else { '只看到一张显卡，可能是独显直连或核显模式' }
+        Add-Row '固件状态' '显卡模式（推测）' '' 0 "$gpuNames。$modeText，准确模式和切换去 Legion Zone（部分切换要重启），我们只读不写。" $false 'None' ''
+        $found = @()
+        foreach ($cls in @('LENOVO_GAMEZONE_DATA','Lenovo_BiosSetting','LENOVO_BATTERY_DATA')) {
+            try {
+                $obj = Get-CimInstance -Namespace 'root\WMI' -ClassName $cls -ErrorAction Stop | Select-Object -First 1
+                if ($obj) {
+                    $props = @($obj.PSObject.Properties | Where-Object { $_.Name -notmatch '^PS|InstanceName|Active' } | Select-Object -First 8 | ForEach-Object { "$($_.Name)=$($_.Value)" })
+                    if ($props) { $found += "$cls：$($props -join '，')" }
+                }
+            } catch { }
+        }
+        if ($found) {
+            Add-Row '固件状态' '联想 WMI 只读数据' '' 0 (($found -join '；') + '。只读显示，不写固件。') $false 'None' ''
+        } else {
+            Add-Row '固件状态' '联想 WMI' '' 0 '没读到联想私有 WMI 数据（接口未暴露或需官方服务），性能/充电模式去 Legion Zone 看，我们不硬碰固件。' $false 'None' ''
+        }
+        Add-Row '固件状态' '充电养护/快充' '' 0 '养护阈值和快充是固件控制，只读显示不了可信状态，去 Legion Zone/联想管家看和改。电池健康去硬件监控看。' $false 'None' ''
+        Add-Row '固件状态' 'Always-on USB / Fn锁 / Win键锁' '' 0 '固件开关，只读不改，去 Legion Zone 或 BIOS 改。' $false 'None' ''
+    } catch {
+        Add-Row '固件状态' '固件状态' '' 0 "读取出错：$($_.Exception.Message)" $false 'None' ''
+    }
+    Set-ScanButtons $true; Set-Status '固件状态只读看完，没改任何固件设置。'
+}
+
 # ---------- v55 修复引擎 ----------
 function Get-FixDescription([string]$code) {
     switch -Regex ($code) {
@@ -4484,6 +5111,19 @@ function Get-FixDescription([string]$code) {
         '^OpenHosts$' { return '用记事本打开 Hosts 文件' }
         '^PowerPlan:' { return '切换到这个电源计划（笔记本注意耗电发热）' }
         '^FixUltimatePlan$' { return '添加并切换卓越性能计划（耗电发热，插电用）' }
+        '^MoveJunction:' { return '把这个目录复制到其它盘小鱼搬家，校验通过后原位置留联接（junction），软件照常打开；有备份记录可回滚，搬前先关对应软件' }
+        '^MoveFile:' { return '把这个大文件复制到其它盘小鱼搬家\大文件，哈希校验通过才删源文件' }
+        '^FixTrim:([A-Z])$' { return "对 $($Matches[1]) 盘 SSD 只做 TRIM 回收（绝不碎片整理，要管理员）" }
+        '^FixDefrag:([A-Z])$' { return "对 $($Matches[1]) 盘机械盘做碎片整理（要管理员，可能很久，别关机）" }
+        '^FixComponentCleanup$' { return '官方 DISM 组件清理 WinSxS 冗余组件（可能十几分钟，之后不能卸载已装更新）' }
+        '^FixDriverBackupAll$' { return 'pnputil 导出全部第三方驱动到备份目录（要管理员）' }
+        '^FixDriverRestore:' { return 'pnputil 装回这批备份驱动（要管理员，会覆盖当前驱动）' }
+        '^FixDefenderQuick$' { return 'Defender 官方引擎快速扫描' }
+        '^FixDefenderFull$' { return 'Defender 官方引擎全盘扫描（可能一小时以上）' }
+        '^FixDefenderUpdate$' { return '更新 Defender 病毒库' }
+        '^FixNetSpeed$' { return '下载约25MB测宽带下载速度（用一点流量）' }
+        '^FixBrightness:(\d+)$' { return "笔记本屏幕亮度调到 $($Matches[1])%" }
+        '^FixDarkMode:(0|1)$' { return $(if ($Matches[1] -eq '0') { '应用切深色模式' } else { '应用切浅色模式' }) }
         default { return $code }
     }
 }
@@ -4887,6 +5527,201 @@ function Invoke-OneFix([string]$code) {
             if ($guid) { powercfg /setactive $guid | Out-Null }
             return '卓越性能计划已添加并切换（插电用，耗电发热）'
         }
+
+        '^MoveJunction:(.+)$' {
+            $parts = (ConvertFrom-B64 $Matches[1]) -split "`t", 2
+            $srcPath = $parts[0].TrimEnd('\'); $category = if ($parts[1] -in @('游戏','软件')) { $parts[1] } else { '软件' }
+            if (-not (Test-Path -LiteralPath $srcPath -PathType Container)) { throw "要搬的目录不存在了：$srcPath" }
+            if (Test-ProtectedPath $srcPath) { throw '受保护目录，已拒绝搬家' }
+            if (Test-DangerousPath $srcPath) { throw '系统关键/登录态目录，已拒绝搬家' }
+            if (Test-IsReparsePoint $srcPath) { throw '已经是联接了，不用再搬' }
+            if (Test-AncestorReparse $srcPath) { throw '祖先目录是联接，已拒绝搬家保平安' }
+            if ($srcPath -notlike "$env:SystemDrive\*") { throw '只搬 C 盘目录到其它盘' }
+            if (($srcPath -like "$env:ProgramFiles\*" -or $srcPath -like "${env:ProgramFiles(x86)}\*") -and -not (Test-IsAdmin)) { throw 'Program Files 里的软件搬家要管理员权限，请先点「管理员重启」' }
+            if (Test-NestedReparse $srcPath) { throw '目录里面有联接/符号链接，整搬会丢链接，已拒绝；先手动处理里面的链接' }
+            $runningNames = @()
+            foreach ($proc in @(Get-Process -ErrorAction SilentlyContinue)) {
+                try {
+                    if ($proc.Path -and $proc.Path.StartsWith($srcPath + '\', [StringComparison]::OrdinalIgnoreCase)) { $runningNames += $proc.ProcessName }
+                } catch { }
+            }
+            $knownProc = @{ 'xwechat|WeChat Files'=@('WeChat','xwechat'); 'Tencent\\QQ'=@('QQ'); 'WeGame'=@('WeGame'); 'Steam'=@('steam'); 'OneDrive'=@('OneDrive') }
+            foreach ($kp in $knownProc.Keys) {
+                if ($srcPath -match $kp) {
+                    foreach ($pn in $knownProc[$kp]) { if (Get-Process -Name $pn -ErrorAction SilentlyContinue) { $runningNames += $pn } }
+                }
+            }
+            if ($runningNames.Count -gt 0) { throw "对应软件还在运行（$(($runningNames | Select-Object -Unique) -join '、')），先彻底关掉再搬，免得文件被锁搬一半" }
+            $srcStats = Get-DirStats $srcPath
+            $destDrive = Get-MoveDestDrive ([long]$srcStats.Size)
+            if (-not $destDrive) { throw "没找到空间够的其它固定盘（要比 $(Format-Size ([long]$srcStats.Size)) 再多 1GB）" }
+            $leaf = [IO.Path]::GetFileName($srcPath) -replace '[\\/:*?"<>|]', '_'
+            $destParent = Join-Path $destDrive "小鱼搬家\$category"
+            $destPath = Join-Path $destParent $leaf
+            $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
+            if (Test-Path -LiteralPath $destPath) { $destPath = $destPath + '-' + $stamp }
+            if ($destPath.StartsWith($srcPath + '\', [StringComparison]::OrdinalIgnoreCase)) { throw '目标在源目录里面，已拒绝' }
+            $confirm = [System.Windows.Forms.MessageBox]::Show(
+                "确定搬家吗？`n`n从：$srcPath`n到：$destPath`n大小约 $(Format-Size ([long]$srcStats.Size))，共 $($srcStats.Count) 个文件。`n`n先复制并校验，校验通过才把原位置换成联接，软件照常打开。备份记录写到 XiaoyuCleaner-move-backup.txt，可回滚。搬前确认对应软件已关。", '确认搬家', 'YesNo', 'Warning', 'Button2')
+            if ($confirm -ne 'Yes') { throw '已取消搬家' }
+            if (-not (Test-Path -LiteralPath $destParent)) { New-Item -ItemType Directory -Path $destParent -Force | Out-Null }
+            if (Test-AncestorReparse $destParent) { throw '目标父目录是联接，已拒绝保平安' }
+            $backupFile = Join-Path $env:USERPROFILE 'XiaoyuCleaner-move-backup.txt'
+            Add-Content -LiteralPath $backupFile -Encoding UTF8 -Value ("{0} 搬家开始 源={1} 目标={2} 大小={3} 文件数={4} 回滚: 关软件后删原位置联接(只删联接本身), 再把目标目录移回原位置改回原名" -f (Get-Date -Format 'yyyy-MM-dd HH:mm:ss'), $srcPath, $destPath, $srcStats.Size, $srcStats.Count)
+            $robolog = Join-Path $env:TEMP ('XiaoyuCleaner-robocopy-' + $stamp + '.log')
+            $robo = Join-Path $env:SystemRoot 'System32\robocopy.exe'
+            $roboCode = Invoke-ProcessWithProgress $robo @($srcPath, $destPath, '/E', '/COPY:DAT', '/DCOPY:DAT', '/R:1', '/W:1', '/XJ', '/NP', '/NFL', '/NDL') "搬家复制 $leaf" $robolog '' 0 'Auto'
+            if ($roboCode -ge 8) { throw "复制失败（robocopy 退出码 $roboCode），源目录没动，目标副本在 $destPath 可手动删。日志在 $robolog" }
+            $destStats = Get-DirStats $destPath
+            if ($destStats.Count -ne $srcStats.Count -or $destStats.Size -ne $srcStats.Size) {
+                throw "校验对不上（源 $($srcStats.Count) 个/$(Format-Size ([long]$srcStats.Size))，目标 $($destStats.Count) 个/$(Format-Size ([long]$destStats.Size))），源目录没动，已取消切换。目标副本在 $destPath"
+            }
+            $oldPath = $srcPath + '.__xiaoyu_old_' + $stamp
+            Rename-Item -LiteralPath $srcPath -NewName ([IO.Path]::GetFileName($oldPath)) -Force -Confirm:$false -ErrorAction Stop
+            try {
+                New-Item -ItemType Junction -Path $srcPath -Target $destPath -ErrorAction Stop | Out-Null
+                $link = Get-Item -LiteralPath $srcPath -Force -ErrorAction Stop
+                if ($link.LinkType -ne 'Junction') { throw '联接创建后校验失败' }
+            } catch {
+                try { if (Test-Path -LiteralPath $srcPath) { [IO.Directory]::Delete($srcPath, $false) } } catch { }
+                Rename-Item -LiteralPath $oldPath -NewName ([IO.Path]::GetFileName($srcPath)) -Force -Confirm:$false -ErrorAction SilentlyContinue
+                throw "联接创建失败，已把原目录改回原名：$($_.Exception.Message)"
+            }
+            $remainNote = ''
+            try {
+                Remove-SafeItem $oldPath
+                if (Test-Path -LiteralPath $oldPath) { $remainNote = "旧副本还剩 $(Format-Size (Get-PathSize $oldPath $null -NoCache)) 没删掉（被占用），确认软件能正常打开后手动删 $oldPath 才真腾地方。" }
+            } catch { $remainNote = "旧副本没删掉（$($_.Exception.Message)），确认软件正常后手动删 $oldPath。" }
+            Add-Content -LiteralPath $backupFile -Encoding UTF8 -Value ("{0} 搬家完成 源={1} 目标={2}" -f (Get-Date -Format 'yyyy-MM-dd HH:mm:ss'), $srcPath, $destPath)
+            Write-Log "搬家完成 $srcPath -> $destPath"
+            return "已搬到 $destPath，原位置是联接，软件照常打开。$remainNote 备份记录在 $backupFile"
+        }
+        '^MoveFile:(.+)$' {
+            $srcFile = ConvertFrom-B64 $Matches[1]
+            if (-not (Test-Path -LiteralPath $srcFile -PathType Leaf)) { throw "要搬的文件不存在了：$srcFile" }
+            if (Test-ProtectedPath $srcFile) { throw '受保护文件，已拒绝搬家' }
+            if (Test-IsReparsePoint $srcFile) { throw '这是链接文件，已拒绝搬家' }
+            $fileInfo = Get-Item -LiteralPath $srcFile -Force
+            $destDrive = Get-MoveDestDrive ([long]$fileInfo.Length)
+            if (-not $destDrive) { throw '没找到空间够的其它固定盘' }
+            $destParent = Join-Path $destDrive '小鱼搬家\大文件'
+            $destFile = Join-Path $destParent $fileInfo.Name
+            if (Test-Path -LiteralPath $destFile) { $destFile = Join-Path $destParent ($fileInfo.BaseName + '-' + (Get-Date -Format 'yyyyMMdd-HHmmss') + $fileInfo.Extension) }
+            $confirm = [System.Windows.Forms.MessageBox]::Show(
+                "确定搬这个大文件吗？`n`n从：$srcFile`n到：$destFile`n大小 $(Format-Size ([long]$fileInfo.Length))。复制并哈希校验通过才删源文件。", '确认搬家', 'YesNo', 'Warning', 'Button2')
+            if ($confirm -ne 'Yes') { throw '已取消搬家' }
+            if (-not (Test-Path -LiteralPath $destParent)) { New-Item -ItemType Directory -Path $destParent -Force | Out-Null }
+            if (Test-AncestorReparse $destParent) { throw '目标父目录是联接，已拒绝保平安' }
+            $backupFile = Join-Path $env:USERPROFILE 'XiaoyuCleaner-move-backup.txt'
+            Add-Content -LiteralPath $backupFile -Encoding UTF8 -Value ("{0} 大文件搬家 源={1} 目标={2} 大小={3}" -f (Get-Date -Format 'yyyy-MM-dd HH:mm:ss'), $srcFile, $destFile, $fileInfo.Length)
+            Set-Status "正在复制大文件 $($fileInfo.Name)……"; Pump-UI
+            Copy-Item -LiteralPath $srcFile -Destination $destFile -Force -Confirm:$false -ErrorAction Stop
+            $srcHash = (Get-FileHash -LiteralPath $srcFile -Algorithm SHA256 -ErrorAction Stop).Hash
+            $destHash = (Get-FileHash -LiteralPath $destFile -Algorithm SHA256 -ErrorAction Stop).Hash
+            if ($srcHash -ne $destHash) { throw "哈希校验对不上，源文件没删，目标副本在 $destFile" }
+            Remove-Item -LiteralPath $srcFile -Force -Confirm:$false -ErrorAction Stop
+            Write-Log "大文件搬家 $srcFile -> $destFile"
+            return "已搬到 $destFile，哈希校验通过，源文件已删。备份记录在 $backupFile"
+        }
+        '^FixTrim:([A-Z])$' {
+            $letter = $Matches[1]
+            if (-not (Test-IsAdmin)) { throw 'TRIM 需要管理员权限，请先点「管理员重启」' }
+            $log = Join-Path $env:TEMP ('XiaoyuCleaner-trim-' + $letter + '-' + (Get-Date -Format 'yyyyMMdd-HHmmss') + '.log')
+            $code = Invoke-ProcessWithProgress (Join-Path $env:SystemRoot 'System32\defrag.exe') @("$letter`:", '/L', '/U', '/V') "$letter 盘 SSD TRIM" $log '' 0 'Auto'
+            if ($code -ne 0) { throw "TRIM 没成功（退出码 $code），日志在 $log" }
+            return "$letter 盘 SSD TRIM 完成（没做碎片整理）"
+        }
+        '^FixDefrag:([A-Z])$' {
+            $letter = $Matches[1]
+            if (-not (Test-IsAdmin)) { throw '碎片整理需要管理员权限，请先点「管理员重启」' }
+            $log = Join-Path $env:TEMP ('XiaoyuCleaner-defrag-' + $letter + '-' + (Get-Date -Format 'yyyyMMdd-HHmmss') + '.log')
+            $code = Invoke-ProcessWithProgress (Join-Path $env:SystemRoot 'System32\defrag.exe') @("$letter`:", '/U', '/V') "$letter 盘碎片整理" $log '' 0 'Auto'
+            if ($code -ne 0) { throw "碎片整理没成功（退出码 $code），日志在 $log" }
+            return "$letter 盘碎片整理完成"
+        }
+        '^FixComponentCleanup$' {
+            Invoke-ComponentCleanup
+            return 'WinSxS 组件清理已处理（看状态栏释放了多少）'
+        }
+
+        '^FixDriverBackupAll$' {
+            if (-not (Test-IsAdmin)) { throw '备份驱动要管理员权限，请先点「管理员重启」' }
+            $dest = Join-Path $env:USERPROFILE ('XiaoyuCleanerDriverBackup\' + (Get-Date -Format 'yyyyMMdd-HHmmss'))
+            New-Item -ItemType Directory -Path $dest -Force | Out-Null
+            $log = Join-Path $env:TEMP ('XiaoyuCleaner-driverbackup-' + (Get-Date -Format 'yyyyMMdd-HHmmss') + '.log')
+            $code = Invoke-ProcessWithProgress (Join-Path $env:SystemRoot 'System32\pnputil.exe') @('/export-driver','*',$dest) '备份全部驱动' $log '' 1800 'Auto'
+            $infCount = @(Get-ChildItem -LiteralPath $dest -Filter '*.inf' -File -Recurse -Attributes !ReparsePoint -ErrorAction SilentlyContinue).Count
+            if ($infCount -eq 0) { throw "驱动备份没导出任何驱动包（pnputil 退出码 $code），日志在 $log" }
+            Set-Content -LiteralPath (Join-Path $dest '回滚说明.txt') -Encoding UTF8 -Value "回滚方法: 小鱼清理-硬件监控-驱动备份/回滚, 勾选这个备份点应用; 或管理员终端 pnputil /add-driver `"$dest\*.inf`" /subdirs /install"
+            Write-Log "驱动备份完成 $dest 共 $infCount 个包"
+            return "驱动已备份到 $dest，共 $infCount 个驱动包"
+        }
+        '^FixDriverRestore:(.+)$' {
+            $srcDir = ConvertFrom-B64 $Matches[1]
+            $backupRoot = Join-Path $env:USERPROFILE 'XiaoyuCleanerDriverBackup'
+            if (-not $srcDir.StartsWith($backupRoot + '\', [StringComparison]::OrdinalIgnoreCase)) { throw '只能回滚小鱼备份目录里的驱动，已拒绝' }
+            if (-not (Test-Path -LiteralPath $srcDir)) { throw '备份目录不存在了' }
+            if (-not (Test-IsAdmin)) { throw '回滚驱动要管理员权限，请先点「管理员重启」' }
+            $confirm = [System.Windows.Forms.MessageBox]::Show(
+                "确定装回这批备份驱动吗？`n`n$srcDir`n`n会覆盖当前驱动，装错可能黑屏/没声音。先确认这是这台机器的备份。", '确认回滚驱动', 'YesNo', 'Warning', 'Button2')
+            if ($confirm -ne 'Yes') { throw '已取消回滚' }
+            $log = Join-Path $env:TEMP ('XiaoyuCleaner-driverrestore-' + (Get-Date -Format 'yyyyMMdd-HHmmss') + '.log')
+            $code = Invoke-ProcessWithProgress (Join-Path $env:SystemRoot 'System32\pnputil.exe') @('/add-driver',(Join-Path $srcDir '*.inf'),'/subdirs','/install') '回滚驱动' $log '' 1800 'Auto'
+            if ($code -ne 0 -and $code -ne 3010) { throw "驱动回滚没完全成功（pnputil 退出码 $code），日志在 $log，重启后再看设备状态" }
+            return "备份驱动已装回$(if ($code -eq 3010) { '，重启后完全生效' })"
+        }
+        '^FixDefender(Quick|Full)$' {
+            $scanType = if ($Matches[1] -eq 'Quick') { '1' } else { '2' }
+            $label = if ($Matches[1] -eq 'Quick') { 'Defender 快速扫描' } else { 'Defender 全盘扫描' }
+            $mp = $null
+            $platformDir = Join-Path $env:ProgramData 'Microsoft\Windows Defender\Platform'
+            if (Test-Path -LiteralPath $platformDir) {
+                $mp = Get-ChildItem -LiteralPath $platformDir -Directory -Force -ErrorAction SilentlyContinue | Sort-Object Name -Descending |
+                    ForEach-Object { Join-Path $_.FullName 'MpCmdRun.exe' } | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
+            }
+            if (-not $mp) { $fallback = Join-Path $env:ProgramFiles 'Windows Defender\MpCmdRun.exe'; if (Test-Path -LiteralPath $fallback) { $mp = $fallback } }
+            if (-not $mp) { throw '没找到 Defender 扫描程序 MpCmdRun.exe，可能被火绒接管，用火绒扫' }
+            $log = Join-Path $env:TEMP ('XiaoyuCleaner-defender-' + (Get-Date -Format 'yyyyMMdd-HHmmss') + '.log')
+            $timeout = if ($scanType -eq '1') { 3600 } else { 0 }
+            $code = Invoke-ProcessWithProgress $mp @('-Scan','-ScanType',$scanType) $label $log '' $timeout 'Auto'
+            if ($code -eq 0) { return "$label 完成，没发现威胁（以 Windows 安全中心为准）" }
+            if ($code -eq 2) { return "$label 完成，发现威胁并已处理，去 Windows 安全中心看详情" }
+            throw "$label 没成功（退出码 $code），可能 Defender 被火绒接管让位，用火绒扫。日志在 $log"
+        }
+        '^FixDefenderUpdate$' {
+            try { Update-MpSignature -ErrorAction Stop; return 'Defender 病毒库已更新' }
+            catch { throw "病毒库更新失败（可能被火绒接管或网络问题）：$($_.Exception.Message)" }
+        }
+        '^FixNetSpeed$' {
+            $tmp = Join-Path $env:TEMP ('XiaoyuCleaner-speedtest-' + [Guid]::NewGuid().ToString('N') + '.bin')
+            try {
+                Set-Status '正在测速：下载约 25MB……'; Pump-UI
+                $sw = [Diagnostics.Stopwatch]::StartNew()
+                Invoke-WebRequest -Uri 'https://speed.cloudflare.com/__down?bytes=25000000' -OutFile $tmp -UseBasicParsing -TimeoutSec 120 -ErrorAction Stop
+                $sw.Stop()
+                $bytes = (Get-Item -LiteralPath $tmp).Length
+                $mbps = [Math]::Round(($bytes * 8) / $sw.Elapsed.TotalSeconds / 1MB, 1)
+                return "下载测速约 $mbps Mbps（$([Math]::Round($bytes/1MB,1)) MB 用了 $([Math]::Round($sw.Elapsed.TotalSeconds,1)) 秒，代理开着测的是代理速度）"
+            } finally {
+                Remove-Item -LiteralPath $tmp -Force -Confirm:$false -ErrorAction SilentlyContinue
+            }
+        }
+        '^FixBrightness:(\d+)$' {
+            $level = [int]$Matches[1]
+            try {
+                $methods = Get-CimInstance -Namespace 'root\wmi' -ClassName WmiMonitorBrightnessMethods -ErrorAction Stop | Select-Object -First 1
+                Invoke-CimMethod -InputObject $methods -MethodName WmiSetBrightness -Arguments @{ Timeout = [uint32]1; Brightness = [byte]$level } -ErrorAction Stop | Out-Null
+                return "亮度已调到 $level%"
+            } catch { throw "亮度调不了（外接显示器或驱动不支持）：$($_.Exception.Message)" }
+        }
+        '^FixDarkMode:(0|1)$' {
+            $val = [int]$Matches[1]
+            $key = 'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Themes\Personalize'
+            if (-not (Test-Path $key)) { New-Item -Path $key -Force | Out-Null }
+            Set-ItemProperty -Path $key -Name 'AppsUseLightTheme' -Value $val -ErrorAction Stop
+            Set-ItemProperty -Path $key -Name 'SystemUsesLightTheme' -Value $val -ErrorAction SilentlyContinue
+            return $(if ($val -eq 0) { '已切深色模式（部分应用要重开才生效）' } else { '已切浅色模式' })
+        }
         default { throw "不认识的修复动作：$code" }
     }
 }
@@ -5096,7 +5931,7 @@ $btnAll.Add_Click({
     # 全选只勾安全缓存(绿色建议删且非高危)。残留/注册表/驱动/服务/数据目录等推测与高危项永不参与全选, 只能逐项手动勾。
     $safeCount = 0
     foreach ($i in $list.Items) {
-        $isSafe = ($i.Tag.Type -eq '缓存垃圾' -and $i.Tag.Level -eq 0 -and -not $i.Tag.HighRisk -and $i.Tag.Action -in @('CacheFolder','CacheFiles'))
+        $isSafe = ($i.Tag.Type -in @('缓存垃圾','推荐清理') -and $i.Tag.Level -eq 0 -and -not $i.Tag.HighRisk -and $i.Tag.Action -in @('CacheFolder','CacheFiles'))
         $i.Checked = $isSafe
         if ($isSafe) { $safeCount++ }
     }
@@ -5184,6 +6019,32 @@ $btnDriverPkg.Add_Click({ Start-BackgroundScan 'Scan-DriverPackages' $null })
 $btnAppx.Add_Click({ Start-BackgroundScan 'Scan-Appx' $null })
 $btnHosts.Add_Click({ Start-BackgroundScan 'Scan-Hosts' $null })
 $btnPower.Add_Click({ Start-BackgroundScan 'Scan-PowerPlans' $null })
+$btnDiskClean.Add_Click({ Start-BackgroundScan 'Scan-DiskClean' $null })
+$btnGameMove.Add_Click({ Start-BackgroundScan 'Scan-GameMove' $null })
+$btnSoftMove.Add_Click({ Start-BackgroundScan 'Scan-SoftwareMove' $null })
+$btnFragment.Add_Click({ Start-BackgroundScan 'Scan-Fragment' $null })
+$btnBigDup.Add_Click({ Start-BackgroundScan 'Scan-BigDupSpecial' $null })
+$btnWeQq.Add_Click({ Start-BackgroundScan 'Scan-WeChatQq' $null })
+$btnCleanDisk.Add_Click({ Clean-Selected })
+$btnRepairDisk.Add_Click({ Invoke-SysRepair })
+$btnDiskAll.Add_Click({
+    $safeCount = 0
+    foreach ($i in $list.Items) {
+        $isSafe = ($i.Tag.Type -in @('缓存垃圾','推荐清理') -and $i.Tag.Level -eq 0 -and -not $i.Tag.HighRisk -and $i.Tag.Action -in @('CacheFolder','CacheFiles'))
+        $i.Checked = $isSafe
+        if ($isSafe) { $safeCount++ }
+    }
+    Set-Status "已全选安全项 $safeCount 项。需确认/搬家/卸载等逐项手动勾。"
+})
+$btnHardware.Add_Click({ Start-BackgroundScan 'Scan-Hardware' $null })
+$btnDriverBak.Add_Click({ Start-BackgroundScan 'Scan-DriverBackup' $null })
+$btnGameBoost.Add_Click({ Start-BackgroundScan 'Scan-GameBoost' $null })
+$btnDefender.Add_Click({ Start-BackgroundScan 'Scan-Defender' $null })
+$btnNetwork.Add_Click({ Start-BackgroundScan 'Scan-Network' $null })
+$btnBsod.Add_Click({ Start-BackgroundScan 'Scan-Bsod' $null })
+$btnEye.Add_Click({ Start-BackgroundScan 'Scan-EyeCare' $null })
+$btnFirmware.Add_Click({ Start-BackgroundScan 'Scan-Firmware' $null })
+$btnRepairMon.Add_Click({ Invoke-SysRepair })
 $btnQuarantine.Add_Click({
     if (-not (Test-Path -LiteralPath $script:QuarantineRoot)) {
         New-Item -ItemType Directory -Path $script:QuarantineRoot -Force | Out-Null
