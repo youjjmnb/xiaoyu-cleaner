@@ -1,6 +1,6 @@
 ﻿@echo off
 chcp 65001 >nul
-title 小鱼电脑清理 v79
+title 小鱼电脑清理 v80
 if not defined XIAOYU_HIDDEN (set "XIAOYU_HIDDEN=1" & start "" /min "%~f0" & exit /b)
 set "XIAOYU_BAT=%~f0"
 echo 正在打开小鱼电脑清理，请稍等一下...
@@ -12,6 +12,7 @@ pause
 :done
 exit /b
 #__PS_START__
+# 小鱼电脑清理 v80（更新不用VPN: 更新源直连失败自动依次切国内镜像加速 gh-proxy/tvv/ghproxy.imciel/fastgit/github.ednovas/xsadwsd + jsDelivr CDN 兜底, 版本检查与bat下载都走同一套源顺序, 某个源读到旧版本号不误报最新、继续找更高版本, 找到新版即停; 校验不变: 大小/启动标记/版本号/语法解析/CRLF 全过才替换, 镜像给错文件校验不过自动换下一个源; 其余功能防线同v79）
 # 小鱼电脑清理 v79（修全面检测完成/点修复后弹 Unhandled exception Argument types do not match: Sort-Rows 排序键预先规范化为 int/long、Tag 类型写回、Texts 空值兜底、ForeColor/Font 类型校验后才赋值、列表重建失败恢复原行; Update-StatCards 颜色改显式分支赋值并守卫 Tag/SubItems; 字体字号显式 float; MessageBox 按钮/图标/默认按钮改显式枚举不再靠字符串转换; ScanTimer Tick 与 Invoke-SysRepair 外层 try/catch 记录日志+状态栏提示; 全局 ThreadException/UnhandledException 兜底不弹窗; 新增系统修复页一键勾选修复按钮: 一键勾选全部可修复的系统检测异常/注意项并走原确认弹窗+还原点流程; 其余功能防线同v78）
 # 小鱼电脑清理 v78（界面重建,去AI味: 删页标题下解释文字/删彩色左边框与徽章装饰/删紫色渐变与三等宽统计卡/删问候语与趋势文案, 文案平实; 参考火绒/微软电脑管家: 白底灰边框/单一蓝色主按钮/左导航灰底选中/工具栏式按钮行/首页一行数据汇总; 列表整行可点(FullRowSelect), 建议列只真异常标红其余灰字; 功能与防线同v77, 界面层重写）
 # 小鱼电脑清理 v77（界面仔细审: 导航单字圆圈换自绘线条真图标(房子/垃圾桶/硬盘/显示器/残留盒/盾牌/电源/锁/文件夹/应用格/工具箱, 不靠图标字体防缺字), 选中改浅靛底+左 accent 条+深字不再整条蓝紫渐变; 全界面去廉价: 按钮全胶囊糖果形改圆角矩形(内容12/导航页签10/顶栏8), 主按钮蓝紫渐变改纯靛蓝, 卡片顶条按各自状态色不再全同色, 首页统计 !?✓ 实心圆改浅色圆角方+自绘符号, 首页左边距与各页统一28, 顶栏渐变粗线改细边框, 列表卡方角改圆角, 隔行色去紫改浅灰, 工具箱分组标题降字号; 功能防线同v76）
@@ -64,10 +65,23 @@ $ConfirmPreference = 'None'
 $script:QuarantineRoot = Join-Path $env:USERPROFILE 'XiaoyuCleanerQuarantine'
 $script:LogFile = Join-Path $env:USERPROFILE 'XiaoyuCleaner.log'
 # v54 版本号单一变量: 以后升级只改这一处, 标题/窗口/更新比对都引用它
-$script:Version = 79
+$script:Version = 80
 # v54 更新源(可配置): 主人 GitHub 仓 raw 地址, 仓里放 XiaoyuCleaner.bat + version.txt(纯数字版本号)
 $script:UpdateBatUrl = 'https://raw.githubusercontent.com/youjjmnb/xiaoyu-cleaner/main/XiaoyuCleaner.bat'
 $script:UpdateVersionUrl = 'https://raw.githubusercontent.com/youjjmnb/xiaoyu-cleaner/main/version.txt'
+# v80 国内镜像加速(不用VPN也能更新): 直连 raw 失败后按顺序把原地址拼在镜像前缀后依次试,
+# 任一镜像挂了自动换下一个; 公益镜像会换域名, 所以备多个。校验同直连, 镜像给错文件过不了校验。
+$script:UpdateMirrorPrefixes = @(
+    'https://gh-proxy.com/'
+    'https://tvv.tw/'
+    'https://ghproxy.imciel.com/'
+    'https://fastgit.cc/'
+    'https://github.ednovas.xyz/'
+    'https://xsadwsd.kdns.fr/'
+)
+# jsDelivr 正规CDN兜底(国内有节点); 分支文件有缓存可能慢一截, 放最后
+$script:UpdateCdnVersionUrl = 'https://cdn.jsdelivr.net/gh/youjjmnb/xiaoyu-cleaner@main/version.txt'
+$script:UpdateCdnBatUrl = 'https://cdn.jsdelivr.net/gh/youjjmnb/xiaoyu-cleaner@main/XiaoyuCleaner.bat'
 
 function Write-Log([string]$msg) {
     # v68: 轮转检查降频(每50条查一次大小), AppendAllText 直写代替 Add-Content 管线, 不阻塞界面
@@ -6229,7 +6243,7 @@ $btnAdmin.Add_Click({
     }
 })
 
-# ---------- 检查更新(v71): 点一下就升 ----------
+# ---------- 检查更新(v71 点一下就升 / v80 直连失败自动切国内镜像, 不用VPN) ----------
 # v71 修主人反馈「界面还是没更新」: 旧流程 raw 被缓存读到旧版本号、两次确认框默认还选「否」、
 # 升级完不自动重启, 任一环卡住看起来都像没更新。新流程: 破缓存+双地址+自动重试,
 # 点按钮即同意, 下载->校验->备份替换->自动重启新版一口气走完, 全程状态栏报进度。
@@ -6241,11 +6255,18 @@ function Add-CacheBust([string]$url) {
     return $url + $sep + 't=' + $stamp + [Guid]::NewGuid().ToString('N').Substring(0, 8)
 }
 function Get-UpdateUrlPairs {
-    # 主地址 raw/main, 备地址 raw/refs/heads/main: 一条被缓存或抽风就走另一条
-    $pairs = @(@{ Version = $script:UpdateVersionUrl; Bat = $script:UpdateBatUrl })
+    # 顺序: 直连 raw/main -> 直连 raw/refs/heads/main -> 国内镜像依次 -> jsDelivr CDN 兜底
+    # 不开VPN时直连多半超时, 自动落到镜像; 开着代理时直连先成, 不绕镜像
+    $pairs = @(@{ Name = '直连'; Version = $script:UpdateVersionUrl; Bat = $script:UpdateBatUrl })
     $altV = $script:UpdateVersionUrl -replace '/main/', '/refs/heads/main/'
     $altB = $script:UpdateBatUrl -replace '/main/', '/refs/heads/main/'
-    if ($altV -ne $script:UpdateVersionUrl) { $pairs += @{ Version = $altV; Bat = $altB } }
+    if ($altV -ne $script:UpdateVersionUrl) { $pairs += @{ Name = '直连备'; Version = $altV; Bat = $altB } }
+    foreach ($prefix in $script:UpdateMirrorPrefixes) {
+        $pairs += @{ Name = ('镜像 ' + $prefix); Version = ($prefix + $script:UpdateVersionUrl); Bat = ($prefix + $script:UpdateBatUrl) }
+    }
+    if ($script:UpdateCdnVersionUrl -and $script:UpdateCdnBatUrl) {
+        $pairs += @{ Name = 'jsDelivr CDN'; Version = $script:UpdateCdnVersionUrl; Bat = $script:UpdateCdnBatUrl }
+    }
     return $pairs
 }
 function Invoke-UpdateDownload([string]$url, [string]$outFile, [int]$timeoutSec) {
@@ -6258,22 +6279,26 @@ function Invoke-UpdateDownload([string]$url, [string]$outFile, [int]$timeoutSec)
     return Invoke-WebRequest -Uri (Add-CacheBust $url) -Headers $headers -UseBasicParsing -TimeoutSec $timeoutSec -ErrorAction Stop
 }
 function Get-RemoteVersionInfo {
-    # 双地址各试2次; 返回 @{Version; BatUrl} 或 $null
-    $lastErr = $null
+    # 直连->镜像->CDN 依次试, 每源1次(源多, 不在单个源上耗); 返回 @{Version; BatUrl; Source} 或 $null
+    # 某源读到的版本号不比当前新时不立刻报最新: 镜像/CDN 可能缓存旧版, 继续找更高版本, 找到新版即停
+    $lastErr = $null; $best = $null
     foreach ($pair in (Get-UpdateUrlPairs)) {
-        for ($try = 1; $try -le 2; $try++) {
-            try {
-                $resp = Invoke-UpdateDownload $pair.Version $null 10
-                $v = 0
-                if ([int]::TryParse(([string]$resp.Content).Trim().Trim([char]0xFEFF), [ref]$v) -and $v -gt 0) {
-                    return @{ Version = $v; BatUrl = $pair.Bat }
-                }
-                $lastErr = '版本号读不出来'
-            } catch { $lastErr = $_.Exception.Message }
-            if ($try -lt 2) { Start-Sleep -Milliseconds 600 }
+        try {
+            $timeout = if ($pair.Name -like '直连*') { 6 } else { 8 }
+            $resp = Invoke-UpdateDownload $pair.Version $null $timeout
+            $v = 0
+            if ([int]::TryParse(([string]$resp.Content).Trim().Trim([char]0xFEFF), [ref]$v) -and $v -gt 0) {
+                Write-Log "检查更新: $($pair.Name) 读到 v$v"
+                if (-not $best -or $v -gt $best.Version) { $best = @{ Version = $v; BatUrl = $pair.Bat; Source = $pair.Name } }
+                if ($v -gt $script:Version) { return $best }
+            } else { $lastErr = "$($pair.Name) 版本号读不出来" }
+        } catch {
+            $lastErr = "$($pair.Name) $($_.Exception.Message)"
+            Write-Log "检查更新: $lastErr, 换下一个源"
         }
     }
-    Write-Log "检查更新: 双地址都失败 $lastErr"
+    if ($best) { return $best }
+    Write-Log "检查更新: 直连和镜像都失败 $lastErr"
     return $null
 }
 function Test-UpdateFile([string]$path, [int]$remote) {
@@ -6323,7 +6348,7 @@ function Invoke-SelfUpdate {
         Set-Status "正在检查更新（当前 v$($script:Version)）……"
         $info = Get-RemoteVersionInfo
         if (-not $info) {
-            Set-Status '检查更新失败：网络不通或更新源抽风，已自动重试，旧版照常可用。稍后再点一次。'
+            Set-Status '检查更新失败：直连和国内镜像都连不上，旧版照常可用。网络恢复后或开代理再点一次。'
             return
         }
         $remote = [int]$info.Version
@@ -6336,31 +6361,34 @@ function Invoke-SelfUpdate {
         # 点按钮即同意: 不再弹确认框(旧版默认选否, 按回车就取消了)
         $btnUpdate.Text = "升级到 v$remote…"; $btnUpdate.Invalidate()
         $downloaded = $false
-        $batUrls = @($info.BatUrl)
-        foreach ($pair in (Get-UpdateUrlPairs)) { if ($batUrls -notcontains $pair.Bat) { $batUrls += $pair.Bat } }
-        foreach ($batUrl in $batUrls) {
-            for ($try = 1; $try -le 2 -and -not $downloaded; $try++) {
-                try {
-                    Set-Status "发现新版 v$remote（当前 v$($script:Version)），正在下载……"
-                    $tmpFile = Join-Path $env:TEMP ('XiaoyuCleaner-update-' + $remote + '-' + [Guid]::NewGuid().ToString('N') + '.bat')
-                    Invoke-UpdateDownload $batUrl $tmpFile 90 | Out-Null
-                    Set-Status "v$remote 下载完，正在校验……"
-                    if (Test-UpdateFile $tmpFile $remote) { $downloaded = $true }
-                    else {
-                        Write-Log "更新包校验没通过(地址 $batUrl 第 $try 次), 换地址重试"
-                        Remove-Item -LiteralPath $tmpFile -Force -Confirm:$false -ErrorAction SilentlyContinue
-                        $tmpFile = $null
-                    }
-                } catch {
-                    Write-Log "下载更新失败(地址 $batUrl 第 $try 次): $($_.Exception.Message)"
-                    if ($tmpFile) { Remove-Item -LiteralPath $tmpFile -Force -Confirm:$false -ErrorAction SilentlyContinue; $tmpFile = $null }
-                }
-                if (-not $downloaded) { Start-Sleep -Milliseconds 800 }
-            }
+        # 先用读到新版的那个源下 bat, 不行再按直连->镜像->CDN 顺序逐个换源; 每源1次, 校验不变
+        $batSources = @(@{ Name = [string]$info.Source; Bat = $info.BatUrl })
+        foreach ($pair in (Get-UpdateUrlPairs)) {
+            $seen = $false
+            foreach ($s in $batSources) { if ($s.Bat -eq $pair.Bat) { $seen = $true; break } }
+            if (-not $seen) { $batSources += @{ Name = $pair.Name; Bat = $pair.Bat } }
+        }
+        foreach ($src in $batSources) {
             if ($downloaded) { break }
+            try {
+                Set-Status "发现新版 v$remote（当前 v$($script:Version)），正在下载（$($src.Name)）……"
+                $tmpFile = Join-Path $env:TEMP ('XiaoyuCleaner-update-' + $remote + '-' + [Guid]::NewGuid().ToString('N') + '.bat')
+                Invoke-UpdateDownload $src.Bat $tmpFile 60 | Out-Null
+                Set-Status "v$remote 下载完，正在校验……"
+                if (Test-UpdateFile $tmpFile $remote) { $downloaded = $true; Write-Log "更新包下载校验通过(源 $($src.Name))" }
+                else {
+                    Write-Log "更新包校验没通过(源 $($src.Name)), 换下一个源"
+                    Remove-Item -LiteralPath $tmpFile -Force -Confirm:$false -ErrorAction SilentlyContinue
+                    $tmpFile = $null
+                }
+            } catch {
+                Write-Log "下载更新失败(源 $($src.Name)): $($_.Exception.Message), 换下一个源"
+                if ($tmpFile) { Remove-Item -LiteralPath $tmpFile -Force -Confirm:$false -ErrorAction SilentlyContinue; $tmpFile = $null }
+            }
+            if (-not $downloaded) { Start-Sleep -Milliseconds 500 }
         }
         if (-not $downloaded) {
-            Set-Status "新版 v$remote 下载/校验没成功，已自动重试，旧版没动。网络好点时再点一次「一键升级」。"
+            Set-Status "新版 v$remote 下载/校验没成功，直连和镜像都试过了，旧版没动。网络好点时再点一次「一键升级」。"
             $btnUpdate.Text = "一键升级 v$remote"
             return
         }
@@ -6433,7 +6461,7 @@ function Invoke-SelfUpdate {
     }
 }
 $btnUpdate.Add_Click({ Invoke-SelfUpdate })
-# 启动静默检查: 窗口显示后1.2秒后台查(破缓存+双地址重试), 有新版按钮直接变「一键升级」,
+# 启动静默检查: 窗口显示后1.2秒后台查(破缓存+直连失败切镜像, 不用VPN), 有新版按钮直接变「一键升级」,
 # 点完自动下载替换重启; 查不到安静, 不弹窗不打扰
 function Start-SilentUpdateCheck {
     if ($script:SilentUpdateStarted) { return }
@@ -6443,23 +6471,22 @@ function Start-SilentUpdateCheck {
         $updRs = [runspacefactory]::CreateRunspace()
         $updRs.Open()
         $updRs.SessionStateProxy.SetVariable('UpdateState', $script:UpdateState)
-        $updRs.SessionStateProxy.SetVariable('VersionUrls', @($script:UpdateVersionUrl, ($script:UpdateVersionUrl -replace '/main/', '/refs/heads/main/')))
+        $updRs.SessionStateProxy.SetVariable('VersionUrls', @((Get-UpdateUrlPairs) | ForEach-Object { $_.Version }))
+        $updRs.SessionStateProxy.SetVariable('CurrentVersion', [int]$script:Version)
         $updPs = [powershell]::Create()
         $updPs.Runspace = $updRs
         [void]$updPs.AddScript({
             try { [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12 } catch { }
             foreach ($u in $VersionUrls) {
-                if ($UpdateState.Remote -gt 0) { break }
-                for ($try = 1; $try -le 2; $try++) {
-                    try {
-                        $sep = if ($u.Contains('?')) { '&' } else { '?' }
-                        $busted = $u + $sep + 't=' + [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds() + [Guid]::NewGuid().ToString('N').Substring(0, 8)
-                        $txt = Invoke-WebRequest -Uri $busted -Headers @{ 'Cache-Control' = 'no-cache, no-store'; 'Pragma' = 'no-cache' } -UseBasicParsing -TimeoutSec 8 -ErrorAction Stop
-                        $v = 0
-                        if ([int]::TryParse(([string]$txt.Content).Trim().Trim([char]0xFEFF), [ref]$v) -and $v -gt 0) { $UpdateState.Remote = $v; break }
-                    } catch { }
-                    if ($try -lt 2) { Start-Sleep -Milliseconds 600 }
-                }
+                if ($UpdateState.Remote -gt $CurrentVersion) { break }
+                try {
+                    $sep = if ($u.Contains('?')) { '&' } else { '?' }
+                    $busted = $u + $sep + 't=' + [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds() + [Guid]::NewGuid().ToString('N').Substring(0, 8)
+                    $txt = Invoke-WebRequest -Uri $busted -Headers @{ 'Cache-Control' = 'no-cache, no-store'; 'Pragma' = 'no-cache' } -UseBasicParsing -TimeoutSec 6 -ErrorAction Stop
+                    $v = 0
+                    # 读到旧版本号不收工: 镜像/CDN 可能缓存, 继续找更高版本
+                    if ([int]::TryParse(([string]$txt.Content).Trim().Trim([char]0xFEFF), [ref]$v) -and $v -gt $UpdateState.Remote) { $UpdateState.Remote = $v }
+                } catch { }
             }
             $UpdateState.Done = $true
         })
