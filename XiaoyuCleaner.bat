@@ -1,6 +1,6 @@
 ﻿@echo off
 chcp 65001 >nul
-title 小鱼电脑清理 v84
+title 小鱼电脑清理 v85
 if not defined XIAOYU_HIDDEN (set "XIAOYU_HIDDEN=1" & start "" /min "%~f0" & exit /b)
 set "XIAOYU_BAT=%~f0"
 echo 正在打开小鱼电脑清理，请稍等一下...
@@ -12,6 +12,7 @@ pause
 :done
 exit /b
 #__PS_START__
+# 小鱼电脑清理 v85（全网学最新版优化: 火绒克制分类/谨慎清理+忽略记住(已有)/高分屏, 微软电脑管家首页总览+智能加速入口+启动项建议开启/可禁用+进程管理, Wise大文件按类型筛选+AI客户端缓存规则+注册表不默认清(已有), CCleaner健康总览, Dism++已装更新只读清单+WinSxS官方清理(已有), LegionZone分类修复(已有); 新增首页总览卡(C盘可用/内存占用/已运行/待重启)+快捷入口(智能加速/已装更新/大文件筛选/断网修复), 工具箱已装更新/断网修复(DNS刷新+Winsock重置默认不勾需重启), 大文件按视频/安装包/压缩包/图片筛选, 启动项给建议, 软件列表标安装日期久未更新提示, 缓存规则补AI客户端等; 其余功能防线同v84, 不降级）
 # 小鱼电脑清理 v84（真修 Argument types do not match/PSEnumerableBinder: 日志证实 v82 前修复在读取勾选项整批抛错, v82 只改了 entries.ToArray 一处, 同类 @() 数组子表达式包混类型集合还剩十余处——@($list.CheckedItems|Where/ForEach) 元素是 ListViewItem 且 Tag 是哈希表、@($list.Items|...)、@($checked|Where/ForEach) 元素是含 Item 的哈希表、Sort-Rows 的 @($list.Items|...)/SubItems 文本颜色字体/@($rows|Sort-Object)、清理/一键清理/忽略按钮同款, PowerShell 5.1 把这类集合转 object[] 时在 PSToObjectArrayBinder 抛错; 本版全路径改 System.Collections.ArrayList + 索引循环逐项 Add, 禁止 @(...|Where/ForEach) 包 ListViewItem/Tag/修复条目混类型集合, entries 直接用 ArrayList 不再 ToArray, Sort-Rows 恢复原行改逐项建 List[ListViewItem] 不再强转数组; 其余功能防线同v83）
 # 小鱼电脑清理 v83（百分比进度: SFC/DISM/winget/安装器/搬家/TRIM/Defender等长任务进度条加粗并在右侧显示百分比数字; 输出有真实百分比就显示真实值, SFC/DISM两步还显示两步合计百分比; 系统没报真实百分比时按已用时间估算并明确标注「约/估算」, 最高估到95%不假装完成, 跑完才100%; 修复显示总进度(已完成项数/总项数+总百分比, 当前项内部进度折算进总进度); 下载改流式下载实时显示已下载/总大小/速度/真实百分比(服务器不给总大小时标注估算), 更新包与微软官方包都走它; 其余功能防线同v82）
 # 小鱼电脑清理 v82（修读取勾选项 Argument types do not match: 根因是 @() 数组子表达式直接包 New-Object 建的 Generic.List[object](元素含 ListViewItem/含它的哈希表时 PowerShell 转换抛错), v80/v81 修复都在 $checked=@($checkedList/$entries) 处整批中断; 全路径类型规范化——所有泛型 List 转数组一律 .ToArray()(共享缓存/预取脚本/计划任务 Execute/修复 entries), CheckedItems 直接 @() 改管道逐项物化, Prefetch-Data 出口把泛型 List 统一转 object[] 再给调用方; 新增系统修复页「导出日志」按钮: 日志复制到桌面 XiaoyuCleaner-log-时间.txt(含轮转 .old)并打开记事本, 修复页六按钮等宽重排响应式不截断; 其余功能防线同v81）
@@ -69,7 +70,7 @@ $ConfirmPreference = 'None'
 $script:QuarantineRoot = Join-Path $env:USERPROFILE 'XiaoyuCleanerQuarantine'
 $script:LogFile = Join-Path $env:USERPROFILE 'XiaoyuCleaner.log'
 # v54 版本号单一变量: 以后升级只改这一处, 标题/窗口/更新比对都引用它
-$script:Version = 84
+$script:Version = 85
 # v54 更新源(可配置): 主人 GitHub 仓 raw 地址, 仓里放 XiaoyuCleaner.bat + version.txt(纯数字版本号)
 $script:UpdateBatUrl = 'https://raw.githubusercontent.com/youjjmnb/xiaoyu-cleaner/main/XiaoyuCleaner.bat'
 $script:UpdateVersionUrl = 'https://raw.githubusercontent.com/youjjmnb/xiaoyu-cleaner/main/version.txt'
@@ -222,7 +223,7 @@ function Get-CachedUninstallApps([int]$ttlSec = 30) {
     $list = New-Object System.Collections.Generic.List[object]
     foreach ($k in @('HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*','HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*','HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*')) {
         foreach ($app in (Get-ItemProperty -Path $k -ErrorAction SilentlyContinue)) {
-            $list.Add(@{ DisplayName = [string]$app.DisplayName; DisplayVersion = [string]$app.DisplayVersion; Publisher = [string]$app.Publisher; EstimatedSize = $app.EstimatedSize; UninstallString = [string]$app.UninstallString; InstallLocation = [string]$app.InstallLocation; DisplayIcon = [string]$app.DisplayIcon })
+            $list.Add(@{ DisplayName = [string]$app.DisplayName; DisplayVersion = [string]$app.DisplayVersion; Publisher = [string]$app.Publisher; EstimatedSize = $app.EstimatedSize; UninstallString = [string]$app.UninstallString; InstallLocation = [string]$app.InstallLocation; DisplayIcon = [string]$app.DisplayIcon; InstallDate = [string]$app.InstallDate })
         }
     }
     $arr = $list.ToArray()
@@ -1187,6 +1188,7 @@ function Show-Page([string]$name) {
         $script:NavButtons[$k].Invalidate()
     }
     $script:CurrentPage = $name
+    if ($name -eq 'Home') { try { Update-HomeOverview } catch { } }
     try { Layout-Responsive } catch { }
     # v59: 列表卡片常驻窗体, 切页绝不换父容器(换父+锚定会把尺寸压没)
     if ($script:ListCard) {
@@ -1276,9 +1278,41 @@ function Update-StatCards {
     }
   } catch { try { Write-Log ("Update-StatCards 异常已兜底: " + $_.Exception.ToString()) } catch { } }
 }
-$btnSystemCheck = New-Button '一键体检' $pgHome 28 260 200 40 'primary'
-$btnOneClick = New-Button '清理安全垃圾' $pgHome 240 260 200 40
-$btnScanAll = New-Button '扫描全部' $pgHome 452 260 200 40 'ghost'
+# v85 首页总览卡(学微软电脑管家/CCleaner健康总览): C盘/内存/已运行/待重启, 只读
+$cardOverview = New-Object System.Windows.Forms.Panel
+$cardOverview.Location=New-Object System.Drawing.Point(28,248); $cardOverview.Size=New-Object System.Drawing.Size(1048,92); Style-Card $cardOverview; $cardOverview.BackColor=$script:C_CARD
+$pgHome.Controls.Add($cardOverview)
+$script:OverviewLabels = @{}
+$ovX = 28
+foreach ($od in @(@('Disk','C盘可用'),@('Mem','内存占用'),@('Up','已运行'),@('Reboot','待重启更新'))) {
+    $cap=New-Object System.Windows.Forms.Label; $cap.Text=$od[1]; $cap.Location=New-Object System.Drawing.Point($ovX,16); $cap.AutoSize=$true
+    $cap.Font=New-Object System.Drawing.Font('Microsoft YaHei UI',11); $cap.ForeColor=$script:C_SUB; $cap.BackColor=$script:C_CARD; $cardOverview.Controls.Add($cap)
+    $num=New-Object System.Windows.Forms.Label; $num.Text='--'; $num.Location=New-Object System.Drawing.Point(($ovX-4),44); $num.Size=New-Object System.Drawing.Size(220,32)
+    $num.Font=New-Object System.Drawing.Font('Microsoft YaHei UI',16,[System.Drawing.FontStyle]::Bold); $num.ForeColor=$script:C_TEXT; $num.BackColor=$script:C_CARD; $cardOverview.Controls.Add($num)
+    $script:OverviewLabels[$od[0]] = $num; $ovX += 260
+}
+function Update-HomeOverview {
+  try {
+    try { $di = New-Object System.IO.DriveInfo($env:SystemDrive); if ($di.IsReady) { $script:OverviewLabels['Disk'].Text = (Format-Size ([long]$di.AvailableFreeSpace)) + ' / ' + (Format-Size ([long]$di.TotalSize)) } } catch { }
+    try {
+        $os = Get-CimInstance Win32_OperatingSystem -Property TotalVisibleMemorySize,FreePhysicalMemory,LastBootUpTime -ErrorAction Stop
+        if ($os.TotalVisibleMemorySize -gt 0) { $usedPct = [Math]::Round((1 - $os.FreePhysicalMemory / $os.TotalVisibleMemorySize) * 100); $script:OverviewLabels['Mem'].Text = "$usedPct%（可用 $(Format-Size ([long]($os.FreePhysicalMemory * 1KB)))）" }
+        if ($os.LastBootUpTime) { $span = (Get-Date) - $os.LastBootUpTime; $script:OverviewLabels['Up'].Text = if ($span.TotalDays -ge 1) { ('{0}天{1}小时' -f [int]$span.TotalDays, $span.Hours) } else { ('{0}小时{1}分' -f [int]$span.TotalHours, $span.Minutes) } }
+    } catch { }
+    try {
+        $needReboot = (Test-Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Component Based Servicing\RebootPending') -or (Test-Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update\RebootRequired')
+        $script:OverviewLabels['Reboot'].Text = if ($needReboot) { '有，重启一次' } else { '没有' }
+        $script:OverviewLabels['Reboot'].ForeColor = if ($needReboot) { [System.Drawing.Color]::FromArgb(185,28,28) } else { $script:C_TEXT }
+    } catch { }
+  } catch { }
+}
+$btnSystemCheck = New-Button '一键体检' $pgHome 28 356 200 40 'primary'
+$btnOneClick = New-Button '清理安全垃圾' $pgHome 240 356 200 40
+$btnScanAll = New-Button '扫描全部' $pgHome 452 356 200 40 'ghost'
+$btnHomeBoost = New-Button '智能加速' $pgHome 28 408 200 40
+$btnHomeUpdates = New-Button '已装更新' $pgHome 240 408 200 40
+$btnHomeBig = New-Button '大文件筛选' $pgHome 452 408 200 40
+$btnHomeNet = New-Button '断网修复' $pgHome 664 408 200 40
 
 # ---- 各功能页(每页大按钮<=6) ----
 New-PageTitle $script:Pages['Cache'] '垃圾清理' ''
@@ -1367,6 +1401,7 @@ $btnBigFiles = New-Button '大文件查找' $script:Pages['Big'] 28 76 220 40 'p
 $btnDiskMap = New-Button '磁盘空间分析' $script:Pages['Big'] 260 76 220 40
 $btnDup = New-Button '重复文件' $script:Pages['Big'] 492 76 220 40
 $btnEmpty = New-Button '空文件/空文件夹' $script:Pages['Big'] 28 128 220 40
+$btnBigFilter = New-Button '按类型筛选大文件' $script:Pages['Big'] 260 128 220 40
 $btnClean4 = New-Button '删除已勾选' $script:Pages['Big'] 492 128 220 40 'danger'
 
 New-PageTitle $script:Pages['Software'] '软件卸载' ''
@@ -1390,6 +1425,8 @@ $btnComponents = New-Button '组件清理 WinSxS' $tb 380 164 160 40
 $btnRepair5 = New-Button '应用已勾选' $tb 556 164 160 40 'repair'
 $btnAdmin = New-Button '管理员重启' $tb 732 112 160 40
 $btnEmptyQ = New-Button '彻底删除隔离区' $tb 732 164 160 40 'danger'
+$btnUpdates = New-Button '已装更新' $tb 908 112 160 40
+$btnNetFix = New-Button '断网修复' $tb 908 164 160 40
 
 $btnCancel = New-Button '停止扫描' $pnlHeader 944 12 128 40 'headerGhost'
 $btnCancel.Anchor='Top,Right'; $btnCancel.Enabled=$false
@@ -1398,7 +1435,7 @@ $btnUpdate.Anchor='Top,Right'
 $script:CancelScan = $false
 $script:SeenRows = @{}
 function Set-ScanButtons([bool]$enabled) {
-    foreach ($b in @($btnOneClick,$btnScanAll,$btnClean,$btnClean2,$btnClean3,$btnClean4,$btnAll,$btnNone,$btnCache,$btnResidue,$btnDeep,$btnCleanMgr,$btnReport,$btnIgnore,$btnRestore,$btnEmptyQ,$btnQuarantine,$btnAdmin,$btnSystemCheck,$btnSystemCheck2,$btnUpdate,$btnRepair,$btnOneClickRepair,$btnRepair2,$btnRepair3,$btnRepair4,$btnRepair5,$btnStartup,$btnPrivacy,$btnBigFiles,$btnSoftware,$btnDup,$btnEmpty,$btnDiskMap,$btnMem,$btnBattery,$btnCtxMenu,$btnTasks,$btnPrivacyHard,$btnComponents,$btnDriverPkg,$btnAppx,$btnHosts,$btnPower,$btnDiskClean,$btnGameMove,$btnSoftMove,$btnCleanDisk,$btnFragment,$btnBigDup,$btnWeQq,$btnRepairDisk,$btnDiskAll,$btnHardware,$btnDriverBak,$btnGameBoost,$btnDefender,$btnNetwork,$btnBsod,$btnEye,$btnFirmware,$btnRepairMon)) {
+    foreach ($b in @($btnOneClick,$btnScanAll,$btnClean,$btnClean2,$btnClean3,$btnClean4,$btnAll,$btnNone,$btnCache,$btnResidue,$btnDeep,$btnCleanMgr,$btnReport,$btnIgnore,$btnRestore,$btnEmptyQ,$btnQuarantine,$btnAdmin,$btnSystemCheck,$btnSystemCheck2,$btnUpdate,$btnRepair,$btnOneClickRepair,$btnRepair2,$btnRepair3,$btnRepair4,$btnRepair5,$btnStartup,$btnPrivacy,$btnBigFiles,$btnSoftware,$btnDup,$btnEmpty,$btnDiskMap,$btnMem,$btnBattery,$btnCtxMenu,$btnTasks,$btnPrivacyHard,$btnComponents,$btnDriverPkg,$btnAppx,$btnHosts,$btnPower,$btnDiskClean,$btnGameMove,$btnSoftMove,$btnCleanDisk,$btnFragment,$btnBigDup,$btnWeQq,$btnRepairDisk,$btnDiskAll,$btnHardware,$btnDriverBak,$btnGameBoost,$btnDefender,$btnNetwork,$btnBsod,$btnEye,$btnFirmware,$btnRepairMon,$btnHomeBoost,$btnHomeUpdates,$btnHomeBig,$btnHomeNet,$btnBigFilter,$btnUpdates,$btnNetFix)) {
         if ($b) { $b.Enabled = $enabled }
     }
     foreach ($tb3 in @($script:RepairTabButtons)) { if ($tb3) { $tb3.Enabled = $enabled } }
@@ -1520,10 +1557,13 @@ function Layout-Responsive {
                 }
             } catch { }
         }
-        if ($cardHealth) {
+        $ovCards = New-Object System.Collections.ArrayList
+        if ($cardHealth) { [void]$ovCards.Add($cardHealth) }
+        if ($cardOverview) { [void]$ovCards.Add($cardOverview) }
+        foreach ($ovCard in $ovCards) {
             try {
-                $cardHealth.Width = $avail
-                foreach ($c in $cardHealth.Controls) {
+                $ovCard.Width = $avail
+                foreach ($c in $ovCard.Controls) {
                     try {
                         if (-not ($c.Tag -is [hashtable]) -or -not $c.Tag.ContainsKey('OrigX')) {
                             $c.Tag = @{ OrigX = $c.Location.X; OrigW = $c.Width }
@@ -2074,6 +2114,16 @@ function Scan-Cache {
         @{ N = 'NuGet 插件缓存';      P = (Join-Path $env:LOCALAPPDATA 'NuGet\plugins-cache'); Checked = $false; Note = '纯缓存；不动全局包本体' }
         @{ N = '战网本地缓存';        P = (Join-Path $env:LOCALAPPDATA 'Battle.net\Cache'); Checked = $false; Note = '先关战网与 Agent；不动游戏安装登记' }
         @{ N = '坚果云日志';          P = (Join-Path $env:APPDATA 'Nutstore\Logs'); Checked = $false; Note = '只清日志；同步目录与账号数据库永不碰' }
+        @{ N = 'Cherry Studio 缓存'; P = (Join-Path $env:APPDATA 'CherryStudio\Cache'); Checked = $false; Note = 'AI客户端缓存，先关软件；不动对话记录' }
+        @{ N = 'Chatbox 缓存';       P = (Join-Path $env:APPDATA 'xyz.chatboxapp.app\Cache'); Checked = $false; Note = 'AI客户端缓存，先关软件；不动对话记录' }
+        @{ N = 'Kimi 缓存';          P = (Join-Path $env:APPDATA 'Kimi\Cache'); Checked = $false; Note = 'AI客户端缓存，先关软件；不动对话记录' }
+        @{ N = 'Poe 缓存';           P = (Join-Path $env:APPDATA 'Poe\Cache'); Checked = $false; Note = 'AI客户端缓存，先关软件；不动对话记录' }
+        @{ N = 'Grammarly 缓存';     P = (Join-Path $env:APPDATA 'Grammarly\Cache'); Checked = $false; Note = '先关 Grammarly；不动文档' }
+        @{ N = 'Perplexity 缓存';    P = (Join-Path $env:LOCALAPPDATA 'Perplexity\Cache'); Checked = $false; Note = 'AI客户端缓存，先关软件' }
+        @{ N = 'Docker Desktop 日志'; P = (Join-Path $env:LOCALAPPDATA 'Docker\log'); Checked = $false; Note = '只清日志；镜像/容器/卷数据永不碰' }
+        @{ N = 'Snipaste 缓存';      P = (Join-Path $env:APPDATA 'Snipaste\cache'); Checked = $false; Note = '先关 Snipaste；不动贴图历史' }
+        @{ N = 'NVIDIA Broadcast 缓存'; P = (Join-Path $env:LOCALAPPDATA 'NVIDIA Corporation\NVIDIA Broadcast\Cache'); Checked = $false; Note = '先关 Broadcast；可重新生成' }
+        @{ N = 'Panther 新系统安装日志'; P = (Join-Path $env:SystemRoot 'Panther\NewOs\Panther'); Checked = $false; Note = '系统升级日志，排查升级失败时别清' }
         @{ N = 'Photoshop 暂存根目录残留'; P = ($env:SystemDrive + '\'); Filter = 'Photoshop Temp*'; Checked = $false; Note = '系统盘根目录暂存残留：务必先关 Photoshop 并确认工程已保存' }
     )
     $seen = @{}
@@ -3040,7 +3090,7 @@ $list.ToArray()
 $list = New-Object System.Collections.Generic.List[object]
 foreach ($k in @('HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*','HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*','HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*')) {
     foreach ($app in (Get-ItemProperty -Path $k -ErrorAction SilentlyContinue)) {
-        $list.Add(@{ DisplayName = [string]$app.DisplayName; DisplayVersion = [string]$app.DisplayVersion; Publisher = [string]$app.Publisher; EstimatedSize = $app.EstimatedSize; UninstallString = [string]$app.UninstallString; InstallLocation = [string]$app.InstallLocation; DisplayIcon = [string]$app.DisplayIcon })
+        $list.Add(@{ DisplayName = [string]$app.DisplayName; DisplayVersion = [string]$app.DisplayVersion; Publisher = [string]$app.Publisher; EstimatedSize = $app.EstimatedSize; UninstallString = [string]$app.UninstallString; InstallLocation = [string]$app.InstallLocation; DisplayIcon = [string]$app.DisplayIcon; InstallDate = [string]$app.InstallDate })
     }
 }
 $list.ToArray()
@@ -4503,9 +4553,10 @@ function Scan-Startup {
                 try { $pub = [System.Diagnostics.FileVersionInfo]::GetVersionInfo($Matches[1]).CompanyName } catch { $pub = '' }
             }
             $warn = if (($prop.Name + $cmd) -match $dangerPat) { '【警告】杀毒/输入法/驱动类，禁用可能影响安全或硬件，慎勾。' } else { '' }
+            $suggest = if ($warn) { '建议开启。' } elseif ($cmd -match 'update|Update|云|Sync|Tray|Helper') { '建议可禁用（更新器/托盘类，开机不用常驻）。' } else { '建议按需：常用就留，不常用可禁用。' }
             $impact = if ($cmd -match 'update|Update|云|Sync') { '影响：中' } else { '影响：低-中' }
             $extra = 'StartupDisable:' + (ConvertTo-B64 ($rk + "`t" + $prop.Name + "`t" + $cmd))
-            Add-Row '开机启动' $prop.Name '' 0 "已启用。发布者：$pub。$impact。命令：$cmd $warn 勾选后点修复按钮禁用（先备份记录，可恢复）。" $false 'SysFix' $extra
+            Add-Row '开机启动' $prop.Name '' 0 "已启用。$suggest 发布者：$pub。$impact。命令：$cmd $warn 勾选后点修复按钮禁用（先备份记录，可恢复）。" $false 'SysFix' $extra
         }
     }
     foreach ($sf in @((Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\Startup'), (Join-Path $env:ProgramData 'Microsoft\Windows\Start Menu\Programs\Startup'))) {
@@ -4584,7 +4635,15 @@ function Scan-Software {
         $seen[$app.DisplayName] = $true
         $size = if ($app.EstimatedSize) { [long]$app.EstimatedSize * 1KB } else { 0 }
         $extra = 'UninstallApp:' + (ConvertTo-B64 ([string]$app.UninstallString))
-        Add-Row '已装软件' ([string]$app.DisplayName) '' $size "版本 $($app.DisplayVersion)，发布者 $($app.Publisher)。勾选后点修复按钮调官方卸载程序；卸完建议点「只扫卸载残留」清理残留。" $false 'SysFix' $extra
+        $dateText = ''
+        try {
+            if ($app.InstallDate -match '^(\d{4})(\d{2})(\d{2})$') {
+                $instDate = [DateTime]::ParseExact($app.InstallDate, 'yyyyMMdd', $null)
+                $dateText = "安装于 $($instDate.ToString('yyyy-MM-dd'))。"
+                if (((Get-Date) - $instDate).TotalDays -gt 730) { $dateText += '两年多没更新记录，不用就考虑卸载（先确认还在不用）。' }
+            }
+        } catch { }
+        Add-Row '已装软件' ([string]$app.DisplayName) '' $size "版本 $($app.DisplayVersion)，发布者 $($app.Publisher)。$dateText 勾选后点修复按钮调官方卸载程序；卸完建议点「只扫卸载残留」清理残留。" $false 'SysFix' $extra
     }
     Set-ScanButtons $true
     Set-Status "已装软件共 $($seen.Count) 个。勾选要卸的点应用按钮，走官方卸载程序，本工具不强删。"
@@ -4828,6 +4887,86 @@ function Scan-PowerPlans {
     Set-ScanButtons $true
     Set-Status '电源计划列完，勾选切换。'
 }
+
+function Scan-InstalledUpdates {
+    Set-ScanButtons $false; Remove-RowsByType @('已装更新')
+    Set-Status '正在读取已装更新（只看不卸）……'; Pump-UI
+    $count = 0
+    try {
+        $hotfixes = Get-HotFix -ErrorAction Stop | Sort-Object InstalledOn -Descending
+        foreach ($hf in $hotfixes) {
+            $count++
+            if ($count -gt 60) { break }
+            $when = try { ([DateTime]$hf.InstalledOn).ToString('yyyy-MM-dd') } catch { [string]$hf.InstalledOn }
+            Add-Row '已装更新' "$($hf.HotFixID) $($hf.Description)" '' 0 "安装于 $when，由 $($hf.InstalledBy) 安装。只读清单：卸载更新去设置-Windows更新-更新历史记录，别乱卸安全补丁；组件清理后旧更新就卸不了了。" $false 'None' ''
+            Pump-UI
+        }
+    } catch {
+        Add-Row '已装更新' '已装更新读取失败' '' 0 "没读到：$($_.Exception.Message)。去设置-Windows更新-更新历史记录看。" $false 'None' ''
+    }
+    try {
+        $needReboot = (Test-Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Component Based Servicing\RebootPending') -or (Test-Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update\RebootRequired')
+        Add-Row '已装更新' '待重启状态' '' 0 $(if ($needReboot) { '有更新等重启，重启一次再继续修系统/装驱动。' } else { '没有待重启更新。' }) $false 'None' ''
+    } catch { }
+    Set-ScanButtons $true
+    Set-Status "已装更新列完（最近 $([Math]::Min($count,60)) 条）。只看不卸，卸补丁去系统设置。"
+}
+function Scan-BigFilesByType {
+    Set-ScanButtons $false; Remove-RowsByType @('大文件筛选')
+    Set-Status '正在按类型找大文件（视频/安装包/压缩包/图片，50MB以上）……'; Pump-UI
+    $extMap = @{ '.mp4'='视频'; '.mkv'='视频'; '.avi'='视频'; '.mov'='视频'; '.wmv'='视频'; '.exe'='安装包'; '.msi'='安装包'; '.iso'='镜像'; '.img'='镜像'; '.zip'='压缩包'; '.rar'='压缩包'; '.7z'='压缩包'; '.tar'='压缩包'; '.gz'='压缩包'; '.jpg'='图片'; '.jpeg'='图片'; '.png'='图片'; '.psd'='图片'; '.raw'='图片' }
+    $files = New-Object System.Collections.ArrayList
+    foreach ($dname in @('Desktop','Downloads','Documents','Pictures','Videos')) {
+        $d = Join-Path $env:USERPROFILE $dname
+        if (-not (Test-Path -LiteralPath $d)) { continue }
+        foreach ($f in (Get-ChildItem -LiteralPath $d -File -Recurse -Attributes !ReparsePoint -Force -ErrorAction SilentlyContinue)) {
+            if ($f.Length -gt 50MB -and $extMap.ContainsKey($f.Extension.ToLowerInvariant())) { [void]$files.Add($f) }
+        }
+        Pump-UI
+    }
+    $shown = 0
+    foreach ($f in ($files | Sort-Object Length -Descending | Select-Object -First 50)) {
+        $kind = $extMap[$f.Extension.ToLowerInvariant()]
+        Add-Row '大文件筛选' $f.FullName $f.FullName ([long]$f.Length) "$kind，$($f.LastWriteTime.ToString('yyyy-MM-dd')) 修改。安装包装完多半可删；视频/图片先确认有备份。勾选删除先进隔离区可恢复。" $false 'ResidueFolder' ''
+        $shown++
+    }
+    Set-ScanButtons $true
+    Set-Status "大文件筛选完：50MB以上共 $($files.Count) 个，列出最大的 $shown 个。勾选删除先进隔离区。"
+}
+function Scan-NetworkFix {
+    Set-ScanButtons $false; Remove-RowsByType @('断网修复')
+    Set-Status '正在诊断网络（网卡/DNS/网关/代理）……'; Pump-UI
+    try {
+        foreach ($ad in (Get-NetAdapter -ErrorAction Stop)) {
+            if ($ad.Status -eq 'Up') {
+                Add-Row '断网修复' "网卡：$($ad.Name)" '' 0 "$($ad.InterfaceDescription)，速率 $($ad.LinkSpeed)，状态正常。断网时可勾选重启这张网卡（断网几秒）。" $false 'SysFix' ('RestartAdapter:' + $ad.Name)
+            } elseif ($ad.Status -ne 'Not Present') {
+                Add-Row '断网修复' "网卡：$($ad.Name)" '' 0 "$($ad.InterfaceDescription)，状态 $($ad.Status)。被禁用就去设置-网络里启用；勾选可尝试重启网卡。" $false 'SysFix' ('RestartAdapter:' + $ad.Name)
+            }
+        }
+    } catch {
+        Add-Row '断网修复' '网卡读取失败' '' 0 "没读到网卡：$($_.Exception.Message)" $false 'None' ''
+    }
+    try {
+        $dnsList = New-Object System.Collections.ArrayList
+        foreach ($cfg in (Get-DnsClientServerAddress -AddressFamily IPv4 -ErrorAction Stop)) {
+            foreach ($addr in $cfg.ServerAddresses) { if ($addr -and -not $dnsList.Contains($addr)) { [void]$dnsList.Add($addr) } }
+        }
+        $dnsText = if ($dnsList.Count -gt 0) { ($dnsList -join '、') } else { '没查到' }
+        Add-Row '断网修复' 'DNS 服务器' '' 0 "当前 DNS：$dnsText。网页打不开但聊天软件能上，勾选刷新 DNS 缓存（不改 DNS 服务器）。" $false 'SysFix' 'FixDnsFlush'
+    } catch {
+        Add-Row '断网修复' '刷新 DNS 缓存' '' 0 '网页打不开但聊天软件能上时勾这个，不改 DNS 服务器。' $false 'SysFix' 'FixDnsFlush'
+    }
+    try {
+        $proxy = (Get-ItemProperty -Path 'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Internet Settings' -ErrorAction Stop)
+        $proxyText = if ($proxy.ProxyEnable -eq 1) { "系统代理开着：$($proxy.ProxyServer)。代理软件没开/节点挂了就会全网打不开，先关代理或换节点再试。" } else { '系统代理没开。' }
+        Add-Row '断网修复' '系统代理状态' '' 0 $proxyText $false 'None' ''
+    } catch { }
+    Add-Row '断网修复' 'Winsock 重置（最后手段）' '' 0 '网络协议栈重置：前面都试过还上不了网再勾，要管理员，修完必须重启电脑；重置后代理软件可能要重开虚拟网卡。默认不勾。' $false 'SysFix' 'FixWinsockReset'
+    Set-ScanButtons $true
+    Set-Status '网络诊断完：先看代理和网卡，再勾 DNS 刷新；Winsock 重置是最后手段，要重启。'
+}
+
 function Invoke-ComponentCleanup {
     $r = [System.Windows.Forms.MessageBox]::Show(
         'WinSxS 组件清理会删除被新补丁替代的旧组件，释放 C 盘空间，但之后不能卸载已装的更新。可能跑十几分钟。确定继续吗？',
@@ -5437,6 +5576,7 @@ function Get-FixDescription([string]$code) {
         '^FixRestorePoint$' { return '创建系统还原点（占一点空间，系统出事能退回）' }
         '^FixPrintJobs$' { return '清理卡住的打印任务（队列里的文档会被取消）' }
         '^FixDnsFlush$' { return '刷新 DNS 缓存（不改 DNS 服务器，网页解析重新来）' }
+        '^FixWinsockReset$' { return '重置 Winsock 网络协议栈（要管理员，修完必须重启；代理软件可能要重开虚拟网卡）' }
         '^FixStorageSense$' { return '打开存储感知（系统自动清临时文件，可在设置关回）' }
         '^FixGameMode$' { return '打开 Windows 游戏模式（可在设置关回）' }
         '^FixHags$' { return '打开硬件加速 GPU 调度（重启生效，可在设置关回）' }
@@ -5582,6 +5722,11 @@ function Invoke-OneFix([string]$code) {
             return "已清理 $removed 个卡住的打印任务"
         }
         '^FixDnsFlush$' { Clear-DnsClientCache -ErrorAction SilentlyContinue; ipconfig /flushdns | Out-Null; return 'DNS 缓存已刷新' }
+        '^FixWinsockReset$' {
+            if (-not (Test-IsAdmin)) { throw 'Winsock 重置需要管理员权限，请先管理员重启再修。' }
+            $out = netsh winsock reset 2>&1
+            return ('Winsock 已重置，必须重启电脑才生效。' + (($out | Out-String).Trim() -replace '\s+', ' '))
+        }
         '^FixStorageSense$' {
             $k = 'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\StorageSense\Parameters\StoragePolicy'
             if (-not (Test-Path $k)) { New-Item -Path $k -Force | Out-Null }
@@ -6552,6 +6697,13 @@ $btnBsod.Add_Click({ Start-BackgroundScan 'Scan-Bsod' $null })
 $btnEye.Add_Click({ Start-BackgroundScan 'Scan-EyeCare' $null })
 $btnFirmware.Add_Click({ Start-BackgroundScan 'Scan-Firmware' $null })
 $btnRepairMon.Add_Click({ Invoke-SysRepair })
+$btnBigFilter.Add_Click({ Start-BackgroundScan 'Scan-BigFilesByType' $null })
+$btnUpdates.Add_Click({ Start-BackgroundScan 'Scan-InstalledUpdates' $null })
+$btnNetFix.Add_Click({ Start-BackgroundScan 'Scan-NetworkFix' $null })
+$btnHomeBoost.Add_Click({ Show-Page 'Toolbox'; Start-BackgroundScan 'Scan-Memory' $null })
+$btnHomeUpdates.Add_Click({ Show-Page 'Toolbox'; Start-BackgroundScan 'Scan-InstalledUpdates' $null })
+$btnHomeBig.Add_Click({ Show-Page 'Big'; Start-BackgroundScan 'Scan-BigFilesByType' $null })
+$btnHomeNet.Add_Click({ Show-Page 'Toolbox'; Start-BackgroundScan 'Scan-NetworkFix' $null })
 $btnQuarantine.Add_Click({
     if (-not (Test-Path -LiteralPath $script:QuarantineRoot)) {
         New-Item -ItemType Directory -Path $script:QuarantineRoot -Force | Out-Null
