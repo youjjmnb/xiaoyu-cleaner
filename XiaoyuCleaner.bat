@@ -1,6 +1,6 @@
 ﻿@echo off
 chcp 65001 >nul
-title 小鱼电脑清理 v70
+title 小鱼电脑清理 v71
 if not defined XIAOYU_HIDDEN (set "XIAOYU_HIDDEN=1" & start "" /min "%~f0" & exit /b)
 set "XIAOYU_BAT=%~f0"
 echo 正在打开小鱼电脑清理，请稍等一下...
@@ -12,6 +12,7 @@ pause
 :done
 exit /b
 #__PS_START__
+# 小鱼电脑清理 v71（更新机制优化: raw破缓存时间戳+no-cache头/主备双地址/失败自动重试/点一下直接下载校验替换并自动重启新版不再二次确认/静默检查按钮变一键升级/按钮显示当前版本/原地替换失败落同目录新版文件自动打开; 其余功能防线同v70）
 # 小鱼电脑清理 v70（合并版: v68提速全套[并行检测/共享缓存/轻修复并行/DISM-SFC实时进度/不中途杀DISM/异常实时排前] + v69安全加固[路径规范化+祖先链接拦截/注册表字面删除/隔离区链接检查/System32硬保护/驱动先备份/杀进程验身份/确认默认否/取消看门狗/更新验语法CRLF原子替换/winget指定源/签名收紧/忙锁finally/关窗拦截]; 界面保留浅色, 不采用深炭侧栏）
 # 小鱼电脑清理 v68（提速版:检测慢查询RunspacePool并行预取+每项8秒限时超时降级报注意/共享缓存扩到进程服务卸载计划任务Appx/Get-PathSize用.NET枚举少建对象Pump降频/列表Timer排水提速+Sort节流800ms或异常到达才排+AddRange批量/轻修复并行重修复串行/静默更新延后到窗口显示后3秒/长修复实时进度百分比+已用时间+当前步骤DISM按块解析; 防线不变。v66/v67:运行库软件内静默修复:winget/微软官方包不跳浏览器; 检测提速:异常设备服务端过滤/去掉签名驱动全量枚举/事件日志单查/网关ping限时/状态实时计数; 排序修:异常注意排最前正常沉底且检测中实时排; 修复去重; v65删副标题小字防叠糊; 首页彻底隐藏列表卡/空状态灰框; 健康分未体检显示--; v64修文字糊叠: 去渐变自绘背景改纯色底, 透明标签改实底防旧字残留, 导航/按钮图标换雅黑可显字形, 自绘文字AntiAlias+先清背景; v63质感升级:质感升级:隐藏黑窗/健康分圆环/统计卡图标趋势/导航圆角图标/背景微渐变/按钮图标; 新增MMCSS与Camera Frame Server/DCOM检测修复; 保留 v61异常可自行修复+界面美化+同类功能，保留 v54 检测做全/自动升级，保留 v53 残留漏检修复/界面、v52 注册表防线与 v43 真机假死修复整套）
 # 小鱼电脑清理 v69（续审优化：路径规范化+祖先链接拦截、注册表字面删除、隔离区链接检查、驱动先备份不强卸、杀进程验身份、取消真停不残留、扫描看门狗、更新验语法/CRLF/原子替换、确认框默认否并列项目、忙锁防重入、进程等待超时）
@@ -49,7 +50,7 @@ $ConfirmPreference = 'None'
 $script:QuarantineRoot = Join-Path $env:USERPROFILE 'XiaoyuCleanerQuarantine'
 $script:LogFile = Join-Path $env:USERPROFILE 'XiaoyuCleaner.log'
 # v54 版本号单一变量: 以后升级只改这一处, 标题/窗口/更新比对都引用它
-$script:Version = 70
+$script:Version = 71
 # v54 更新源(可配置): 主人 GitHub 仓 raw 地址, 仓里放 XiaoyuCleaner.bat + version.txt(纯数字版本号)
 $script:UpdateBatUrl = 'https://raw.githubusercontent.com/youjjmnb/xiaoyu-cleaner/main/XiaoyuCleaner.bat'
 $script:UpdateVersionUrl = 'https://raw.githubusercontent.com/youjjmnb/xiaoyu-cleaner/main/version.txt'
@@ -1108,9 +1109,9 @@ $btnRepair5 = New-Button '应用已勾选' $tb 596 204 160 48 'repair'
 $btnAdmin = New-Button '管理员重启' $tb 732 140 180 48
 $btnEmptyQ = New-Button '彻底删除隔离区' $tb 732 204 200 48 'danger'
 
-$btnCancel = New-Button '停止扫描' $pnlHeader 1020 12 120 40 'ghost'
+$btnCancel = New-Button '停止扫描' $pnlHeader 972 12 120 40 'ghost'
 $btnCancel.Anchor='Top,Right'; $btnCancel.Enabled=$false
-$btnUpdate = New-Button '检查更新' $pnlHeader 1156 12 120 40 'normal'
+$btnUpdate = New-Button "检查更新 v$($script:Version)" $pnlHeader 1108 12 168 40 'normal'
 $btnUpdate.Anchor='Top,Right'
 $script:CancelScan = $false
 $script:SeenRows = @{}
@@ -1221,7 +1222,7 @@ $form.Controls.Add($lblStatus)
 $script:LastStatus = [DateTime]::MinValue
 function Set-Status([string]$msg) {
     $now = [DateTime]::UtcNow
-    if (($now - $script:LastStatus).TotalMilliseconds -ge 120 -or $msg -match '完成|失败|停止') {
+    if (($now - $script:LastStatus).TotalMilliseconds -ge 120 -or $msg -match '完成|失败|停止|更新|升级|下载|校验|重启|最新版|新版') {
         $script:LastStatus = $now
         $lblStatus.Text = $msg
     }
@@ -5052,120 +5053,259 @@ $btnAdmin.Add_Click({
     }
 })
 
-# ---------- 检查更新(v54): 主人点确认才升级, 下载/校验失败绝不替换旧版 ----------
-function Get-RemoteVersion {
-    try { [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12 } catch { }
-    $txt = Invoke-WebRequest -Uri $script:UpdateVersionUrl -UseBasicParsing -TimeoutSec 10 -ErrorAction Stop
-    $v = 0
-    if ([int]::TryParse(([string]$txt.Content).Trim().Trim([char]0xFEFF), [ref]$v)) { return $v }
-    return 0
+# ---------- 检查更新(v71): 点一下就升 ----------
+# v71 修主人反馈「界面还是没更新」: 旧流程 raw 被缓存读到旧版本号、两次确认框默认还选「否」、
+# 升级完不自动重启, 任一环卡住看起来都像没更新。新流程: 破缓存+双地址+自动重试,
+# 点按钮即同意, 下载->校验->备份替换->自动重启新版一口气走完, 全程状态栏报进度。
+$script:UpdateBusy = $false
+$script:KnownRemoteVersion = 0
+function Add-CacheBust([string]$url) {
+    $sep = if ($url.Contains('?')) { '&' } else { '?' }
+    $stamp = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
+    return $url + $sep + 't=' + $stamp + [Guid]::NewGuid().ToString('N').Substring(0, 8)
 }
-function Invoke-SelfUpdate {
+function Get-UpdateUrlPairs {
+    # 主地址 raw/main, 备地址 raw/refs/heads/main: 一条被缓存或抽风就走另一条
+    $pairs = @(@{ Version = $script:UpdateVersionUrl; Bat = $script:UpdateBatUrl })
+    $altV = $script:UpdateVersionUrl -replace '/main/', '/refs/heads/main/'
+    $altB = $script:UpdateBatUrl -replace '/main/', '/refs/heads/main/'
+    if ($altV -ne $script:UpdateVersionUrl) { $pairs += @{ Version = $altV; Bat = $altB } }
+    return $pairs
+}
+function Invoke-UpdateDownload([string]$url, [string]$outFile, [int]$timeoutSec) {
+    try { [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12 } catch { }
+    $headers = @{ 'Cache-Control' = 'no-cache, no-store'; 'Pragma' = 'no-cache' }
+    if ($outFile) {
+        Invoke-WebRequest -Uri (Add-CacheBust $url) -Headers $headers -UseBasicParsing -TimeoutSec $timeoutSec -OutFile $outFile -ErrorAction Stop
+        return $null
+    }
+    return Invoke-WebRequest -Uri (Add-CacheBust $url) -Headers $headers -UseBasicParsing -TimeoutSec $timeoutSec -ErrorAction Stop
+}
+function Get-RemoteVersionInfo {
+    # 双地址各试2次; 返回 @{Version; BatUrl} 或 $null
+    $lastErr = $null
+    foreach ($pair in (Get-UpdateUrlPairs)) {
+        for ($try = 1; $try -le 2; $try++) {
+            try {
+                $resp = Invoke-UpdateDownload $pair.Version $null 10
+                $v = 0
+                if ([int]::TryParse(([string]$resp.Content).Trim().Trim([char]0xFEFF), [ref]$v) -and $v -gt 0) {
+                    return @{ Version = $v; BatUrl = $pair.Bat }
+                }
+                $lastErr = '版本号读不出来'
+            } catch { $lastErr = $_.Exception.Message }
+            if ($try -lt 2) { Start-Sleep -Milliseconds 600 }
+        }
+    }
+    Write-Log "检查更新: 双地址都失败 $lastErr"
+    return $null
+}
+function Test-UpdateFile([string]$path, [int]$remote) {
+    # 校验不过绝不替换: 大小/启动标记/版本号对得上/语法能解析/CRLF
     try {
-        Set-Status '正在检查更新……'
-        $remote = Get-RemoteVersion
-        if ($remote -le 0) { Set-Status '检查更新失败：更新源还没建好或网络不通，旧版照常可用。'; return }
-        if ($remote -le $script:Version) {
-            [void][System.Windows.Forms.MessageBox]::Show("已经是最新版 v$($script:Version) 了。", '检查更新')
-            Set-Status "检查更新完成：已是最新版 v$($script:Version)。"
-            return
-        }
-        $r = [System.Windows.Forms.MessageBox]::Show(
-            "发现新版 v$remote（当前 v$($script:Version)）。`n`n点「是」自动下载并原地升级，旧版会备份成 .bak 文件，升级后重新打开工具即可。`n点「否」这次先不升。",
-            '发现新版', 'YesNo', 'Question', 'Button2')
-        if ($r -ne 'Yes') { Set-Status "有新版 v$remote，这次先不升级。"; return }
-        if (-not $env:XIAOYU_BAT -or -not (Test-Path -LiteralPath $env:XIAOYU_BAT)) {
-            Set-Status '找不到工具自身文件位置，没法自动升级，旧版照常可用。'; return
-        }
-        Set-Status "正在下载 v$remote……"
-        $tmpFile = Join-Path $env:TEMP ('XiaoyuCleaner-update-' + $remote + '-' + [Guid]::NewGuid().ToString('N') + '.bat')
-        Invoke-WebRequest -Uri $script:UpdateBatUrl -UseBasicParsing -TimeoutSec 60 -OutFile $tmpFile -ErrorAction Stop
-        # 校验: 大小合理 + 含启动标记 + 含新版本号, 任一不过绝不替换
-        $newFile = Get-Item -LiteralPath $tmpFile -ErrorAction Stop
-        $newText = [IO.File]::ReadAllText($tmpFile, [Text.Encoding]::UTF8)
-        $psPart = $newText.Substring($newText.IndexOf('#__PS_START__'))
+        $f = Get-Item -LiteralPath $path -ErrorAction Stop
+        if ($f.Length -le 50KB -or $f.Length -ge 5MB) { return $false }
+        $text = [IO.File]::ReadAllText($path, [Text.Encoding]::UTF8)
+        if (-not $text.Contains('#__PS_START__')) { return $false }
+        if ($text -notmatch ('(?m)^\$script:Version\s*=\s*' + $remote + '\s*$')) { return $false }
+        if (-not $text.Contains("`r`n")) { return $false }
+        $psPart = $text.Substring($text.IndexOf('#__PS_START__'))
         $parseErr = $null; $tokens = $null
         [void][System.Management.Automation.Language.Parser]::ParseInput($psPart, [ref]$tokens, [ref]$parseErr)
-        $valid = ($newFile.Length -gt 50KB) -and ($newFile.Length -lt 5MB) -and
-                 ($newText.Contains('#__PS_START__')) -and
-                 ($newText -match ('(?m)^\$script:Version\s*=\s*' + $remote + '\s*$')) -and
-                 ($newText.Contains("`r`n")) -and (-not $parseErr -or $parseErr.Count -eq 0)
-        if (-not $valid) {
-            Remove-Item -LiteralPath $tmpFile -Force -Confirm:$false -ErrorAction SilentlyContinue
-            Set-Status '新版文件校验没通过（可能下载不完整），已放弃升级，旧版照常可用。'
+        if ($parseErr -and $parseErr.Count -gt 0) { return $false }
+        return $true
+    } catch { return $false }
+}
+function Start-NewVersion([string]$batPath) {
+    # 清掉隐藏标记再启动, 新版 bat 头才会自己最小化重开只留界面(不清会冒黑窗);
+    # 子进程继承当前权限, 管理员模式升级完还是管理员
+    $oldHidden = $env:XIAOYU_HIDDEN
+    try {
+        Remove-Item Env:XIAOYU_HIDDEN -ErrorAction SilentlyContinue
+        $dir = Split-Path -Parent $batPath
+        if ($dir -and (Test-Path -LiteralPath $dir)) { Start-Process -FilePath $batPath -WorkingDirectory $dir -ErrorAction Stop }
+        else { Start-Process -FilePath $batPath -ErrorAction Stop }
+        return $true
+    } catch {
+        Write-Log "自动重启新版失败: $($_.Exception.Message)"
+        return $false
+    } finally {
+        if ($null -ne $oldHidden) { $env:XIAOYU_HIDDEN = $oldHidden }
+    }
+}
+function Invoke-SelfUpdate {
+    if ($script:UpdateBusy) { Set-Status '正在升级中，等它跑完，别重复点。'; return }
+    if ($script:BusyDestructive) { Set-Status '正在清理/修复，先等它跑完再点更新。'; return }
+    if ($script:ScanPowerShell) { Set-Status '正在扫描，先点「停止扫描」或等它扫完再点更新。'; return }
+    $script:UpdateBusy = $true
+    $oldBtnText = $btnUpdate.Text
+    $tmpFile = $null; $launchPath = $null; $upgradedTo = 0
+    try {
+        $btnUpdate.Enabled = $false
+        $btnUpdate.Text = '正在检查…'; $btnUpdate.Invalidate()
+        if ($progress) { $progress.Style = 'Marquee'; $progress.Visible = $true; $progress.BringToFront() }
+        Set-Status "正在检查更新（当前 v$($script:Version)）……"
+        $info = Get-RemoteVersionInfo
+        if (-not $info) {
+            Set-Status '检查更新失败：网络不通或更新源抽风，已自动重试，旧版照常可用。稍后再点一次。'
             return
         }
-        $bakFile = $env:XIAOYU_BAT + '.' + (Get-Date -Format 'yyyyMMdd-HHmmss') + '.bak'
-        $stageFile = $env:XIAOYU_BAT + '.new-' + [Guid]::NewGuid().ToString('N').Substring(0,8)
-        Copy-Item -LiteralPath $tmpFile -Destination $stageFile -Force -Confirm:$false -ErrorAction Stop
-        try { [IO.File]::Replace($stageFile, $env:XIAOYU_BAT, $bakFile) }
-        catch {
-            Copy-Item -LiteralPath $env:XIAOYU_BAT -Destination $bakFile -Force -Confirm:$false -ErrorAction Stop
-            Copy-Item -LiteralPath $stageFile -Destination $env:XIAOYU_BAT -Force -Confirm:$false -ErrorAction Stop
-            Remove-Item -LiteralPath $stageFile -Force -Confirm:$false -ErrorAction SilentlyContinue
+        $remote = [int]$info.Version
+        $script:KnownRemoteVersion = $remote
+        if ($remote -le $script:Version) {
+            $btnUpdate.Text = "已是最新 v$($script:Version)"
+            Set-Status "检查更新完成：已是最新版 v$($script:Version)，界面就是这一版。"
+            return
         }
-        Remove-Item -LiteralPath $tmpFile -Force -Confirm:$false -ErrorAction SilentlyContinue
-        Write-Log "自动升级 v$($script:Version) -> v$remote 完成, 旧版备份 $bakFile"
-        $r2 = [System.Windows.Forms.MessageBox]::Show(
-            "升级到 v$remote 完成，旧版已备份为同目录 .bak 文件。`n`n点「是」现在重新打开新版，点「否」下次打开就是新版。",
-            '升级完成', 'YesNo', 'Information')
-        if ($r2 -eq 'Yes') {
-            Start-Process -FilePath $env:XIAOYU_BAT
+        # 点按钮即同意: 不再弹确认框(旧版默认选否, 按回车就取消了)
+        $btnUpdate.Text = "升级到 v$remote…"; $btnUpdate.Invalidate()
+        $downloaded = $false
+        $batUrls = @($info.BatUrl)
+        foreach ($pair in (Get-UpdateUrlPairs)) { if ($batUrls -notcontains $pair.Bat) { $batUrls += $pair.Bat } }
+        foreach ($batUrl in $batUrls) {
+            for ($try = 1; $try -le 2 -and -not $downloaded; $try++) {
+                try {
+                    Set-Status "发现新版 v$remote（当前 v$($script:Version)），正在下载……"
+                    $tmpFile = Join-Path $env:TEMP ('XiaoyuCleaner-update-' + $remote + '-' + [Guid]::NewGuid().ToString('N') + '.bat')
+                    Invoke-UpdateDownload $batUrl $tmpFile 90 | Out-Null
+                    Set-Status "v$remote 下载完，正在校验……"
+                    if (Test-UpdateFile $tmpFile $remote) { $downloaded = $true }
+                    else {
+                        Write-Log "更新包校验没通过(地址 $batUrl 第 $try 次), 换地址重试"
+                        Remove-Item -LiteralPath $tmpFile -Force -Confirm:$false -ErrorAction SilentlyContinue
+                        $tmpFile = $null
+                    }
+                } catch {
+                    Write-Log "下载更新失败(地址 $batUrl 第 $try 次): $($_.Exception.Message)"
+                    if ($tmpFile) { Remove-Item -LiteralPath $tmpFile -Force -Confirm:$false -ErrorAction SilentlyContinue; $tmpFile = $null }
+                }
+                if (-not $downloaded) { Start-Sleep -Milliseconds 800 }
+            }
+            if ($downloaded) { break }
+        }
+        if (-not $downloaded) {
+            Set-Status "新版 v$remote 下载/校验没成功，已自动重试，旧版没动。网络好点时再点一次「一键升级」。"
+            $btnUpdate.Text = "一键升级 v$remote"
+            return
+        }
+        Set-Status "校验通过，正在替换为 v$remote（旧版自动备份）……"
+        $selfPath = $env:XIAOYU_BAT
+        $replaced = $false
+        if ($selfPath -and (Test-Path -LiteralPath $selfPath)) {
+            $bakFile = $selfPath + '.' + (Get-Date -Format 'yyyyMMdd-HHmmss') + '.bak'
+            $stageFile = $selfPath + '.new-' + [Guid]::NewGuid().ToString('N').Substring(0, 8)
+            try {
+                Copy-Item -LiteralPath $tmpFile -Destination $stageFile -Force -Confirm:$false -ErrorAction Stop
+                try { [IO.File]::Replace($stageFile, $selfPath, $bakFile) }
+                catch {
+                    Copy-Item -LiteralPath $selfPath -Destination $bakFile -Force -Confirm:$false -ErrorAction Stop
+                    Copy-Item -LiteralPath $stageFile -Destination $selfPath -Force -Confirm:$false -ErrorAction Stop
+                    Remove-Item -LiteralPath $stageFile -Force -Confirm:$false -ErrorAction SilentlyContinue
+                }
+                # 替换后回读版本号, 确认真换上了才算升级
+                if (Test-UpdateFile $selfPath $remote) { $replaced = $true; $launchPath = $selfPath }
+                else { Write-Log '替换后回读校验没通过, 改走同目录新版文件' }
+            } catch {
+                Write-Log "原地替换失败: $($_.Exception.Message), 改走同目录新版文件"
+                Remove-Item -LiteralPath $stageFile -Force -Confirm:$false -ErrorAction SilentlyContinue
+            }
+        }
+        if (-not $replaced) {
+            # 原文件被锁/只读/在压缩包临时目录时: 新版落同目录(不行落桌面)并直接打开它,
+            # 不让主人对着旧界面以为没更新
+            $altDir = if ($selfPath) { Split-Path -Parent $selfPath } else { $null }
+            $altPath = $null
+            foreach ($dir in @($altDir, [Environment]::GetFolderPath('Desktop'))) {
+                if (-not $dir) { continue }
+                try {
+                    $candidate = Join-Path $dir ("XiaoyuCleaner-v$remote.bat")
+                    Copy-Item -LiteralPath $tmpFile -Destination $candidate -Force -Confirm:$false -ErrorAction Stop
+                    if (Test-UpdateFile $candidate $remote) { $altPath = $candidate; break }
+                } catch { Write-Log "新版落盘失败($dir): $($_.Exception.Message)" }
+            }
+            if (-not $altPath) {
+                Set-Status "新版 v$remote 下载好了但没地方放（原文件被锁、桌面也写不进），旧版没动。把工具挪到桌面再点更新。"
+                $btnUpdate.Text = "一键升级 v$remote"
+                return
+            }
+            $launchPath = $altPath
+        }
+        $upgradedTo = $remote
+        Write-Log "自动升级 v$($script:Version) -> v$remote 完成, 新版文件 $launchPath"
+        $btnUpdate.Text = "重启到 v$remote…"; $btnUpdate.Invalidate()
+        Set-Status "已升级到 v$remote，正在自动重启新版，界面马上换新……"
+        Pump-UI; Start-Sleep -Milliseconds 700
+        if (Start-NewVersion $launchPath) {
             $form.Close()
         } else {
-            Set-Status "已升级到 v$remote，关掉重开就是新版。"
+            Set-Status "已升级到 v$remote 但自动重启没成，关掉这个窗口、重新打开 $launchPath 就是新版。"
+            $btnUpdate.Text = "已升级 v$remote"
         }
     } catch {
         Write-Log "检查更新失败详情：$($_.Exception.Message)"
-        if ($_.Exception.Message -match '404') {
-            Set-Status '更新源还没建好（仓库还没上传），旧版照常可用，没动任何文件。'
-        } else {
-            Set-Status "检查更新失败：$($_.Exception.Message)。旧版照常可用，没动任何文件。"
+        Set-Status "更新失败：$($_.Exception.Message)。旧版照常可用，没动任何文件，再点一次试试。"
+    } finally {
+        if ($tmpFile) { Remove-Item -LiteralPath $tmpFile -Force -Confirm:$false -ErrorAction SilentlyContinue }
+        if ($progress -and -not $script:BusyDestructive) { $progress.Visible = $false }
+        $script:UpdateBusy = $false
+        if (-not $form.IsDisposed) {
+            $btnUpdate.Enabled = $true
+            if ($upgradedTo -le 0 -and $btnUpdate.Text -match '正在|升级到|重启到') { $btnUpdate.Text = $oldBtnText }
+            $btnUpdate.Invalidate()
         }
     }
 }
 $btnUpdate.Add_Click({ Invoke-SelfUpdate })
-# v68 启动提速: 静默检查延后到窗口显示后3秒才启动, 不抢启动/管理员确认阶段的资源
-# 后台查版本, 只在状态栏提示, 不弹窗不自动下载; 查不到就当没事
+# 启动静默检查: 窗口显示后1.2秒后台查(破缓存+双地址重试), 有新版按钮直接变「一键升级」,
+# 点完自动下载替换重启; 查不到安静, 不弹窗不打扰
 function Start-SilentUpdateCheck {
     if ($script:SilentUpdateStarted) { return }
     $script:SilentUpdateStarted = $true
-$script:UpdateState = [hashtable]::Synchronized(@{ Done = $false; Remote = 0 })
-try {
-    $updRs = [runspacefactory]::CreateRunspace()
-    $updRs.Open()
-    $updRs.SessionStateProxy.SetVariable('UpdateState', $script:UpdateState)
-    $updRs.SessionStateProxy.SetVariable('VersionUrl', $script:UpdateVersionUrl)
-    $updPs = [powershell]::Create()
-    $updPs.Runspace = $updRs
-    [void]$updPs.AddScript({
-        try {
+    $script:UpdateState = [hashtable]::Synchronized(@{ Done = $false; Remote = 0 })
+    try {
+        $updRs = [runspacefactory]::CreateRunspace()
+        $updRs.Open()
+        $updRs.SessionStateProxy.SetVariable('UpdateState', $script:UpdateState)
+        $updRs.SessionStateProxy.SetVariable('VersionUrls', @($script:UpdateVersionUrl, ($script:UpdateVersionUrl -replace '/main/', '/refs/heads/main/')))
+        $updPs = [powershell]::Create()
+        $updPs.Runspace = $updRs
+        [void]$updPs.AddScript({
             try { [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12 } catch { }
-            $txt = Invoke-WebRequest -Uri $VersionUrl -UseBasicParsing -TimeoutSec 8 -ErrorAction Stop
-            $v = 0
-            if ([int]::TryParse(([string]$txt.Content).Trim().Trim([char]0xFEFF), [ref]$v)) { $UpdateState.Remote = $v }
-        } catch { }
-        $UpdateState.Done = $true
-    })
-    [void]$updPs.BeginInvoke()
-    $script:UpdateTimer = New-Object System.Windows.Forms.Timer
-    $script:UpdateTimer.Interval = 1500
-    $script:UpdateTimer.Add_Tick({
-        if ($script:UpdateState.Done) {
-            $script:UpdateTimer.Stop()
-            if ($script:UpdateState.Remote -gt $script:Version) {
-                Set-Status "发现新版 v$($script:UpdateState.Remote)（当前 v$($script:Version)），点右上角「检查更新」可自动升级，不升也不影响使用。"
-                $btnUpdate.Text = "有新版 v$($script:UpdateState.Remote)"
-                $btnUpdate.BackColor = [System.Drawing.Color]::FromArgb(251, 191, 36); $btnUpdate.ForeColor = [System.Drawing.Color]::FromArgb(15,20,32); $btnUpdate.Invalidate()
+            foreach ($u in $VersionUrls) {
+                if ($UpdateState.Remote -gt 0) { break }
+                for ($try = 1; $try -le 2; $try++) {
+                    try {
+                        $sep = if ($u.Contains('?')) { '&' } else { '?' }
+                        $busted = $u + $sep + 't=' + [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds() + [Guid]::NewGuid().ToString('N').Substring(0, 8)
+                        $txt = Invoke-WebRequest -Uri $busted -Headers @{ 'Cache-Control' = 'no-cache, no-store'; 'Pragma' = 'no-cache' } -UseBasicParsing -TimeoutSec 8 -ErrorAction Stop
+                        $v = 0
+                        if ([int]::TryParse(([string]$txt.Content).Trim().Trim([char]0xFEFF), [ref]$v) -and $v -gt 0) { $UpdateState.Remote = $v; break }
+                    } catch { }
+                    if ($try -lt 2) { Start-Sleep -Milliseconds 600 }
+                }
             }
-        }
-    })
-    $script:UpdateTimer.Start()
-} catch { }
+            $UpdateState.Done = $true
+        })
+        [void]$updPs.BeginInvoke()
+        $script:UpdateTimer = New-Object System.Windows.Forms.Timer
+        $script:UpdateTimer.Interval = 800
+        $script:UpdateTimer.Add_Tick({
+            if ($script:UpdateState.Done) {
+                $script:UpdateTimer.Stop()
+                if ($script:UpdateState.Remote -gt $script:Version) {
+                    $script:KnownRemoteVersion = [int]$script:UpdateState.Remote
+                    Set-Status "发现新版 v$($script:UpdateState.Remote)（当前 v$($script:Version)），点右上角「一键升级」自动下载并重启换新界面。"
+                    $btnUpdate.Text = "一键升级 v$($script:UpdateState.Remote)"
+                    $btnUpdate.BackColor = [System.Drawing.Color]::FromArgb(251, 191, 36); $btnUpdate.ForeColor = [System.Drawing.Color]::FromArgb(15,20,32); $btnUpdate.Invalidate()
+                }
+            }
+        })
+        $script:UpdateTimer.Start()
+    } catch { }
 }
 $form.Add_Shown({
     $script:DeferUpdateTimer = New-Object System.Windows.Forms.Timer
-    $script:DeferUpdateTimer.Interval = 3000
+    $script:DeferUpdateTimer.Interval = 1200
     $script:DeferUpdateTimer.Add_Tick({
         $script:DeferUpdateTimer.Stop(); $script:DeferUpdateTimer.Dispose()
         Start-SilentUpdateCheck
