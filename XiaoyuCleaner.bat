@@ -1,6 +1,6 @@
 ﻿@echo off
 chcp 65001 >nul
-title 小鱼电脑清理 v64
+title 小鱼电脑清理 v65
 if not defined XIAOYU_HIDDEN (set "XIAOYU_HIDDEN=1" & start "" /min "%~f0" & exit /b)
 set "XIAOYU_BAT=%~f0"
 echo 正在打开小鱼电脑清理，请稍等一下...
@@ -12,7 +12,7 @@ pause
 :done
 exit /b
 #__PS_START__
-# 小鱼电脑清理 v64（修文字糊叠: 去渐变自绘背景改纯色底, 透明标签改实底防旧字残留, 导航/按钮图标换雅黑可显字形, 自绘文字AntiAlias+先清背景; v63质感升级:质感升级:隐藏黑窗/健康分圆环/统计卡图标趋势/导航圆角图标/背景微渐变/按钮图标; 新增MMCSS与Camera Frame Server/DCOM检测修复; 保留 v61异常可自行修复+界面美化+同类功能，保留 v54 检测做全/自动升级，保留 v53 残留漏检修复/界面、v52 注册表防线与 v43 真机假死修复整套）
+# 小鱼电脑清理 v65（删副标题小字防叠糊; 首页彻底隐藏列表卡/空状态灰框; 健康分未体检显示--; v64修文字糊叠: 去渐变自绘背景改纯色底, 透明标签改实底防旧字残留, 导航/按钮图标换雅黑可显字形, 自绘文字AntiAlias+先清背景; v63质感升级:质感升级:隐藏黑窗/健康分圆环/统计卡图标趋势/导航圆角图标/背景微渐变/按钮图标; 新增MMCSS与Camera Frame Server/DCOM检测修复; 保留 v61异常可自行修复+界面美化+同类功能，保留 v54 检测做全/自动升级，保留 v53 残留漏检修复/界面、v52 注册表防线与 v43 真机假死修复整套）
 # v61: 按钮全部胶囊圆角自绘(Region+Paint渐变/纯色+try/catch兜底): 主按钮蓝紫渐变白字16粗高52+微阴影/次按钮#EEF2FF蓝紫字无边框/危险浅红底深红字/导航胶囊; 间距16/文字居中/悬停变深按下更深; 功能防线不变。
 # v60: 换浅色主题(主人嫌纯黑)——背景#F5F7FA/卡片纯白圆角16细边框微阴影/导航白底选中蓝紫胶囊/文字深灰/表格白底隔行#F8FAFC/状态徽章深绿黄红,删深色光晕; 布局功能防线不变。
 # v59: 修列表不显示——共享 ListView 不再切页换父容器(换父+四边锚定在150%缩放下尺寸被压没,检测91项列表全空); 列表卡片常驻窗体右侧,切页只调显隐/位置,Resize显式算Bounds; 检测完自动切异常修复页滚顶; 界面质感:径向光晕/导航亮条/分隔线/按钮阴影/状态细条。
@@ -47,7 +47,7 @@ $ConfirmPreference = 'None'
 $script:QuarantineRoot = Join-Path $env:USERPROFILE 'XiaoyuCleanerQuarantine'
 $script:LogFile = Join-Path $env:USERPROFILE 'XiaoyuCleaner.log'
 # v54 版本号单一变量: 以后升级只改这一处, 标题/窗口/更新比对都引用它
-$script:Version = 64
+$script:Version = 65
 # v54 更新源(可配置): 主人 GitHub 仓 raw 地址, 仓里放 XiaoyuCleaner.bat + version.txt(纯数字版本号)
 $script:UpdateBatUrl = 'https://raw.githubusercontent.com/youjjmnb/xiaoyu-cleaner/main/XiaoyuCleaner.bat'
 $script:UpdateVersionUrl = 'https://raw.githubusercontent.com/youjjmnb/xiaoyu-cleaner/main/version.txt'
@@ -345,13 +345,12 @@ $pnlHeader.BackColor = [System.Drawing.Color]::FromArgb(248,250,255)
 $form.Controls.Add($pnlHeader)
 $lblTitle = New-Object System.Windows.Forms.Label
 $lblTitle.Text = "小鱼电脑清理 v$($script:Version)"
-$lblTitle.Location = New-Object System.Drawing.Point(24, 4)
+$lblTitle.Location = New-Object System.Drawing.Point(24, 14)
 $lblTitle.AutoSize = $true
 $lblTitle.BackColor = [System.Drawing.Color]::FromArgb(248,250,255)
 $lblTitle.Font = New-Object System.Drawing.Font('Microsoft YaHei UI', 19, [System.Drawing.FontStyle]::Bold)
 $lblTitle.ForeColor = $script:C_TEXT
 $pnlHeader.Controls.Add($lblTitle)
-$lblSubTitle = New-Object System.Windows.Forms.Label; $lblSubTitle.Text='Xiaoyu Cleaner · 安全清理与异常修复'; $lblSubTitle.Location=New-Object System.Drawing.Point(26,38); $lblSubTitle.AutoSize=$true; $lblSubTitle.BackColor=[System.Drawing.Color]::FromArgb(248,250,255); $lblSubTitle.UseMnemonic=$false; $lblSubTitle.ForeColor=$script:C_SUB; $lblSubTitle.Font=New-Object System.Drawing.Font('Microsoft YaHei UI',9); $pnlHeader.Controls.Add($lblSubTitle)
 $adminText = if (Test-IsAdmin) { '管理员模式' } else { '普通模式 · 建议管理员重启' }
 $lblAdmin = New-Object System.Windows.Forms.Label
 $lblAdmin.Text = $adminText
@@ -564,7 +563,8 @@ function Show-Page([string]$name) {
     # v59: 列表卡片常驻窗体, 切页绝不换父容器(换父+锚定会把尺寸压没)
     if ($script:ListCard) {
         $script:ListCard.Visible = ($name -ne 'Home')
-        if ($script:ListCard.Visible) { Layout-ListCard; $script:ListCard.BringToFront(); Update-EmptyHint }
+        if ($name -eq 'Home') { if ($script:EmptyHint) { $script:EmptyHint.Visible = $false } }
+        elseif ($script:ListCard.Visible) { Layout-ListCard; $script:ListCard.BringToFront(); Update-EmptyHint }
     }
     if ($progress) { $progress.BringToFront() }
     if ($lblStatus) { $lblStatus.BringToFront() }
@@ -599,7 +599,7 @@ $script:HealthRing.Add_Paint({ param($s2,$e)
         $e.Graphics.Clear($script:C_CARD)
         $e.Graphics.SmoothingMode=[System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
         $e.Graphics.TextRenderingHint=[System.Drawing.Text.TextRenderingHint]::AntiAlias
-        $score=-1; [void][int]::TryParse([string]$lblHealth.Text,[ref]$score)
+        $score=-1; $parsed=0; if ([int]::TryParse([string]$lblHealth.Text,[ref]$parsed)) { $score=$parsed }
         $col=if ($score -lt 0) { [System.Drawing.Color]::FromArgb(148,163,184) } elseif ($score -ge 90) { [System.Drawing.Color]::FromArgb(22,163,74) } elseif ($score -ge 70) { [System.Drawing.Color]::FromArgb(99,102,241) } elseif ($score -ge 50) { [System.Drawing.Color]::FromArgb(217,119,6) } else { [System.Drawing.Color]::FromArgb(220,38,38) }
         $rect=[System.Drawing.RectangleF]::new([float]14,[float]14,[float]156,[float]156)
         $track=New-Object System.Drawing.Pen([System.Drawing.Color]::FromArgb(226,232,240),[float]16)
@@ -772,13 +772,15 @@ $script:EmptyHint.Font = New-Object System.Drawing.Font('Microsoft YaHei UI', 13
 $script:EmptyHint.ForeColor = $script:C_SUB
 $script:EmptyHint.BackColor = $script:C_CARD
 $script:EmptyHint.TextAlign = 'MiddleCenter'
+$script:EmptyHint.Visible = $false  # v65: 首页不显示空状态, 切到功能页才由 Update-EmptyHint 打开
 $script:ListCard.Controls.Add($script:EmptyHint)
 function Update-EmptyHint {
-    if ($script:EmptyHint) { $script:EmptyHint.Visible = ($list.Items.Count -eq 0); if ($script:EmptyHint.Visible) { $script:EmptyHint.BringToFront() } }
+    if ($script:EmptyHint) { $script:EmptyHint.Visible = ($script:CurrentPage -ne 'Home' -and $script:ListCard -and $script:ListCard.Visible -and $list.Items.Count -eq 0); if ($script:EmptyHint.Visible) { $script:EmptyHint.BringToFront() } }
 }
 function Layout-ListCard {
     try {
         if (-not $script:ListCard) { return }
+        if ($script:CurrentPage -eq 'Home') { $script:ListCard.Visible = $false; if ($script:EmptyHint) { $script:EmptyHint.Visible = $false }; return }
         $top = if ($script:CurrentPage -eq 'Toolbox') { 364 } else { 240 }
         $x = 204; $w = [Math]::Max(320, $form.ClientSize.Width - $x - 28)
         $h = [Math]::Max(160, $form.ClientSize.Height - $top - 64)
