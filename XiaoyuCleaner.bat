@@ -1,6 +1,6 @@
 ﻿@echo off
 chcp 65001 >nul
-title 小鱼电脑清理 v82
+title 小鱼电脑清理 v83
 if not defined XIAOYU_HIDDEN (set "XIAOYU_HIDDEN=1" & start "" /min "%~f0" & exit /b)
 set "XIAOYU_BAT=%~f0"
 echo 正在打开小鱼电脑清理，请稍等一下...
@@ -12,6 +12,7 @@ pause
 :done
 exit /b
 #__PS_START__
+# 小鱼电脑清理 v83（百分比进度: SFC/DISM/winget/安装器/搬家/TRIM/Defender等长任务进度条加粗并在右侧显示百分比数字; 输出有真实百分比就显示真实值, SFC/DISM两步还显示两步合计百分比; 系统没报真实百分比时按已用时间估算并明确标注「约/估算」, 最高估到95%不假装完成, 跑完才100%; 修复显示总进度(已完成项数/总项数+总百分比, 当前项内部进度折算进总进度); 下载改流式下载实时显示已下载/总大小/速度/真实百分比(服务器不给总大小时标注估算), 更新包与微软官方包都走它; 其余功能防线同v82）
 # 小鱼电脑清理 v82（修读取勾选项 Argument types do not match: 根因是 @() 数组子表达式直接包 New-Object 建的 Generic.List[object](元素含 ListViewItem/含它的哈希表时 PowerShell 转换抛错), v80/v81 修复都在 $checked=@($checkedList/$entries) 处整批中断; 全路径类型规范化——所有泛型 List 转数组一律 .ToArray()(共享缓存/预取脚本/计划任务 Execute/修复 entries), CheckedItems 直接 @() 改管道逐项物化, Prefetch-Data 出口把泛型 List 统一转 object[] 再给调用方; 新增系统修复页「导出日志」按钮: 日志复制到桌面 XiaoyuCleaner-log-时间.txt(含轮转 .old)并打开记事本, 修复页六按钮等宽重排响应式不截断; 其余功能防线同v81）
 # 小鱼电脑清理 v81（修一键勾选修复整批中断: Invoke-SysRepair 先把勾选项快照成纯数据(名称/代码/类型)再修, 不再依赖修复过程中可能被扫描重建的列表行; 逐项隔离——单项描述/状态/修复/汇总/取消勾选/写日志任一出错只记这一项失败, 不中断整批; 并行轻修复整池出错自动退回串行逐项修, 并行池内单项启动失败只记该项; 汇总弹窗与自动复检各自兜底, 复检启动失败只提示手动全面检测不再误报修复小错误; 外层异常状态栏带阶段与真实错误信息方便定位; 响应式布局: 窗口缩小/小屏时各页按钮按可用宽度等比收窄重排(一键勾选修复不再被截断), 页签字号随宽度收, 首页健康卡与工具箱分组标签同步缩放, 列表五列按列表宽度等比分配说明列不再挤出, 最小窗口降到920x620; 其余功能防线同v80）
 # 小鱼电脑清理 v80（更新不用VPN: 更新源直连失败自动依次切国内镜像加速 gh-proxy/tvv/ghproxy.imciel/fastgit/github.ednovas/xsadwsd + jsDelivr CDN 兜底, 版本检查与bat下载都走同一套源顺序, 某个源读到旧版本号不误报最新、继续找更高版本, 找到新版即停; 校验不变: 大小/启动标记/版本号/语法解析/CRLF 全过才替换, 镜像给错文件校验不过自动换下一个源; 其余功能防线同v79）
@@ -67,7 +68,7 @@ $ConfirmPreference = 'None'
 $script:QuarantineRoot = Join-Path $env:USERPROFILE 'XiaoyuCleanerQuarantine'
 $script:LogFile = Join-Path $env:USERPROFILE 'XiaoyuCleaner.log'
 # v54 版本号单一变量: 以后升级只改这一处, 标题/窗口/更新比对都引用它
-$script:Version = 82
+$script:Version = 83
 # v54 更新源(可配置): 主人 GitHub 仓 raw 地址, 仓里放 XiaoyuCleaner.bat + version.txt(纯数字版本号)
 $script:UpdateBatUrl = 'https://raw.githubusercontent.com/youjjmnb/xiaoyu-cleaner/main/XiaoyuCleaner.bat'
 $script:UpdateVersionUrl = 'https://raw.githubusercontent.com/youjjmnb/xiaoyu-cleaner/main/version.txt'
@@ -347,6 +348,110 @@ try {
     return $result
 }
 
+
+# ---------- v83 百分比进度: 真实值优先, 没有真实值按已用时间估算并标注 ----------
+# 估算曲线: 95*(1-exp(-已用/预计时长)), 越接近预计时长涨得越慢, 最高95%, 跑完才100%, 不假装完成。
+function Get-EstimatedPercent([double]$elapsedSec, [int]$expectedSec) {
+    if ($expectedSec -le 0) { $expectedSec = 180 }
+    if ($elapsedSec -le 0) { return 1 }
+    $pct = 95.0 * (1.0 - [Math]::Exp(-$elapsedSec / [double]$expectedSec))
+    return [int][Math]::Max(1, [Math]::Min(95, [Math]::Round($pct)))
+}
+function Get-ExpectedSeconds([string]$label) {
+    if ($label -match 'SFC') { return 300 }
+    if ($label -match 'DISM.*RestoreHealth|修复映像') { return 600 }
+    if ($label -match '组件清理|WinSxS') { return 600 }
+    if ($label -match 'DISM') { return 300 }
+    if ($label -match 'winget') { return 240 }
+    if ($label -match 'Defender 全盘') { return 1800 }
+    if ($label -match 'Defender') { return 300 }
+    if ($label -match '搬家复制|备份全部驱动|回滚驱动') { return 300 }
+    if ($label -match 'TRIM|碎片整理') { return 180 }
+    if ($label -match '静默安装') { return 180 }
+    return 180
+}
+function Set-ProgressPercent([int]$pct, [string]$text) {
+    try {
+        $v = [Math]::Max(0, [Math]::Min(100, $pct))
+        if ($progress) {
+            $progress.Visible = $true
+            $progress.Style = 'Continuous'
+            $progress.Minimum = 0; $progress.Maximum = 100
+            $progress.Value = $v
+            $progress.BringToFront()
+        }
+        if ($lblProgress) {
+            $lblProgress.Text = $text
+            $lblProgress.Visible = $true
+            $lblProgress.BringToFront()
+        }
+    } catch { }
+}
+function Format-BytesText([long]$bytes) {
+    if ($bytes -ge 1GB) { return ('{0:0.00} GB' -f ($bytes / 1GB)) }
+    if ($bytes -ge 1MB) { return ('{0:0.0} MB' -f ($bytes / 1MB)) }
+    if ($bytes -ge 1KB) { return ('{0:0} KB' -f ($bytes / 1KB)) }
+    return "$bytes B"
+}
+# v83 流式下载: 实时百分比(有Content-Length是真实值)/已下载大小/速度; 没总大小按时间估算并标注。
+function Invoke-DownloadWithProgress([string]$url, [string]$outFile, [string]$label, [int]$timeoutSec = 600, $headers = $null) {
+    try { [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12 } catch { }
+    $req = [Net.HttpWebRequest]::Create($url)
+    $req.Method = 'GET'
+    $req.AllowAutoRedirect = $true
+    $req.UserAgent = 'XiaoyuCleaner'
+    $req.Timeout = [Math]::Max(10000, $timeoutSec * 1000)
+    $req.ReadWriteTimeout = [Math]::Max(10000, $timeoutSec * 1000)
+    if ($headers) {
+        foreach ($k in $headers.Keys) {
+            try { $req.Headers[[string]$k] = [string]$headers[$k] } catch { }
+        }
+    }
+    $resp = $null; $inStream = $null; $outStream = $null
+    $startedAt = [DateTime]::UtcNow
+    $deadline = $startedAt.AddSeconds($timeoutSec)
+    try {
+        $resp = $req.GetResponse()
+        $total = [long]$resp.ContentLength
+        $inStream = $resp.GetResponseStream()
+        $outStream = New-Object IO.FileStream($outFile, [IO.FileMode]::Create, [IO.FileAccess]::Write, [IO.FileShare]::None)
+        $buf = [Array]::CreateInstance([byte], 65536)
+        [long]$doneBytes = 0
+        $lastUi = [DateTime]::MinValue
+        while ($true) {
+            if ([DateTime]::UtcNow -gt $deadline) { throw "$label 下载超过 $timeoutSec 秒还没下完，已停止这次下载，换个网络或开代理重试。" }
+            $n = $inStream.Read($buf, 0, $buf.Length)
+            if ($n -le 0) { break }
+            $outStream.Write($buf, 0, $n)
+            $doneBytes += $n
+            $nowUi = [DateTime]::UtcNow
+            if (($nowUi - $lastUi).TotalMilliseconds -ge 200) {
+                $lastUi = $nowUi
+                $elapsed = ($nowUi - $startedAt).TotalSeconds
+                $speed = if ($elapsed -gt 0.2) { Format-BytesText ([long]($doneBytes / $elapsed)) } else { '0 B' }
+                if ($total -gt 0) {
+                    $pct = [int][Math]::Max(0, [Math]::Min(100, [Math]::Round($doneBytes * 100.0 / $total)))
+                    Set-ProgressPercent $pct "$pct%"
+                    Set-Status "$label：$pct% · $(Format-BytesText $doneBytes) / $(Format-BytesText $total) · $speed/s（别关窗口）"
+                } else {
+                    $pct = Get-EstimatedPercent $elapsed 60
+                    Set-ProgressPercent $pct "约$pct%"
+                    Set-Status "$label：约$pct%（估算，服务器没给总大小）· 已下载 $(Format-BytesText $doneBytes) · $speed/s（别关窗口）"
+                }
+                Pump-UI
+            }
+        }
+        $outStream.Flush()
+        Set-ProgressPercent 100 '100%'
+        Set-Status "$label：100% · 共 $(Format-BytesText $doneBytes)，下载完成。"
+        return $doneBytes
+    } finally {
+        if ($outStream) { try { $outStream.Dispose() } catch { } }
+        if ($inStream) { try { $inStream.Dispose() } catch { } }
+        if ($resp) { try { $resp.Close() } catch { } }
+    }
+}
+
 # ---------- v68 长修复实时进度: 异步按块读 stdout/stderr, 解析百分比/已用时间/当前步骤 ----------
 # DISM/SFC 进度行用回车(\r)刷新不换行, 逐行读会卡住不更新, 所以按字节块 ReadAsync + 正则提取最后百分比。
 # 编码自适应: BOM/空字节判 UTF-16(SFC 重定向常见), 否则系统 ANSI(中文 Windows 为 GBK); winget/官方包传 UTF8。
@@ -448,23 +553,27 @@ function Invoke-ProcessWithProgress([string]$file, [string[]]$argList, [string]$
                 $elapsedText = if ($elapsed.TotalHours -ge 1) { '{0:00}:{1:00}:{2:00}' -f [int]$elapsed.TotalHours, $elapsed.Minutes, $elapsed.Seconds } else { '{0:00}:{1:00}' -f [int]$elapsed.TotalMinutes, $elapsed.Seconds }
                 $lineText = $lastLine
                 if ($lineText.Length -gt 80) { $lineText = $lineText.Substring(0, 80) + '…' }
-                if ($null -ne $lastPct) {
-                    $pctText = if ($lastPct -eq [Math]::Floor($lastPct)) { '{0:0}%' -f $lastPct } else { '{0:0.0}%' -f $lastPct }
-                    Set-Status "$stepLabel：$pctText · 已用 $elapsedText$(if ($lineText) { ' · ' + $lineText })（别关窗口）"
-                    try {
-                        if ($progress) {
-                            $progress.Visible = $true
-                            $progress.Style = 'Continuous'
-                            $progress.Minimum = 0; $progress.Maximum = 100
-                            $progress.Value = [Math]::Max(0, [Math]::Min(100, [int][Math]::Round($lastPct)))
-                        }
-                    } catch { }
-                } else {
-                    Set-Status "$stepLabel：已用 $elapsedText$(if ($lineText) { ' · ' + $lineText } else { ' · 等待输出' })（可能几分钟，别关窗口）"
-                    try {
-                        if ($progress -and $progress.Style -ne 'Marquee') { $progress.Style = 'Marquee'; $progress.Visible = $true }
-                    } catch { }
-                }
+                # v83 百分比: 输出有真实百分比用真实值; 没有按已用时间估算并标注「约/估算」
+                $isEst = ($null -eq $lastPct)
+                $stepPct = if ($isEst) { Get-EstimatedPercent $elapsed.TotalSeconds (Get-ExpectedSeconds $stepLabel) } else { [int][Math]::Round($lastPct) }
+                $stepPct = [Math]::Max(0, [Math]::Min(100, $stepPct))
+                $pctText = if ($isEst) { "约$stepPct%" } elseif ($lastPct -eq [Math]::Floor($lastPct)) { '{0:0}%' -f $lastPct } else { '{0:0.0}%' -f $lastPct }
+                $estNote = if ($isEst) { '（估算，系统还没报真实进度）' } else { '' }
+                # SFC(1/2)/DISM(2/2) 两步合计百分比
+                $comboText = ''
+                if ($stepLabel -match '（1/2）') { $comboText = " · 两步合计约$([int][Math]::Round($stepPct / 2))%" }
+                elseif ($stepLabel -match '（2/2）') { $comboText = " · 两步合计约$(50 + [int][Math]::Round($stepPct / 2))%" }
+                # 修复总进度: 当前项内部进度折算进总项数
+                $repairText = ''
+                try {
+                    if ($script:RepairTotal -and [int]$script:RepairTotal -gt 0) {
+                        $overall = [int][Math]::Round((([int]$script:RepairDone) + $stepPct / 100.0) * 100.0 / [int]$script:RepairTotal)
+                        $overall = [Math]::Max(0, [Math]::Min(99, $overall))
+                        $repairText = "修复总进度约$overall%（$([int]$script:RepairDone)/$([int]$script:RepairTotal)项已完成）· "
+                    }
+                } catch { }
+                Set-Status "$repairText$stepLabel：$pctText$estNote$comboText · 已用 $elapsedText$(if ($lineText) { ' · ' + $lineText } elseif ($isEst) { ' · 等待输出' })（别关窗口）"
+                Set-ProgressPercent $stepPct $(if ($isEst) { "约$stepPct%" } else { "$stepPct%" })
             }
             Pump-UI
             if ($proc.HasExited) {
@@ -486,7 +595,8 @@ function Invoke-ProcessWithProgress([string]$file, [string[]]$argList, [string]$
         if ($logWriter) { try { $logWriter.Dispose() } catch { } }
         if ($errWriter) { try { $errWriter.Dispose() } catch { } }
         try {
-            if ($progress) { $progress.Style = 'Marquee' }
+            if (-not $timedOut -and $proc.HasExited) { Set-ProgressPercent 100 '100%' }
+            elseif ($progress) { $progress.Style = 'Marquee' }
         } catch { }
     }
     if ($timedOut) { throw "$stepLabel 超过 $timeoutSec 秒还没完成，已停止这一个进程（PID $ownPid），没动其它进程。日志在 $logFile，换个网络或重启后再试。" }
@@ -1084,6 +1194,7 @@ function Show-Page([string]$name) {
         elseif ($script:ListCard.Visible) { Layout-ListCard; $script:ListCard.BringToFront(); Update-EmptyHint }
     }
     if ($progress) { $progress.BringToFront() }
+    if ($lblProgress) { $lblProgress.BringToFront() }
     if ($lblStatus) {
         $lblStatus.BringToFront()
         # v75 状态栏随页更新; 扫描/清理修复中不覆盖进度文案
@@ -1296,6 +1407,7 @@ function Set-ScanButtons([bool]$enabled) {
         if ($list) { $list.Enabled = $enabled }
     }
     if ($progress) { $progress.Visible = -not $enabled; $progress.Style = if ($enabled) { 'Blocks' } else { 'Marquee' } }
+    if ($lblProgress) { $lblProgress.Visible = -not $enabled; $lblProgress.Text = '' }  # v83 扫描等无百分比阶段不留旧数字, 修复/下载随后写入
 }
 $script:IgnoreFile = Join-Path $env:USERPROFILE 'XiaoyuCleaner-ignore.txt'
 $script:IgnorePaths = @{}
@@ -1449,13 +1561,25 @@ $list.Add_DoubleClick({
 $chkPermanent = New-Object PSObject -Property @{ Checked = $false }
 
 $progress = New-Object System.Windows.Forms.ProgressBar
-$progress.Location = New-Object System.Drawing.Point(204, 712)
-$progress.Size = New-Object System.Drawing.Size(1048, 6)
+$progress.Location = New-Object System.Drawing.Point(204, 706)
+$progress.Size = New-Object System.Drawing.Size(928, 18)
 $progress.Anchor = 'Bottom,Left,Right'
 $progress.MarqueeAnimationSpeed = 30
 $progress.Visible = $false
 $progress.ForeColor = $script:C_ACCENT
 $form.Controls.Add($progress)
+# v83 进度条右侧百分比数字(真实值或「约」估算)
+$lblProgress = New-Object System.Windows.Forms.Label
+$lblProgress.Text = ''
+$lblProgress.Location = New-Object System.Drawing.Point(1140, 706)
+$lblProgress.Size = New-Object System.Drawing.Size(112, 18)
+$lblProgress.Anchor = 'Bottom,Right'
+$lblProgress.BackColor = $script:C_BG
+$lblProgress.ForeColor = $script:C_TEXT
+$lblProgress.Font = New-Object System.Drawing.Font('Microsoft YaHei UI', 11, [System.Drawing.FontStyle]::Bold)
+$lblProgress.TextAlign = 'MiddleLeft'
+$lblProgress.Visible = $false
+$form.Controls.Add($lblProgress)
 $lblStatus = New-Object System.Windows.Forms.Label
 $lblStatus.Text = ''
 $lblStatus.Location = New-Object System.Drawing.Point(204, 736)
@@ -5367,7 +5491,7 @@ function Invoke-WingetInstall([string]$id, [string]$label) {
 function Install-OfficialPackage([string]$url, [string]$label, [string[]]$silentArgs) {
     Set-Status "正在软件内下载微软官方包：$label（可能几分钟）……"; Pump-UI
     $file = Join-Path $env:TEMP ('XiaoyuCleaner-' + [Guid]::NewGuid().ToString('N') + '-' + [IO.Path]::GetFileName(([Uri]$url).AbsolutePath))
-    Invoke-WebRequest -Uri $url -OutFile $file -UseBasicParsing -TimeoutSec 600 -ErrorAction Stop
+    [void](Invoke-DownloadWithProgress $url $file "下载微软官方包 $label" 600)
     if (-not (Test-Path -LiteralPath $file) -or (Get-Item -LiteralPath $file).Length -lt 1MB) { throw "$label 官方包下载不完整，没安装。检查网络/代理后重试。" }
     $sig = Get-AuthenticodeSignature -LiteralPath $file -ErrorAction SilentlyContinue
     if (-not $sig -or $sig.Status -ne 'Valid' -or $sig.SignerCertificate.Subject -notmatch 'CN=Microsoft (Corporation|Windows)') { throw "$label 安装包签名校验没过（不是微软有效签名），已拒绝安装，文件在 $file。" }
@@ -6019,7 +6143,18 @@ try {
                 $lastReport = $now
                 $elapsed = $now - $startedAt
                 $elapsedText = '{0:00}:{1:00}' -f [int]$elapsed.TotalMinutes, $elapsed.Seconds
-                try { Set-Status "并行修复轻修复中：已完成 $($codes.Count - $pending.Count)/$($codes.Count) 项 · 已用 $elapsedText（服务/开关/DNS类互不依赖，重修复随后逐项串行）……" } catch { }
+                try {
+                    $doneN = $codes.Count - $pending.Count
+                    $lightPct = if ($codes.Count -gt 0) { [int][Math]::Round($doneN * 100.0 / $codes.Count) } else { 0 }
+                    $overallPct = $lightPct
+                    try {
+                        if ($script:RepairTotal -and [int]$script:RepairTotal -gt 0) {
+                            $overallPct = [int][Math]::Round((([int]$script:RepairDone) + $doneN) * 100.0 / [int]$script:RepairTotal)
+                        }
+                    } catch { }
+                    Set-ProgressPercent $overallPct "$overallPct%"
+                    Set-Status "修复总进度 $overallPct% · 并行修复轻修复中：已完成 $doneN/$($codes.Count) 项 · 已用 $elapsedText（服务/开关/DNS类互不依赖，重修复随后逐项串行）……"
+                } catch { }
             }
             Start-Sleep -Milliseconds 50
         }
@@ -6090,7 +6225,7 @@ function Invoke-SysRepair {
     $mutating = @($checked | Where-Object { $_.Code -notmatch '^(OpenUrl:|OpenDeviceMgr|OpenCleanMgr|OpenTaskMgr|FixEventLog)' })
     if ($mutating.Count -gt 0) {
         if (Test-IsAdmin) {
-            try { Set-Status '修复前正在创建系统还原点……'; Pump-UI } catch { }
+            try { Set-ProgressPercent 2 '约2%'; Set-Status '修复总进度约2%（估算）· 修复前正在创建系统还原点……'; Pump-UI } catch { }
             try {
                 Enable-ComputerRestore -Drive $env:SystemDrive -Confirm:$false -ErrorAction SilentlyContinue
                 Checkpoint-Computer -Description 'XiaoyuCleaner 修复前' -RestorePointType MODIFY_SETTINGS -Confirm:$false -ErrorAction Stop
@@ -6109,8 +6244,10 @@ function Invoke-SysRepair {
         }
     }
     $stage = '逐项修复'
+    $script:RepairTotal = $checked.Count; $script:RepairDone = 0
     $script:CancelScan = $false; $script:SharedState.Cancel = $false; $script:BusyDestructive = $true
     try { Set-ScanButtons $false } catch { }
+    try { Set-ProgressPercent 0 '0%' } catch { }
     $resultByIndex = @{}
     try {
         # v68: 轻修复(服务/DNS/开关类)并行, 重修复(SFC/DISM/winget/还原点/MMCSS/摄像头等)保持串行
@@ -6151,7 +6288,13 @@ function Invoke-SysRepair {
             if ($resultByIndex.ContainsKey($si)) { continue }
             if ($script:CancelScan -or $script:SharedState.Cancel) { $resultByIndex[$si] = @{ Ok = $false; Msg = '已按停止要求中断，剩余修复未执行' }; continue }
             $entry = $checked[$si]
-            try { Set-Status "正在修复：$($entry.Name)……"; Pump-UI } catch { }
+            try {
+                $script:RepairDone = $resultByIndex.Count
+                $overallPct = [int][Math]::Round($script:RepairDone * 100.0 / $checked.Count)
+                Set-ProgressPercent $overallPct "$overallPct%"
+                Set-Status "修复总进度 $overallPct%（$($script:RepairDone)/$($checked.Count)项已完成）· 正在修复：$($entry.Name)……"
+                Pump-UI
+            } catch { }
             try {
                 $msg = Invoke-OneFix $entry.Code
                 $resultByIndex[$si] = @{ Ok = $true; Msg = [string]$msg }
@@ -6160,6 +6303,11 @@ function Invoke-SysRepair {
                 $resultByIndex[$si] = @{ Ok = $false; Msg = [string]$_.Exception.Message }
                 try { Write-Log ("修复单项失败 $($entry.Name) [$($entry.Code)]: " + $_.Exception.ToString()) } catch { }
             }
+            try {
+                $script:RepairDone = $resultByIndex.Count
+                $overallPct = [int][Math]::Round($script:RepairDone * 100.0 / $checked.Count)
+                Set-ProgressPercent $overallPct "$overallPct%"
+            } catch { }
         }
     } catch {
         # 批处理层意外: 已有结果保留, 没结果的逐项记失败, 不整批吞掉
@@ -6171,6 +6319,7 @@ function Invoke-SysRepair {
         }
     } finally {
         $script:BusyDestructive = $false; $script:CancelScan = $false; $script:SharedState.Cancel = $false
+        $script:RepairTotal = 0; $script:RepairDone = 0
         try { Set-ScanButtons $true } catch { }
     }
     $stage = '汇总结果'
@@ -6194,7 +6343,7 @@ function Invoke-SysRepair {
     $summary = "修复完成：成功 $($okList.Count) 项，失败 $($failList.Count) 项。"
     if ($okList.Count -gt 0) { $summary += "`n`n成功：`n" + ($okList -join "`n") }
     if ($failList.Count -gt 0) { $summary += "`n`n失败：`n" + ($failList -join "`n") }
-    try { Set-Status "修复完成：成功 $($okList.Count) 项，失败 $($failList.Count) 项。" } catch { }
+    try { $script:RepairDone = $checked.Count; Set-ProgressPercent 100 '100%'; Set-Status "修复总进度 100% · 修复完成：成功 $($okList.Count) 项，失败 $($failList.Count) 项。" } catch { }
     try { [void][System.Windows.Forms.MessageBox]::Show($summary, '修复结果') }
     catch { try { Write-Log ("修复结果弹窗失败(结果已记日志): " + $_.Exception.Message) } catch { } }
     $stage = '自动复检'
@@ -6453,7 +6602,8 @@ function Invoke-UpdateDownload([string]$url, [string]$outFile, [int]$timeoutSec)
     try { [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12 } catch { }
     $headers = @{ 'Cache-Control' = 'no-cache, no-store'; 'Pragma' = 'no-cache' }
     if ($outFile) {
-        Invoke-WebRequest -Uri (Add-CacheBust $url) -Headers $headers -UseBasicParsing -TimeoutSec $timeoutSec -OutFile $outFile -ErrorAction Stop
+        # v83 更新包流式下载带真实百分比
+        [void](Invoke-DownloadWithProgress (Add-CacheBust $url) $outFile '下载更新包' $timeoutSec $headers)
         return $null
     }
     return Invoke-WebRequest -Uri (Add-CacheBust $url) -Headers $headers -UseBasicParsing -TimeoutSec $timeoutSec -ErrorAction Stop
@@ -6525,6 +6675,7 @@ function Invoke-SelfUpdate {
         $btnUpdate.Enabled = $false
         $btnUpdate.Text = '正在检查…'; $btnUpdate.Invalidate()
         if ($progress) { $progress.Style = 'Marquee'; $progress.Visible = $true; $progress.BringToFront() }
+        if ($lblProgress) { $lblProgress.Text = ''; $lblProgress.Visible = $true; $lblProgress.BringToFront() }
         Set-Status "正在检查更新（当前 v$($script:Version)）……"
         $info = Get-RemoteVersionInfo
         if (-not $info) {
@@ -6631,6 +6782,7 @@ function Invoke-SelfUpdate {
     } finally {
         if ($tmpFile) { Remove-Item -LiteralPath $tmpFile -Force -Confirm:$false -ErrorAction SilentlyContinue }
         if ($progress -and -not $script:BusyDestructive) { $progress.Visible = $false }
+        if ($lblProgress -and -not $script:BusyDestructive) { $lblProgress.Visible = $false }
         $script:UpdateBusy = $false
         if (-not $form.IsDisposed) {
             $btnUpdate.Enabled = $true
