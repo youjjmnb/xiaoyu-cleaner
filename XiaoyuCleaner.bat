@@ -1,9 +1,10 @@
 ﻿@echo off
 chcp 65001 >nul
-title 小鱼电脑清理 v62
+title 小鱼电脑清理 v63
+if not defined XIAOYU_HIDDEN (set "XIAOYU_HIDDEN=1" & start "" /min "%~f0" & exit /b)
 set "XIAOYU_BAT=%~f0"
 echo 正在打开小鱼电脑清理，请稍等一下...
-powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -STA -Command "try { $code=[IO.File]::ReadAllText($env:XIAOYU_BAT,[Text.Encoding]::UTF8); $code=$code.Substring($code.IndexOf('#__PS_'+'START__')); Invoke-Expression $code } catch { $msg=$_.Exception.Message + [Environment]::NewLine + $_.ScriptStackTrace; Set-Content -LiteralPath (Join-Path ([Environment]::GetFolderPath('Desktop')) 'XiaoyuCleaner-error.txt') -Value $msg -Encoding UTF8; Write-Host $msg -ForegroundColor Red; exit 1 }"
+powershell.exe -WindowStyle Hidden -NoProfile -NonInteractive -ExecutionPolicy Bypass -STA -Command "try { $code=[IO.File]::ReadAllText($env:XIAOYU_BAT,[Text.Encoding]::UTF8); $code=$code.Substring($code.IndexOf('#__PS_'+'START__')); Invoke-Expression $code } catch { $msg=$_.Exception.Message + [Environment]::NewLine + $_.ScriptStackTrace; Set-Content -LiteralPath (Join-Path ([Environment]::GetFolderPath('Desktop')) 'XiaoyuCleaner-error.txt') -Value $msg -Encoding UTF8; Write-Host $msg -ForegroundColor Red; exit 1 }"
 if not errorlevel 1 goto done
 echo.
 echo 打开失败了，错误已经存到桌面 XiaoyuCleaner-error.txt，把它发给小鱼就行。
@@ -11,7 +12,7 @@ pause
 :done
 exit /b
 #__PS_START__
-# 小鱼电脑清理 v61（异常可自行修复+界面美化+同类功能，保留 v54 检测做全/自动升级，保留 v53 残留漏检修复/界面、v52 注册表防线与 v43 真机假死修复整套）
+# 小鱼电脑清理 v63（质感升级:隐藏黑窗/健康分圆环/统计卡图标趋势/导航圆角图标/背景微渐变/按钮图标; 新增MMCSS与Camera Frame Server/DCOM检测修复; 保留 v61异常可自行修复+界面美化+同类功能，保留 v54 检测做全/自动升级，保留 v53 残留漏检修复/界面、v52 注册表防线与 v43 真机假死修复整套）
 # v61: 按钮全部胶囊圆角自绘(Region+Paint渐变/纯色+try/catch兜底): 主按钮蓝紫渐变白字16粗高52+微阴影/次按钮#EEF2FF蓝紫字无边框/危险浅红底深红字/导航胶囊; 间距16/文字居中/悬停变深按下更深; 功能防线不变。
 # v60: 换浅色主题(主人嫌纯黑)——背景#F5F7FA/卡片纯白圆角16细边框微阴影/导航白底选中蓝紫胶囊/文字深灰/表格白底隔行#F8FAFC/状态徽章深绿黄红,删深色光晕; 布局功能防线不变。
 # v59: 修列表不显示——共享 ListView 不再切页换父容器(换父+四边锚定在150%缩放下尺寸被压没,检测91项列表全空); 列表卡片常驻窗体右侧,切页只调显隐/位置,Resize显式算Bounds; 检测完自动切异常修复页滚顶; 界面质感:径向光晕/导航亮条/分隔线/按钮阴影/状态细条。
@@ -46,7 +47,7 @@ $ConfirmPreference = 'None'
 $script:QuarantineRoot = Join-Path $env:USERPROFILE 'XiaoyuCleanerQuarantine'
 $script:LogFile = Join-Path $env:USERPROFILE 'XiaoyuCleaner.log'
 # v54 版本号单一变量: 以后升级只改这一处, 标题/窗口/更新比对都引用它
-$script:Version = 62
+$script:Version = 63
 # v54 更新源(可配置): 主人 GitHub 仓 raw 地址, 仓里放 XiaoyuCleaner.bat + version.txt(纯数字版本号)
 $script:UpdateBatUrl = 'https://raw.githubusercontent.com/youjjmnb/xiaoyu-cleaner/main/XiaoyuCleaner.bat'
 $script:UpdateVersionUrl = 'https://raw.githubusercontent.com/youjjmnb/xiaoyu-cleaner/main/version.txt'
@@ -255,7 +256,7 @@ function Clear-SafeFolder([string]$path) {
 
 # ---------- 窗口 v56 界面重做 ----------
 # 配色 v60 浅色: 背景 #F5F7FA / 卡片纯白 / 边框 #E2E8F0 / 隔行 #F8FAFC / 文字 #1F2937 次灰 #64748B / 强调蓝紫
-$script:C_BG=[System.Drawing.Color]::FromArgb(245,247,250)
+$script:C_BG=[System.Drawing.Color]::FromArgb(238,242,255)
 $script:C_CARD=[System.Drawing.Color]::FromArgb(255,255,255)
 $script:C_BORDER=[System.Drawing.Color]::FromArgb(226,232,240)
 $script:C_CARD2=[System.Drawing.Color]::FromArgb(248,250,252)
@@ -274,21 +275,56 @@ function Set-Rounded($ctl,[int]$radius) {
         $path.CloseFigure(); $ctl.Region = New-Object System.Drawing.Region($path)
     } catch { }
 }
-function Style-Card($ctl) {
-    Set-Rounded $ctl 16
+function Style-Card($ctl,$accent=$null) {
+    if ($accent) { $ctl.Tag = $accent }
+    Set-Rounded $ctl 20
+    $ctl.Add_Paint({ param($s2,$e)
+        try {
+            if ($s2.Width -le 4 -or $s2.Height -le 4) { return }
+            $e.Graphics.SmoothingMode=[System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
+            $r=20
+            # 微阴影
+            $sh=New-Object System.Drawing.Drawing2D.GraphicsPath
+            try {
+                $sh.AddArc(2,5,$r,$r,180,90); $sh.AddArc($s2.Width-$r-2,5,$r,$r,270,90); $sh.AddArc($s2.Width-$r-2,$s2.Height-$r-2,$r,$r,0,90); $sh.AddArc(2,$s2.Height-$r-2,$r,$r,90,90); $sh.CloseFigure()
+                $sb=New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(28,99,102,241))
+                try { $e.Graphics.FillPath($sb,$sh) } finally { $sb.Dispose() }
+            } finally { $sh.Dispose() }
+            # 卡面 + 边框
+            $gp=New-Object System.Drawing.Drawing2D.GraphicsPath
+            try {
+                $gp.AddArc(0,0,$r,$r,180,90); $gp.AddArc($s2.Width-$r-1,0,$r,$r,270,90); $gp.AddArc($s2.Width-$r-1,$s2.Height-$r-1,$r,$r,0,90); $gp.AddArc(0,$s2.Height-$r-1,$r,$r,90,90); $gp.CloseFigure()
+                $wb=New-Object System.Drawing.SolidBrush($script:C_CARD)
+                try { $e.Graphics.FillPath($wb,$gp) } finally { $wb.Dispose() }
+                $pen=New-Object System.Drawing.Pen($script:C_BORDER,[float]1)
+                try { $e.Graphics.DrawPath($pen,$gp) } finally { $pen.Dispose() }
+                # 顶部彩色细条(裁进圆角)
+                if ($s2.Tag -is [System.Drawing.Color]) {
+                    $oldClip=$e.Graphics.Clip
+                    try {
+                        $e.Graphics.SetClip($gp)
+                        $ab=New-Object System.Drawing.SolidBrush($s2.Tag)
+                        try { $e.Graphics.FillRectangle($ab,[System.Drawing.RectangleF]::new([float]0,[float]0,[float]$s2.Width,[float]5)) } finally { $ab.Dispose() }
+                    } finally { $e.Graphics.Clip=$oldClip }
+                }
+            } finally { $gp.Dispose() }
+        } catch { try { $fb=New-Object System.Drawing.SolidBrush($script:C_CARD); try { $e.Graphics.FillRectangle($fb,[System.Drawing.RectangleF]::new([float]0,[float]0,[float]$s2.Width,[float]$s2.Height)) } finally { $fb.Dispose() } } catch { } }
+    })
+}
+function Add-GradientBg($ctl) {
     $ctl.Add_Paint({ param($s2,$e)
         try {
             if ($s2.Width -le 2 -or $s2.Height -le 2) { return }
-            $pen=New-Object System.Drawing.Pen($script:C_BORDER,[float]1)
-            try {
-                $e.Graphics.SmoothingMode=[System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
-                $gp=New-Object System.Drawing.Drawing2D.GraphicsPath
-                try {
-                    $r=16; $sh=New-Object System.Drawing.Drawing2D.GraphicsPath; try { $sh.AddArc(1,3,$r,$r,180,90); $sh.AddArc($s2.Width-$r-1,3,$r,$r,270,90); $sh.AddArc($s2.Width-$r-1,$s2.Height-$r-1,$r,$r,0,90); $sh.AddArc(1,$s2.Height-$r-1,$r,$r,90,90); $sh.CloseFigure(); $sp=New-Object System.Drawing.Pen([System.Drawing.Color]::FromArgb(226,232,240),[float]2); try { $e.Graphics.DrawPath($sp,$sh) } finally { $sp.Dispose() } } finally { $sh.Dispose() }
-                $gp.AddArc(0,0,$r,$r,180,90); $gp.AddArc($s2.Width-$r-1,0,$r,$r,270,90); $gp.AddArc($s2.Width-$r-1,$s2.Height-$r-1,$r,$r,0,90); $gp.AddArc(0,$s2.Height-$r-1,$r,$r,90,90); $gp.CloseFigure(); $e.Graphics.DrawPath($pen,$gp)
-                } finally { $gp.Dispose() }
-            } finally { $pen.Dispose() }
-        } catch { try { $fb=New-Object System.Drawing.SolidBrush($script:C_CARD); try { $e.Graphics.FillRectangle($fb,[System.Drawing.RectangleF]::new([float]0,[float]0,[float]$s2.Width,[float]$s2.Height)) } finally { $fb.Dispose() } } catch { } }
+            $e.Graphics.SmoothingMode=[System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
+            $rf=[System.Drawing.RectangleF]::new([float]0,[float]0,[float]$s2.Width,[float]$s2.Height)
+            $br=New-Object System.Drawing.Drawing2D.LinearGradientBrush($rf,[System.Drawing.Color]::FromArgb(238,242,255),[System.Drawing.Color]::FromArgb(255,255,255),[float]35)
+            try { $e.Graphics.FillRectangle($br,$rf) } finally { $br.Dispose() }
+            # 右上柔光圆
+            $cb=New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(26,147,51,234))
+            try { $e.Graphics.FillEllipse($cb,[float]($s2.Width-260),[float](-150),[float]340,[float]340) } finally { $cb.Dispose() }
+            $cb2=New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(20,59,130,246))
+            try { $e.Graphics.FillEllipse($cb2,[float](-120),[float]($s2.Height-180),[float]280,[float]280) } finally { $cb2.Dispose() }
+        } catch { }
     })
 }
 $form = New-Object System.Windows.Forms.Form
@@ -299,26 +335,29 @@ $form.AutoScaleMode = 'None'  # v62: 固定布局, 防150%缩放字体放大错�
 $form.StartPosition = 'CenterScreen'
 $form.Font = New-Object System.Drawing.Font('Microsoft YaHei UI', 10.5)
 $form.BackColor = $script:C_BG
+Add-GradientBg $form
 
 # ---- 顶部标题栏: 简洁 ----
 $pnlHeader = New-Object System.Windows.Forms.Panel
 $pnlHeader.Location = New-Object System.Drawing.Point(0, 0)
 $pnlHeader.Size = New-Object System.Drawing.Size(1280, 64)
 $pnlHeader.Anchor = 'Top,Left,Right'
-$pnlHeader.BackColor = $script:C_CARD
+$pnlHeader.BackColor = [System.Drawing.Color]::FromArgb(248,250,255)
+Add-GradientBg $pnlHeader
 $form.Controls.Add($pnlHeader)
 $lblTitle = New-Object System.Windows.Forms.Label
 $lblTitle.Text = "小鱼电脑清理 v$($script:Version)"
-$lblTitle.Location = New-Object System.Drawing.Point(24, 10)
+$lblTitle.Location = New-Object System.Drawing.Point(24, 4)
 $lblTitle.AutoSize = $true
 $lblTitle.BackColor = [System.Drawing.Color]::Transparent
-$lblTitle.Font = New-Object System.Drawing.Font('Microsoft YaHei UI', 22, [System.Drawing.FontStyle]::Bold)
+$lblTitle.Font = New-Object System.Drawing.Font('Microsoft YaHei UI', 19, [System.Drawing.FontStyle]::Bold)
 $lblTitle.ForeColor = $script:C_TEXT
 $pnlHeader.Controls.Add($lblTitle)
+$lblSubTitle = New-Object System.Windows.Forms.Label; $lblSubTitle.Text='Xiaoyu Cleaner · 安全清理与异常修复'; $lblSubTitle.Location=New-Object System.Drawing.Point(26,38); $lblSubTitle.AutoSize=$true; $lblSubTitle.BackColor=[System.Drawing.Color]::Transparent; $lblSubTitle.ForeColor=$script:C_SUB; $lblSubTitle.Font=New-Object System.Drawing.Font('Microsoft YaHei UI',9); $pnlHeader.Controls.Add($lblSubTitle)
 $adminText = if (Test-IsAdmin) { '管理员模式' } else { '普通模式 · 建议管理员重启' }
 $lblAdmin = New-Object System.Windows.Forms.Label
 $lblAdmin.Text = $adminText
-$lblAdmin.Location = New-Object System.Drawing.Point(330, 24)
+$lblAdmin.Location = New-Object System.Drawing.Point(292, 22)
 $lblAdmin.AutoSize = $true
 $lblAdmin.BackColor = [System.Drawing.Color]::Transparent
 $lblAdmin.ForeColor = $script:C_SUB
@@ -408,8 +447,23 @@ function Paint-Pill($s,$e) {
             $sf.LineAlignment=[System.Drawing.StringAlignment]::Center
             $sf.FormatFlags=[System.Drawing.StringFormatFlags]::NoWrap
             if ($style -eq 'nav') {
+                # 圆角小方块图标(统一符号)
+                try {
+                    $icons=@{Home='⌂';Cache='♻';Residue='⌫';Repair='✚';Startup='⚡';Privacy='◐';Big='▦';Software='▣';Toolbox='☰'}
+                    $ic=[string]$icons[[string]$s.Tag]; if (-not $ic) { $ic='●' }
+                    $ip=New-Object System.Drawing.Drawing2D.GraphicsPath
+                    try {
+                        $ix=[float]12; $iy=[float](($bodyH-28)/2); $ir=[float]10
+                        $ip.AddArc($ix,$iy,$ir,$ir,180,90); $ip.AddArc($ix+28-$ir,$iy,$ir,$ir,270,90); $ip.AddArc($ix+28-$ir,$iy+28-$ir,$ir,$ir,0,90); $ip.AddArc($ix,$iy+28-$ir,$ir,$ir,90,90); $ip.CloseFigure()
+                        $ib=New-Object System.Drawing.SolidBrush($(if ($selected) { [System.Drawing.Color]::FromArgb(70,255,255,255) } else { [System.Drawing.Color]::FromArgb(224,231,255) }))
+                        try { $e.Graphics.FillPath($ib,$ip) } finally { $ib.Dispose() }
+                    } finally { $ip.Dispose() }
+                    $ifont=New-Object System.Drawing.Font('Microsoft YaHei UI',12,[System.Drawing.FontStyle]::Bold)
+                    $isf=New-Object System.Drawing.StringFormat
+                    try { $isf.Alignment=[System.Drawing.StringAlignment]::Center; $isf.LineAlignment=[System.Drawing.StringAlignment]::Center; $e.Graphics.DrawString($ic,$ifont,$tb,[System.Drawing.RectangleF]::new([float]12,[float](($bodyH-28)/2),[float]28,[float]28),$isf) } finally { $isf.Dispose(); $ifont.Dispose() }
+                } catch { }
                 $sf.Alignment=[System.Drawing.StringAlignment]::Near
-                $tr = [System.Drawing.RectangleF]::new([float]18,[float]0,[float]($w-24),$bodyH)
+                $tr = [System.Drawing.RectangleF]::new([float]50,[float]0,[float]($w-56),$bodyH)
             } else {
                 $sf.Alignment=[System.Drawing.StringAlignment]::Center
                 $tr = [System.Drawing.RectangleF]::new([float]4,[float]0,[float]($w-8),$bodyH)
@@ -446,7 +500,19 @@ function Register-Pill($b,[string]$style) {
 function New-Button([string]$text, $parent, [int]$x, [int]$y, [int]$w, [int]$h, [string]$style='normal') {
     if ($style -eq 'primary' -and $h -lt 52) { $h = 52 }
     $b = New-Object System.Windows.Forms.Button
-    $b.Text = $text
+    $icon = ''
+    if ($text -match '体检|全面检测|扫描|查找|分析') { $icon='◎  ' }
+    elseif ($text -match '清理|删除|彻底') { $icon='♻  ' }
+    elseif ($text -match '修复|应用|卸载|禁用') { $icon='✚  ' }
+    elseif ($text -match '更新') { $icon='↻  ' }
+    elseif ($text -match '停止') { $icon='■  ' }
+    elseif ($text -match '打开|查看|计划|预装|内存|电池|右键|Hosts|驱动|电源|组件') { $icon='▣  ' }
+    elseif ($text -match '创建') { $icon='＋  ' }
+    elseif ($text -match '导出') { $icon='⇩  ' }
+    elseif ($text -match '全选') { $icon='☑  ' }
+    elseif ($text -match '全不选|忽略') { $icon='○  ' }
+    elseif ($text -match '重启') { $icon='↻  ' }
+    $b.Text = $icon + $text
     $b.Location = New-Object System.Drawing.Point($x, $y)
     $b.Size = New-Object System.Drawing.Size($w, $h)
     switch ($style) {
@@ -462,12 +528,12 @@ function New-Button([string]$text, $parent, [int]$x, [int]$y, [int]$w, [int]$h, 
 }
 function New-PageTitle($parent,[string]$text,[string]$sub) {
     $t=New-Object System.Windows.Forms.Label; $t.Text=$text; $t.Location=New-Object System.Drawing.Point(28,18); $t.AutoSize=$true
-    $t.Font=New-Object System.Drawing.Font('Microsoft YaHei UI',20,[System.Drawing.FontStyle]::Bold); $t.ForeColor=$script:C_TEXT; $t.BackColor=[System.Drawing.Color]::Transparent
+    $t.Font=New-Object System.Drawing.Font('Microsoft YaHei UI',22,[System.Drawing.FontStyle]::Bold); $t.ForeColor=$script:C_TEXT; $t.BackColor=[System.Drawing.Color]::Transparent
     $parent.Controls.Add($t)
     $s=New-Object System.Windows.Forms.Label; $s.Text=$sub; $s.Location=New-Object System.Drawing.Point(30,58); $s.AutoSize=$true
     $s.ForeColor=$script:C_SUB; $s.BackColor=[System.Drawing.Color]::Transparent; $parent.Controls.Add($s)
     $div=New-Object System.Windows.Forms.Panel; $div.Location=New-Object System.Drawing.Point(28,92); $div.Size=New-Object System.Drawing.Size(1048,1)
-    $div.Anchor='Top,Left,Right'; $div.BackColor=$script:C_BORDER; $parent.Controls.Add($div)
+    $div.Anchor='Top,Left,Right'; $div.BackColor=[System.Drawing.Color]::FromArgb(199,210,254); $parent.Controls.Add($div)
 }
 
 # ---- 左侧导航 + 内容页 ----
@@ -475,7 +541,8 @@ $pnlNav = New-Object System.Windows.Forms.Panel
 $pnlNav.Location = New-Object System.Drawing.Point(0, 64)
 $pnlNav.Size = New-Object System.Drawing.Size(176, 736)
 $pnlNav.Anchor = 'Top,Left,Bottom'
-$pnlNav.BackColor = $script:C_CARD
+$pnlNav.BackColor = [System.Drawing.Color]::FromArgb(248,250,255)
+Add-GradientBg $pnlNav
 $form.Controls.Add($pnlNav)
 $script:Pages = @{}; $script:NavButtons = @{}; $script:CurrentPage = 'Home'
 foreach ($pg in @('Home','Cache','Residue','Repair','Startup','Privacy','Big','Software','Toolbox')) {
@@ -484,6 +551,7 @@ foreach ($pg in @('Home','Cache','Residue','Repair','Startup','Privacy','Big','S
     $p.Size = New-Object System.Drawing.Size(1104, 736)
     $p.Anchor = 'Top,Left,Bottom,Right'
     $p.BackColor = $script:C_BG
+    Add-GradientBg $p
     $p.Visible = $false
     $form.Controls.Add($p)
     $script:Pages[$pg] = $p
@@ -504,7 +572,7 @@ function Show-Page([string]$name) {
     if ($progress) { $progress.BringToFront() }
     if ($lblStatus) { $lblStatus.BringToFront() }
 }
-$navDefs = @(@('Home','◆  首页体检'),@('Cache','●  垃圾清理'),@('Residue','▲  卸载残留'),@('Repair','◆  异常修复'),@('Startup','●  开机加速'),@('Privacy','▲  隐私清理'),@('Big','◆  大文件'),@('Software','●  软件卸载'),@('Toolbox','▲  工具箱'))
+$navDefs = @(@('Home','首页体检'),@('Cache','垃圾清理'),@('Residue','卸载残留'),@('Repair','异常修复'),@('Startup','开机加速'),@('Privacy','隐私清理'),@('Big','大文件'),@('Software','软件卸载'),@('Toolbox','工具箱'))
 $ny = 20
 foreach ($nd in $navDefs) {
     $nb = New-Object System.Windows.Forms.Button
@@ -520,27 +588,55 @@ foreach ($nd in $navDefs) {
 
 # ---- 首页: 健康分 + 三卡 + 大按钮 ----
 $pgHome = $script:Pages['Home']
-New-PageTitle $pgHome '首页体检' '先体检看健康分，再一键清理安全垃圾。残留和修复都逐项确认，不乱删。'
+$hourNow=(Get-Date).Hour; $greet=if ($hourNow -lt 6) {'夜深了，亲爱的'} elseif ($hourNow -lt 12) {'上午好，亲爱的'} elseif ($hourNow -lt 18) {'下午好，亲爱的'} else {'晚上好，亲爱的'}
+New-PageTitle $pgHome $greet '电脑状态一目了然，异常勾选后在软件里直接修复。'
 $cardHealth = New-Object System.Windows.Forms.Panel
-$cardHealth.Location=New-Object System.Drawing.Point(36,132); $cardHealth.Size=New-Object System.Drawing.Size(392,248); Style-Card $cardHealth; $cardHealth.BackColor=$script:C_CARD
+$cardHealth.Location=New-Object System.Drawing.Point(36,132); $cardHealth.Size=New-Object System.Drawing.Size(392,248); Style-Card $cardHealth ([System.Drawing.Color]::FromArgb(99,102,241)); $cardHealth.BackColor=$script:C_CARD
 $pgHome.Controls.Add($cardHealth)
 $lblHealthCap = New-Object System.Windows.Forms.Label; $lblHealthCap.Text='健康分'; $lblHealthCap.Location=New-Object System.Drawing.Point(28,20); $lblHealthCap.AutoSize=$true
 $lblHealthCap.Font=New-Object System.Drawing.Font('Microsoft YaHei UI',16); $lblHealthCap.ForeColor=$script:C_SUB; $lblHealthCap.BackColor=[System.Drawing.Color]::Transparent; $cardHealth.Controls.Add($lblHealthCap)
-$lblHealth = New-Object System.Windows.Forms.Label; $lblHealth.Text='--'; $lblHealth.Location=New-Object System.Drawing.Point(24,52); $lblHealth.Size=New-Object System.Drawing.Size(290,110)
-$lblHealth.Font=New-Object System.Drawing.Font('Microsoft YaHei UI',64,[System.Drawing.FontStyle]::Bold); $lblHealth.ForeColor=$script:C_TEXT; $lblHealth.BackColor=[System.Drawing.Color]::Transparent; $cardHealth.Controls.Add($lblHealth)
-$lblHealthSub = New-Object System.Windows.Forms.Label; $lblHealthSub.Text='点「一键体检」后更新'; $lblHealthSub.Location=New-Object System.Drawing.Point(28,172); $lblHealthSub.AutoSize=$true
+$lblHealth = New-Object System.Windows.Forms.Label; $lblHealth.Text='--'; $lblHealth.Visible=$false; $cardHealth.Controls.Add($lblHealth)
+$script:HealthRing = New-Object System.Windows.Forms.Panel; $script:HealthRing.Location=New-Object System.Drawing.Point(24,46); $script:HealthRing.Size=New-Object System.Drawing.Size(184,184); $script:HealthRing.BackColor=[System.Drawing.Color]::Transparent
+$script:HealthRing.Add_Paint({ param($s2,$e)
+    try {
+        $e.Graphics.SmoothingMode=[System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
+        $e.Graphics.TextRenderingHint=[System.Drawing.Text.TextRenderingHint]::ClearTypeGridFit
+        $score=-1; [void][int]::TryParse([string]$lblHealth.Text,[ref]$score)
+        $col=if ($score -lt 0) { [System.Drawing.Color]::FromArgb(148,163,184) } elseif ($score -ge 90) { [System.Drawing.Color]::FromArgb(22,163,74) } elseif ($score -ge 70) { [System.Drawing.Color]::FromArgb(99,102,241) } elseif ($score -ge 50) { [System.Drawing.Color]::FromArgb(217,119,6) } else { [System.Drawing.Color]::FromArgb(220,38,38) }
+        $rect=[System.Drawing.RectangleF]::new([float]14,[float]14,[float]156,[float]156)
+        $track=New-Object System.Drawing.Pen([System.Drawing.Color]::FromArgb(226,232,240),[float]16)
+        try { $track.StartCap=[System.Drawing.Drawing2D.LineCap]::Round; $track.EndCap=[System.Drawing.Drawing2D.LineCap]::Round; $e.Graphics.DrawArc($track,$rect,[float]-90,[float]360) } finally { $track.Dispose() }
+        if ($score -ge 0) {
+            $pen=New-Object System.Drawing.Pen($col,[float]16)
+            try { $pen.StartCap=[System.Drawing.Drawing2D.LineCap]::Round; $pen.EndCap=[System.Drawing.Drawing2D.LineCap]::Round; $e.Graphics.DrawArc($pen,$rect,[float]-90,[float]([Math]::Max(2,$score*3.6))) } finally { $pen.Dispose() }
+        }
+        $txt=if ($score -ge 0) { "$score" } else { '--' }
+        $font=New-Object System.Drawing.Font('Microsoft YaHei UI',44,[System.Drawing.FontStyle]::Bold)
+        $brush=New-Object System.Drawing.SolidBrush($script:C_TEXT); $sf=New-Object System.Drawing.StringFormat
+        try { $sf.Alignment=[System.Drawing.StringAlignment]::Center; $sf.LineAlignment=[System.Drawing.StringAlignment]::Center; $e.Graphics.DrawString($txt,$font,$brush,[System.Drawing.RectangleF]::new([float]24,[float]52,[float]136,[float]66),$sf) } finally { $sf.Dispose(); $brush.Dispose(); $font.Dispose() }
+        $font2=New-Object System.Drawing.Font('Microsoft YaHei UI',10); $brush2=New-Object System.Drawing.SolidBrush($script:C_SUB); $sf2=New-Object System.Drawing.StringFormat
+        try { $sf2.Alignment=[System.Drawing.StringAlignment]::Center; $e.Graphics.DrawString('健康分 / 100',$font2,$brush2,[System.Drawing.RectangleF]::new([float]24,[float]118,[float]136,[float]24),$sf2) } finally { $sf2.Dispose(); $brush2.Dispose(); $font2.Dispose() }
+    } catch { try { $fb=New-Object System.Drawing.SolidBrush($script:C_TEXT); $ff=New-Object System.Drawing.Font('Microsoft YaHei UI',36,[System.Drawing.FontStyle]::Bold); try { $e.Graphics.DrawString([string]$lblHealth.Text,$ff,$fb,[float]60,[float]70) } finally { $ff.Dispose(); $fb.Dispose() } } catch { } }
+})
+$cardHealth.Controls.Add($script:HealthRing)
+$lblHealthSub = New-Object System.Windows.Forms.Label; $lblHealthSub.Text='点「一键体检」后更新'; $lblHealthSub.Location=New-Object System.Drawing.Point(224,92); $lblHealthSub.Size=New-Object System.Drawing.Size(148,72)
 $lblHealthSub.ForeColor=$script:C_SUB; $lblHealthSub.BackColor=[System.Drawing.Color]::Transparent; $cardHealth.Controls.Add($lblHealthSub)
-$script:StatLabels = @{}
+$lblHealthTrend=New-Object System.Windows.Forms.Label; $lblHealthTrend.Text='异常越少，分数越高'; $lblHealthTrend.Location=New-Object System.Drawing.Point(224,168); $lblHealthTrend.Size=New-Object System.Drawing.Size(148,36); $lblHealthTrend.ForeColor=[System.Drawing.Color]::FromArgb(99,102,241); $lblHealthTrend.BackColor=[System.Drawing.Color]::Transparent; $cardHealth.Controls.Add($lblHealthTrend)
+$script:StatLabels = @{}; $script:StatTrends = @{}
 $statX = 448
-foreach ($sd in @(@('Bad','异常',[System.Drawing.Color]::FromArgb(220,38,38)),@('Warn','注意',[System.Drawing.Color]::FromArgb(217,119,6)),@('Ok','正常',[System.Drawing.Color]::FromArgb(22,163,74)))) {
+foreach ($sd in @(@('Bad','异常',[System.Drawing.Color]::FromArgb(220,38,38),'!','等待体检'),@('Warn','注意',[System.Drawing.Color]::FromArgb(217,119,6),'?','等待体检'),@('Ok','正常',[System.Drawing.Color]::FromArgb(22,163,74),'✓','等待体检'))) {
     $card = New-Object System.Windows.Forms.Panel
-    $card.Location=New-Object System.Drawing.Point($statX,132); $card.Size=New-Object System.Drawing.Size(196,248); Style-Card $card; $card.BackColor=$script:C_CARD
+    $card.Location=New-Object System.Drawing.Point($statX,132); $card.Size=New-Object System.Drawing.Size(196,248); Style-Card $card $sd[2]; $card.BackColor=$script:C_CARD
     $pgHome.Controls.Add($card)
-    $cap=New-Object System.Windows.Forms.Label; $cap.Text=('● ' + $sd[1]); $cap.Location=New-Object System.Drawing.Point(24,24); $cap.AutoSize=$true
-    $cap.Font=New-Object System.Drawing.Font('Microsoft YaHei UI',16); $cap.ForeColor=$sd[2]; $cap.BackColor=[System.Drawing.Color]::Transparent; $card.Controls.Add($cap)
-    $num=New-Object System.Windows.Forms.Label; $num.Text='0'; $num.Location=New-Object System.Drawing.Point(20,66); $num.Size=New-Object System.Drawing.Size(160,90)
-    $num.Font=New-Object System.Drawing.Font('Microsoft YaHei UI',48,[System.Drawing.FontStyle]::Bold); $num.ForeColor=$script:C_TEXT; $num.BackColor=[System.Drawing.Color]::Transparent; $card.Controls.Add($num)
-    $script:StatLabels[$sd[0]] = $num; $statX += 212
+    $dot=New-Object System.Windows.Forms.Panel; $dot.Location=New-Object System.Drawing.Point(22,22); $dot.Size=New-Object System.Drawing.Size(42,42); $dot.BackColor=[System.Drawing.Color]::Transparent; $dot.Tag=@($sd[2],$sd[3])
+    $dot.Add_Paint({ param($s2,$e) try { $e.Graphics.SmoothingMode=[System.Drawing.Drawing2D.SmoothingMode]::AntiAlias; $b=New-Object System.Drawing.SolidBrush($s2.Tag[0]); try { $e.Graphics.FillEllipse($b,[float]1,[float]1,[float]40,[float]40) } finally { $b.Dispose() }; $f=New-Object System.Drawing.Font('Microsoft YaHei UI',16,[System.Drawing.FontStyle]::Bold); $wb=New-Object System.Drawing.SolidBrush([System.Drawing.Color]::White); $sf=New-Object System.Drawing.StringFormat; try { $sf.Alignment=[System.Drawing.StringAlignment]::Center; $sf.LineAlignment=[System.Drawing.StringAlignment]::Center; $e.Graphics.DrawString([string]$s2.Tag[1],$f,$wb,[System.Drawing.RectangleF]::new([float]0,[float]0,[float]42,[float]42),$sf) } finally { $sf.Dispose(); $wb.Dispose(); $f.Dispose() } } catch { } })
+    $card.Controls.Add($dot)
+    $cap=New-Object System.Windows.Forms.Label; $cap.Text=$sd[1]; $cap.Location=New-Object System.Drawing.Point(76,28); $cap.AutoSize=$true
+    $cap.Font=New-Object System.Drawing.Font('Microsoft YaHei UI',16,[System.Drawing.FontStyle]::Bold); $cap.ForeColor=$sd[2]; $cap.BackColor=[System.Drawing.Color]::Transparent; $card.Controls.Add($cap)
+    $num=New-Object System.Windows.Forms.Label; $num.Text='0'; $num.Location=New-Object System.Drawing.Point(20,82); $num.Size=New-Object System.Drawing.Size(160,82)
+    $num.Font=New-Object System.Drawing.Font('Microsoft YaHei UI',48,[System.Drawing.FontStyle]::Bold); $num.ForeColor=$sd[2]; $num.BackColor=[System.Drawing.Color]::Transparent; $card.Controls.Add($num)
+    $trend=New-Object System.Windows.Forms.Label; $trend.Text=$sd[4]; $trend.Location=New-Object System.Drawing.Point(24,178); $trend.Size=New-Object System.Drawing.Size(150,44); $trend.ForeColor=$script:C_SUB; $trend.BackColor=[System.Drawing.Color]::Transparent; $card.Controls.Add($trend)
+    $script:StatLabels[$sd[0]] = $num; $script:StatTrends[$sd[0]] = $trend; $statX += 212
 }
 function Update-StatCards {
     $bad=0; $warn=0; $ok=0
@@ -549,7 +645,14 @@ function Update-StatCards {
         if ($i.SubItems[4].Text -match '【异常】') { $bad++ } elseif ($i.SubItems[4].Text -match '【注意】') { $warn++ } else { $ok++ }
     }
     $script:StatLabels['Bad'].Text="$bad"; $script:StatLabels['Warn'].Text="$warn"; $script:StatLabels['Ok'].Text="$ok"
-    if (($bad+$warn+$ok) -gt 0) { $lblHealth.Text = "$([Math]::Max(0,100-$bad*10-$warn*3))"; $lblHealthSub.Text='体检完成，异常去「异常修复」页勾选修复' }
+    if (($bad+$warn+$ok) -gt 0) {
+        $score=[Math]::Max(0,100-$bad*10-$warn*3); $lblHealth.Text = "$score"; $lblHealthSub.Text='体检完成，异常去「异常修复」页勾选修复'
+        $lblHealthTrend.Text = if ($score -ge 90) { '状态很好，继续保持' } elseif ($score -ge 70) { '修掉异常还能更高' } else { '先修异常项最划算' }
+        $script:StatTrends['Bad'].Text = if ($bad -gt 0) { '勾选后可一键修复' } else { '暂无异常，很稳' }
+        $script:StatTrends['Warn'].Text = if ($warn -gt 0) { '不急，逐项看说明' } else { '暂无注意项' }
+        $script:StatTrends['Ok'].Text = "共检测 $($bad+$warn+$ok) 项"
+        if ($script:HealthRing) { $script:HealthRing.Invalidate() }
+    }
 }
 $btnSystemCheck = New-Button '一键体检' $pgHome 36 428 340 68 'primary'
 $btnOneClick = New-Button '一键清理安全垃圾' $pgHome 392 428 340 68 'primary'
@@ -2369,6 +2472,47 @@ function Scan-System {
         [void](Svc-Row 'BITS' '后台传输 BITS' '它停了 Windows 更新下载会卡。' 'Manual')
         [void](Svc-Row 'Dhcp' 'DHCP 自动获取 IP' '它停了拿不到 IP 上不了网，到 services.msc 设为自动并启动。')
         [void](Svc-Row 'Dnscache' 'DNS 客户端缓存' '它停了网页解析会出问题，到 services.msc 设为自动并启动。')
+        # v63: 事件日志两项专项检测(MMCSS文件找不到 / Camera Frame Server DCOM报错)
+        try {
+            $mmDll = Join-Path $sys32 'mmcss.dll'
+            $mmSvc = $svcMap['MMCSS']
+            $mmReg = Get-ItemProperty -Path 'HKLM:\SYSTEM\CurrentControlSet\Services\MMCSS' -ErrorAction SilentlyContinue
+            $mmParam = Get-ItemProperty -Path 'HKLM:\SYSTEM\CurrentControlSet\Services\MMCSS\Parameters' -ErrorAction SilentlyContinue
+            $mmEvents = 0
+            try { $mmEvents = @((Get-WinEvent -FilterHashtable @{ LogName='System'; ProviderName='Service Control Manager'; Level=2; StartTime=(Get-Date).AddDays(-7) } -MaxEvents 100 -ErrorAction Stop) | Where-Object { $_.Message -match 'Multimedia Class Scheduler|MMCSS' }).Count } catch { }
+            if (-not (Test-Path -LiteralPath $mmDll)) {
+                Add-Sys '多媒体调度服务 MMCSS' '异常' "系统文件 mmcss.dll 不见了（$mmDll），所以事件日志反复报「Multimedia Class Scheduler 服务文件找不到」，近7天同类错误约 $mmEvents 条。勾选修复会先备份注册表，再跑官方 sfc+DISM 把文件补回，最后恢复服务注册并启动；不要网上下载单个 DLL。" 'FixMmcss'
+            } elseif (-not $mmSvc -or -not $mmReg) {
+                Add-Sys '多媒体调度服务 MMCSS' '异常' "mmcss.dll 在，但 MMCSS 服务注册丢了，事件日志近7天同类错误约 $mmEvents 条。勾选修复会先备份注册表，再恢复官方服务注册（svchost -k netsvcs + mmcss.dll）并启动。" 'FixMmcss'
+            } elseif ($mmSvc.Status -ne 'Running') {
+                Add-Sys '多媒体调度服务 MMCSS' '异常' "mmcss.dll 在，但服务状态是 $($mmSvc.Status)（启动类型 $($mmSvc.StartType)），近7天同类错误约 $mmEvents 条。勾选修复会先备份注册表，核对 ImagePath/ServiceDll 后设为自动并启动。" 'FixMmcss'
+            } elseif ($mmParam -and $mmParam.ServiceDll -and ([string]$mmParam.ServiceDll -notmatch 'mmcss\.dll')) {
+                Add-Sys '多媒体调度服务 MMCSS' '注意' "服务在运行，但注册表 ServiceDll 指向 $($mmParam.ServiceDll)，不是官方 mmcss.dll。勾选修复会先备份注册表再恢复官方指向。" 'FixMmcss'
+            } else {
+                Add-Sys '多媒体调度服务 MMCSS' '正常' "mmcss.dll 在，服务正在运行，近7天同类错误约 $mmEvents 条。"
+            }
+        } catch { Add-Sys '多媒体调度服务 MMCSS' '注意' "这一项没查完：$($_.Exception.Message)。勾选修复会备份注册表后核对服务与文件。" 'FixMmcss' }
+        try {
+            $camSvc = $svcMap['FrameServer']; $camMon = $svcMap['FrameServerMonitor']
+            $camDll = Join-Path $sys32 'FrameServer.dll'
+            $dcomEvents = 0
+            try { $dcomEvents = @((Get-WinEvent -FilterHashtable @{ LogName='System'; ProviderName='Microsoft-Windows-DistributedCOM'; Level=2; StartTime=(Get-Date).AddDays(-7) } -MaxEvents 100 -ErrorAction Stop) | Where-Object { $_.Message -match 'B41DB860-64E4-11D2-9906-E49FADC173CA' }).Count } catch { }
+            $aclNote = 'DCOM 注册表权限只读检查：未改动'
+            try {
+                $clsidPath = 'HKLM:\SOFTWARE\Classes\CLSID\{B41DB860-64E4-11D2-9906-E49FADC173CA}'
+                if (Test-Path -LiteralPath $clsidPath) { $null = Get-Acl -LiteralPath $clsidPath -ErrorAction Stop; $aclNote = 'DCOM 注册表权限只读检查：可读，未改动权限' }
+                else { $aclNote = 'DCOM 注册表权限只读检查：CLSID 键没查到，未改动权限' }
+            } catch { $aclNote = "DCOM 注册表权限只读检查：读不到（$($_.Exception.Message)），未改动权限" }
+            $camState = if ($camSvc) { "$($camSvc.Status)/$($camSvc.StartType)" } else { '没查到服务' }
+            $monState = if ($camMon) { "$($camMon.Status)/$($camMon.StartType)" } else { '无监控服务' }
+            if (-not (Test-Path -LiteralPath $camDll)) {
+                Add-Sys '摄像头帧服务 Camera/DCOM' '异常' "FrameServer.dll 不见了（$camDll），服务状态 $camState，监控 $monState，近7天 DCOM {B41DB860} 错误约 $dcomEvents 条。$aclNote。勾选修复会备份相关注册表、跑官方 sfc+DISM 补文件，再重启摄像头服务；不要下载单个 DLL。" 'FixCameraDcom'
+            } elseif (-not $camSvc -or $camSvc.StartType -eq 'Disabled' -or $dcomEvents -gt 0) {
+                Add-Sys '摄像头帧服务 Camera/DCOM' '注意' "服务状态 $camState，监控 $monState，近7天 DCOM {B41DB860} 错误约 $dcomEvents 条（摄像头没在用时它停着是正常的，手动启动即可）。$aclNote。勾选修复会备份相关注册表、恢复手动启动并重启 FrameServer/Monitor，不改 DCOM 权限。" 'FixCameraDcom'
+            } else {
+                Add-Sys '摄像头帧服务 Camera/DCOM' '正常' "服务状态 $camState，监控 $monState，近7天 DCOM {B41DB860} 错误约 $dcomEvents 条。$aclNote。"
+            }
+        } catch { Add-Sys '摄像头帧服务 Camera/DCOM' '注意' "这一项没查完：$($_.Exception.Message)。勾选修复只重启服务并只读核对权限，不硬改 DCOM。" 'FixCameraDcom' }
         $badDevs = @(Get-CimInstance Win32_PnPEntity -Property Name,ConfigManagerErrorCode,Status -ErrorAction SilentlyContinue | Where-Object { $_.ConfigManagerErrorCode -ne 0 })
         if ($badDevs.Count -eq 0) { Add-Sys '驱动异常设备' '正常' '设备管理器里没有报错的设备，驱动都正常。' }
         foreach ($bd in ($badDevs | Select-Object -First 10)) {
@@ -3575,6 +3719,83 @@ function Get-FixDescription([string]$code) {
         '^FixIconCache$' { return '重建图标/缩略图缓存（桌面闪一下）' }
         '^FixEventLog$' { return '导出近7天系统错误到桌面文本（只导出不改系统）' }
         '^FixSfc$' { return '运行系统文件检查 sfc + DISM（可能十几分钟，输出存日志，不要关机）' }
+        '^FixMmcss$' { return '备份 MMCSS 注册表；缺 mmcss.dll 先跑官方 sfc+DISM 补回，再恢复服务注册并启动（修不了给官方步骤）' }
+        '^FixCameraDcom$' { return '备份摄像头/DCOM 相关注册表；缺文件跑官方 sfc+DISM，恢复手动启动并重启 FrameServer/Monitor；DCOM 权限只读核对不硬改' }
+        '^FixMmcss$' {
+            if (-not (Test-IsAdmin)) { throw '修复 MMCSS 需要管理员权限，请先点「管理员重启」' }
+            $backupDir = Join-Path $env:USERPROFILE 'XiaoyuCleaner-backup'
+            if (-not (Test-Path -LiteralPath $backupDir)) { New-Item -ItemType Directory -Path $backupDir -Force | Out-Null }
+            $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
+            $regBak = Join-Path $backupDir "MMCSS-$stamp.reg"
+            $svchostBak = Join-Path $backupDir "Svchost-$stamp.reg"
+            & reg.exe export 'HKLM\SYSTEM\CurrentControlSet\Services\MMCSS' $regBak /y 2>$null | Out-Null
+            if (-not (Test-Path -LiteralPath $regBak)) { Set-Content -LiteralPath ($regBak + '.txt') -Value '修复前 MMCSS 服务注册表键不存在' -Encoding UTF8; $regBak = $regBak + '.txt' }
+            & reg.exe export 'HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Svchost' $svchostBak /y 2>$null | Out-Null
+            $mmDll = Join-Path $env:SystemRoot 'System32\mmcss.dll'
+            if (-not (Test-Path -LiteralPath $mmDll)) {
+                Set-Status 'mmcss.dll 缺失，先跑官方 sfc+DISM 补回系统文件（可能十几分钟）……'; Pump-UI
+                [void](Invoke-OneFix 'FixSfc')
+                if (-not (Test-Path -LiteralPath $mmDll)) { throw "sfc+DISM 后 mmcss.dll 仍缺失，没硬改。官方步骤：管理员终端依次跑 DISM /Online /Cleanup-Image /RestoreHealth 和 sfc /scannow，装齐 Windows 更新后重启；仍缺就用微软官方镜像做修复安装。注册表备份在 $regBak，不要网上下载单个 DLL。" }
+            }
+            $svcKey = 'HKLM:\SYSTEM\CurrentControlSet\Services\MMCSS'
+            if (-not (Test-Path -LiteralPath $svcKey)) {
+                & sc.exe create MMCSS binPath= '%SystemRoot%\System32\svchost.exe -k netsvcs' type= share start= auto obj= LocalSystem DisplayName= 'Multimedia Class Scheduler' | Out-Null
+                if (-not (Test-Path -LiteralPath $svcKey)) { New-Item -Path $svcKey -Force | Out-Null }
+            }
+            New-ItemProperty -Path $svcKey -Name 'ImagePath' -Value '%SystemRoot%\System32\svchost.exe -k netsvcs' -PropertyType ExpandString -Force | Out-Null
+            New-ItemProperty -Path $svcKey -Name 'Type' -Value 32 -PropertyType DWord -Force | Out-Null
+            New-ItemProperty -Path $svcKey -Name 'Start' -Value 2 -PropertyType DWord -Force | Out-Null
+            New-ItemProperty -Path $svcKey -Name 'ErrorControl' -Value 1 -PropertyType DWord -Force | Out-Null
+            New-ItemProperty -Path $svcKey -Name 'ObjectName' -Value 'LocalSystem' -PropertyType String -Force | Out-Null
+            New-ItemProperty -Path $svcKey -Name 'DisplayName' -Value 'Multimedia Class Scheduler' -PropertyType String -Force | Out-Null
+            $paramKey = Join-Path $svcKey 'Parameters'
+            if (-not (Test-Path -LiteralPath $paramKey)) { New-Item -Path $paramKey -Force | Out-Null }
+            New-ItemProperty -Path $paramKey -Name 'ServiceDll' -Value '%SystemRoot%\System32\mmcss.dll' -PropertyType ExpandString -Force | Out-Null
+            New-ItemProperty -Path $paramKey -Name 'ServiceDllUnloadOnStop' -Value 1 -PropertyType DWord -Force | Out-Null
+            try {
+                $svchostKey = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Svchost'
+                $netsvcs = @((Get-ItemProperty -Path $svchostKey -Name 'netsvcs' -ErrorAction Stop).netsvcs)
+                if ($netsvcs -notcontains 'MMCSS') { New-ItemProperty -Path $svchostKey -Name 'netsvcs' -Value @($netsvcs + 'MMCSS') -PropertyType MultiString -Force | Out-Null }
+            } catch { }
+            try { Set-Service -Name 'MMCSS' -StartupType Automatic -ErrorAction Stop } catch { }
+            try { Start-Service -Name 'MMCSS' -ErrorAction Stop } catch { throw "MMCSS 注册已恢复但启动失败：$($_.Exception.Message)。注册表备份在 $regBak。官方步骤：重启后再看，仍失败跑 DISM/sfc 并装齐 Windows 更新，不要下载单个 DLL。" }
+            $now = Get-Service -Name 'MMCSS' -ErrorAction SilentlyContinue
+            if (-not $now -or $now.Status -ne 'Running') { throw "MMCSS 还是 $($now.Status)，注册表备份在 $regBak。重启后复检，仍不行走官方 DISM/sfc+更新。" }
+            return "MMCSS 已恢复并启动，注册表备份在 $regBak"
+        }
+        '^FixCameraDcom$' {
+            if (-not (Test-IsAdmin)) { throw '修复摄像头帧服务需要管理员权限，请先点「管理员重启」' }
+            $backupDir = Join-Path $env:USERPROFILE 'XiaoyuCleaner-backup'
+            if (-not (Test-Path -LiteralPath $backupDir)) { New-Item -ItemType Directory -Path $backupDir -Force | Out-Null }
+            $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
+            foreach ($rk in @(@('HKLM\SYSTEM\CurrentControlSet\Services\FrameServer',"FrameServer-$stamp.reg"),@('HKLM\SYSTEM\CurrentControlSet\Services\FrameServerMonitor',"FrameServerMonitor-$stamp.reg"),@('HKLM\SOFTWARE\Classes\CLSID\{B41DB860-64E4-11D2-9906-E49FADC173CA}',"CameraDcomClsid-$stamp.reg"))) {
+                & reg.exe export $rk[0] (Join-Path $backupDir $rk[1]) /y 2>$null | Out-Null
+            }
+            $aclNote = 'DCOM 权限只读核对：未改动'
+            try { $null = Get-Acl -LiteralPath 'HKLM:\SOFTWARE\Classes\CLSID\{B41DB860-64E4-11D2-9906-E49FADC173CA}' -ErrorAction Stop; $aclNote = 'DCOM 权限只读核对：可读，未改动' } catch { $aclNote = "DCOM 权限只读核对：读不到（$($_.Exception.Message)），未硬改权限" }
+            $camDll = Join-Path $env:SystemRoot 'System32\FrameServer.dll'
+            if (-not (Test-Path -LiteralPath $camDll)) {
+                Set-Status 'FrameServer.dll 缺失，先跑官方 sfc+DISM 补回系统文件（可能十几分钟）……'; Pump-UI
+                [void](Invoke-OneFix 'FixSfc')
+                if (-not (Test-Path -LiteralPath $camDll)) { throw "sfc+DISM 后 FrameServer.dll 仍缺失，没硬改 DCOM。官方步骤：装齐 Windows 更新、重装摄像头驱动（联想官网按机型），管理员终端跑 DISM /Online /Cleanup-Image /RestoreHealth 与 sfc /scannow 后重启。备份在 $backupDir，不要下载单个 DLL。" }
+            }
+            foreach ($sn in @('FrameServerMonitor','FrameServer')) {
+                $sv = Get-Service -Name $sn -ErrorAction SilentlyContinue
+                if ($sv) {
+                    if ($sv.StartType -eq 'Disabled') { try { Set-Service -Name $sn -StartupType Manual -ErrorAction Stop } catch { } }
+                    if ($sv.Status -eq 'Running') { try { Stop-Service -Name $sn -Force -Confirm:$false -ErrorAction Stop } catch { } }
+                }
+            }
+            $started = @()
+            foreach ($sn in @('FrameServer','FrameServerMonitor')) {
+                $sv = Get-Service -Name $sn -ErrorAction SilentlyContinue
+                if ($sv) {
+                    try { Start-Service -Name $sn -ErrorAction Stop; $started += $sn } catch { throw "摄像头服务 $sn 启动失败：$($_.Exception.Message)。$aclNote。备份在 $backupDir。官方步骤：services.msc 里把 Windows Camera Frame Server 设手动并启动；设置-隐私-相机确认权限；联想官网重装摄像头驱动；装齐 Windows 更新后重启。DCOM 权限不要照网帖乱改。" }
+                }
+            }
+            if ($started.Count -eq 0) { throw "没查到 FrameServer 服务，没硬改。官方步骤：装齐 Windows 更新并重启，联想官网重装摄像头驱动，仍不行跑 DISM/sfc。备份在 $backupDir。" }
+            return "摄像头帧服务已重启（$($started -join '、')），$aclNote，备份在 $backupDir"
+        }
         '^RestartAdapter:(.+)$' { return "重启网卡 $($Matches[1])（断网几秒）" }
         '^StartupDisable' { return '禁用这个开机启动项（先备份记录，可恢复）' }
         '^StartupEnable' { return '恢复启用这个开机启动项' }
