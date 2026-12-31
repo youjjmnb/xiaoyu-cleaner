@@ -1,6 +1,6 @@
 ﻿@echo off
 chcp 65001 >nul
-title 小鱼电脑清理 v92
+title 小鱼电脑清理 v0.01
 if not defined XIAOYU_HIDDEN (set "XIAOYU_HIDDEN=1" & start "" /min "%~f0" & exit /b)
 set "XIAOYU_BAT=%~f0"
 echo 正在打开小鱼电脑清理，请稍等一下...
@@ -12,6 +12,7 @@ pause
 :done
 exit /b
 #__PS_START__
+# 小鱼电脑清理 v0.01（版本号改0.01开始: 标题/窗口/按钮/状态只显示0.01, 以后0.02/0.03递增; 内部更新比较仍用单调整数93, 旧v92读version.txt第一行93能认新版、校验本文件内部版本号后升级, 发布version.txt第一行必须写93不能写0.01; 新版同时兼容解析0.02式与整数式version.txt; 其余功能防线同v92不降级）
 # 小鱼电脑清理 v92（复核挖空补漏: 对照LegionZone/联想管家/火绒14工具/360功能大全/腾讯管家/微软管家逐项核, v91漏6项可安全补——ARP/DHCP检测(火绒)/漏洞更新清单(火绒360腾讯)/文件恢复入口(360)/驱动新旧清单(联想360驱动大师只读版)/服务项清单(360火绒启动项含服务只读版)/全局文件搜索(腾讯全局搜); 工具箱七行压缩行距44按钮高36列表顶边不变小屏不挤; 其余防线同v91不降级）
 # 小鱼电脑清理 v91（挖空为止全网穷尽: LegionZone/联想管家/Vantage/火绒/360/腾讯/微软管家/CCleaner/Wise/Dism++/BleachBit/Geek全功能清单对照,能挖全挖: 工具箱第五行软件更新清单winget/还原点管理/定时清理/开机记录/权限清单/网络诊断,第六行刷新率/U盘弹出/密码生成/活动时间线/磁盘修复/系统开关; 不能挖固件EC/杀毒引擎/云端会员/整盘擦除等报告逐项说明; 其余防线同v90不降级）
 # 小鱼电脑清理 v90（继续深挖Legion Zone/联想电脑管家/火绒/微软管家/360/腾讯管家: 工具箱第四行加DNS优选(360断网急救同类,测速选最快确认后才改并记旧值)/流量监控(火绒同类,网卡流量+联网进程排行只看不动)/无效快捷方式(火绒垃圾清理同类,目标不存在才列,删前备份隔离区)/桌面整理(腾讯管家同类,只统计分类不开删)/文件粉碎(火绒/360同类,主人选文件二次确认默认否,覆写后删,系统路径硬拦)/硬件报告(联想硬件体检/鲁大师同类,CPU显卡内存硬盘电池BIOS一页看全只读); 列表顶边随第四行下移; 其余功能防线同v89，不降级）
@@ -84,9 +85,15 @@ $ConfirmPreference = 'None'
 
 $script:QuarantineRoot = Join-Path $env:USERPROFILE 'XiaoyuCleanerQuarantine'
 $script:LogFile = Join-Path $env:USERPROFILE 'XiaoyuCleaner.log'
-# v54 版本号单一变量: 以后升级只改这一处, 标题/窗口/更新比对都引用它
-$script:Version = 92
-# v54 更新源(可配置): 主人 GitHub 仓 raw 地址, 仓里放 XiaoyuCleaner.bat + version.txt(纯数字版本号)
+# 版本号双轨(主人定0.01开始): 显示版0.01/0.02/0.03递增, 内部版93/94/95单调递增只作更新比较与校验,
+# 这样旧v92读到内部版93能认新版升上来; 以后升级只改下面内部版+1, 显示版自动跟着变(93=0.01, 94=0.02, 192=1.00)
+$script:Version = 93
+function Format-DisplayVersion([int]$internal) {
+    if ($internal -le 92) { return [string]$internal }  # 旧整数版原样显示, 不冒充0.xx
+    return ((($internal - 92) / 100).ToString('0.00', [Globalization.CultureInfo]::InvariantCulture))
+}
+$script:DisplayVersion = Format-DisplayVersion $script:Version
+# 更新源(可配置): 主人 GitHub 仓 raw 地址, 仓里放 XiaoyuCleaner.bat + version.txt(第一行内部整数版如93, 第二行SHA256; 写0.01旧版解析不了升不上来)
 $script:UpdateBatUrl = 'https://raw.githubusercontent.com/youjjmnb/xiaoyu-cleaner/main/XiaoyuCleaner.bat'
 $script:UpdateVersionUrl = 'https://raw.githubusercontent.com/youjjmnb/xiaoyu-cleaner/main/version.txt'
 # v80 国内镜像加速(不用VPN也能更新): 直连 raw 失败后按顺序把原地址拼在镜像前缀后依次试,
@@ -902,7 +909,7 @@ function Style-Card($ctl,$accent=$null) {
     })
 }
 $form = New-Object System.Windows.Forms.Form
-$form.Text = "小鱼电脑清理 v$($script:Version)"
+$form.Text = "小鱼电脑清理 v$script:DisplayVersion"
 $form.Size = New-Object System.Drawing.Size(1400, 880)
 $form.MinimumSize = New-Object System.Drawing.Size(920, 680)  # v87 最小高680: 首页两行按钮+底部进度/状态栏不重叠; 宽度响应式同v81
 $form.AutoScaleMode = 'None'  # v62: 固定布局, 防150%缩放字体放大错位截断(系统位图缩放保布局)
@@ -923,7 +930,7 @@ $pnlHeader.BackColor = $script:C_NAV
 $form.Controls.Add($pnlHeader)
 $pnlHeader.Add_Paint({ param($s2,$e) try { $pen=New-Object System.Drawing.Pen($script:C_BORDER,[float]1); try { $e.Graphics.DrawLine($pen,[float]0,[float]($s2.Height-1),[float]$s2.Width,[float]($s2.Height-1)) } finally { $pen.Dispose() } } catch { } })
 $lblTitle = New-Object System.Windows.Forms.Label
-$lblTitle.Text = "小鱼电脑清理 v$($script:Version)"
+$lblTitle.Text = "小鱼电脑清理 v$script:DisplayVersion"
 $lblTitle.Location = New-Object System.Drawing.Point(24, 16)
 $lblTitle.AutoSize = $true
 $lblTitle.BackColor = $script:C_NAV
@@ -1520,7 +1527,7 @@ $btnGlobalSearch = New-Button '全局文件搜索' $tb 908 372 160 36
 
 $btnCancel = New-Button '停止扫描' $pnlHeader 944 12 128 40 'headerGhost'
 $btnCancel.Anchor='Top,Right'; $btnCancel.Enabled=$false
-$btnUpdate = New-Button "检查更新 v$($script:Version)" $pnlHeader 1084 12 176 40 'header'
+$btnUpdate = New-Button "检查更新 v$script:DisplayVersion" $pnlHeader 1084 12 176 40 'header'
 $btnUpdate.Anchor='Top,Right'
 $script:CancelScan = $false
 $script:SeenRows = @{}
@@ -6927,9 +6934,9 @@ $btnFanClean.Add_Click({
 $btnUpdateCache.Add_Click({
     try {
         $cached = Find-CachedUpdate
-        if ($cached) { Set-Status "更新预下载：v$($cached.Version) 已下好校验好（当前 v$($script:Version)），点右上角一键升级秒装。缓存目录 $script:UpdateCacheDir" }
+        if ($cached) { Set-Status "更新预下载：v$(Format-DisplayVersion ([int]$cached.Version)) 已下好校验好（当前 v$script:DisplayVersion），点右上角一键升级秒装。缓存目录 $script:UpdateCacheDir" }
         elseif ($script:PredownloadBusy) { Set-Status '更新预下载：正在后台下载新版，下好按钮会变「一键升级（已预下载）」。' }
-        else { Set-Status "更新预下载：暂无预下载包（当前 v$($script:Version)，已是最新或还没发现新版）。启动时会自动静默检查+后台预下载。" }
+        else { Set-Status "更新预下载：暂无预下载包（当前 v$script:DisplayVersion，已是最新或还没发现新版）。启动时会自动静默检查+后台预下载。" }
     } catch { Set-Status "查预下载状态失败：$($_.Exception.Message)" }
 })
 $btnPopupList.Add_Click({
@@ -7304,9 +7311,10 @@ function Get-RemoteVersionInfo {
                     $u = $PairVersion + $sep + 't=' + [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds() + [Guid]::NewGuid().ToString('N').Substring(0,8)
                     $resp = Invoke-WebRequest -Uri $u -Headers @{ 'Cache-Control'='no-cache, no-store'; 'Pragma'='no-cache' } -UseBasicParsing -TimeoutSec 3 -ErrorAction Stop
                     $lines = ([string]$resp.Content).Trim().Trim([char]0xFEFF) -split '\r?\n'
-                    $v = 0; $sha = ''
+                    $v = 0; $sha = ''; $verText = $lines[0].Trim()
                     if ($lines.Count -gt 1 -and $lines[1].Trim() -match '^[0-9a-fA-F]{64}$') { $sha = $lines[1].Trim().ToLower() }
-                    if ([int]::TryParse($lines[0].Trim(), [ref]$v) -and $v -gt 0) {
+                    if ($verText -match '^(\d+)\.(\d{2})$') { $v = 92 + ([int]$Matches[1] * 100) + [int]$Matches[2] } elseif (-not [int]::TryParse($verText, [ref]$v)) { $v = 0 }
+                    if ($v -gt 0) {
                         [void]$State.Results.Add(@{ Version=$v; BatUrl=$PairBat; Source=$PairName; Ms=[int]$sw.ElapsedMilliseconds; Sha256=$sha })
                     }
                 } catch { }
@@ -7325,7 +7333,7 @@ function Get-RemoteVersionInfo {
     foreach ($j in $jobs) { try { $j.PS.Stop() } catch { }; try { $j.PS.Dispose() } catch { }; try { $j.RS.Close(); $j.RS.Dispose() } catch { } }
     $best = $null
     foreach ($r in @($state.Results)) {
-        Write-Log "检查更新: $($r.Source) 读到 v$($r.Version) ($($r.Ms)ms)"
+        Write-Log "检查更新: $($r.Source) 读到 v$(Format-DisplayVersion ([int]$r.Version))（内部$($r.Version)） ($($r.Ms)ms)"
         if (-not $best -or $r.Version -gt $best.Version -or ($r.Version -eq $best.Version -and (($r.Source -eq $cached -and $best.Source -ne $cached) -or ($r.Source -eq $cached) -eq ($best.Source -eq $cached) -and $r.Ms -lt $best.Ms))) { $best = $r }
     }
     if ($best) { Save-UpdateSource ([string]$best.Source); return $best }
@@ -7376,7 +7384,7 @@ $script:Predownloaded = $null
 $script:PredownloadBusy = $false
 function Set-UpdateReadyButton([int]$remote) {
     try {
-        $btnUpdate.Text = "一键升级 v$remote（已预下载）"
+        $btnUpdate.Text = "一键升级 v$(Format-DisplayVersion $remote)（已预下载）"
         if ($script:BtnState[$btnUpdate]) { $script:BtnState[$btnUpdate].Alert = $true }
         $btnUpdate.Invalidate()
     } catch { }
@@ -7407,8 +7415,8 @@ function Start-Predownload([int]$remote, [string]$batUrl, [string]$sha256) {
             $script:Predownloaded = @{ Version = $remote; Path = $dest; Sha256 = $sha256 }
             $script:KnownRemoteVersion = $remote
             Set-UpdateReadyButton $remote
-            Set-Status "新版 v$remote 已预下载好（当前 v$($script:Version)），点右上角「一键升级」秒装，不用等下载。"
-            Write-Log "预下载命中缓存 v$remote"
+            Set-Status "新版 v$(Format-DisplayVersion $remote) 已预下载好（当前 v$script:DisplayVersion），点右上角「一键升级」秒装，不用等下载。"
+            Write-Log "预下载命中缓存 v$(Format-DisplayVersion $remote)"
             return
         }
         $script:PredownloadBusy = $true
@@ -7455,17 +7463,17 @@ function Start-Predownload([int]$remote, [string]$batUrl, [string]$sha256) {
                     $script:KnownRemoteVersion = $r
                     if (-not $script:UpdateBusy) {
                         Set-UpdateReadyButton $r
-                        Set-Status "新版 v$r 已在后台预下载并校验好（当前 v$($script:Version)），点右上角「一键升级」秒装。"
+                        Set-Status "新版 v$(Format-DisplayVersion $r) 已在后台预下载并校验好（当前 v$script:DisplayVersion），点右上角「一键升级」秒装。"
                     }
-                    Write-Log "后台预下载 v$r 完成并校验通过"
+                    Write-Log "后台预下载 v$(Format-DisplayVersion $r) 完成并校验通过"
                 } else {
                     Remove-Item -LiteralPath $d -Force -Confirm:$false -ErrorAction SilentlyContinue
-                    Write-Log "后台预下载 v$r 没成功, 点更新时走正常下载"
+                    Write-Log "后台预下载 v$(Format-DisplayVersion $r) 没成功, 点更新时走正常下载"
                 }
             } catch { try { $script:PredownloadTimer.Stop() } catch { }; $script:PredownloadBusy = $false }
         })
         $script:PredownloadTimer.Start()
-        Write-Log "开始后台预下载 v$remote(国内源优先)"
+        Write-Log "开始后台预下载 v$(Format-DisplayVersion $remote)(国内源优先)"
     } catch { $script:PredownloadBusy = $false; Write-Log "后台预下载启动失败: $($_.Exception.Message)" }
 }
 
@@ -7489,11 +7497,11 @@ function Invoke-SelfUpdate {
             $tmpFile = [string]$script:Predownloaded.Path
             $downloaded = $true
             $script:KnownRemoteVersion = $remote
-            $btnUpdate.Text = "升级到 v$remote…"; $btnUpdate.Invalidate()
-            Set-Status "新版 v$remote 已预下载好，正在直接替换（旧版自动备份）……"
-            Write-Log "使用预下载包秒装 v$remote"
+            $btnUpdate.Text = "升级到 v$(Format-DisplayVersion $remote)…"; $btnUpdate.Invalidate()
+            Set-Status "新版 v$(Format-DisplayVersion $remote) 已预下载好，正在直接替换（旧版自动备份）……"
+            Write-Log "使用预下载包秒装 v$(Format-DisplayVersion $remote)"
         } else {
-        Set-Status "正在检查更新（当前 v$($script:Version)）……"
+        Set-Status "正在检查更新（当前 v$script:DisplayVersion）……"
         $info = Get-RemoteVersionInfo
         if (-not $info) {
             Set-Status '检查更新失败：直连和国内镜像都连不上，旧版照常可用。网络恢复后或开代理再点一次。'
@@ -7502,12 +7510,12 @@ function Invoke-SelfUpdate {
         $remote = [int]$info.Version
         $script:KnownRemoteVersion = $remote
         if ($remote -le $script:Version) {
-            $btnUpdate.Text = "已是最新 v$($script:Version)"
-            Set-Status "检查更新完成：已是最新版 v$($script:Version)，界面就是这一版。"
+            $btnUpdate.Text = "已是最新 v$script:DisplayVersion"
+            Set-Status "检查更新完成：已是最新版 v$script:DisplayVersion，界面就是这一版。"
             return
         }
         # 点按钮即同意: 不再弹确认框(旧版默认选否, 按回车就取消了)
-        $btnUpdate.Text = "升级到 v$remote…"; $btnUpdate.Invalidate()
+        $btnUpdate.Text = "升级到 v$(Format-DisplayVersion $remote)…"; $btnUpdate.Invalidate()
         $downloaded = $false
         # 先用读到新版的那个源下 bat, 不行再按直连->镜像->CDN 顺序逐个换源; 每源1次, 校验不变
         $batSources = @(@{ Name = [string]$info.Source; Bat = $info.BatUrl })
@@ -7520,10 +7528,10 @@ function Invoke-SelfUpdate {
         foreach ($src in $batSources) {
             if ($downloaded) { break }
             try {
-                Set-Status "发现新版 v$remote（当前 v$($script:Version)），正在下载（$($src.Name)）……"
+                Set-Status "发现新版 v$(Format-DisplayVersion $remote)（当前 v$script:DisplayVersion），正在下载（$($src.Name)）……"
                 $tmpFile = Join-Path $env:TEMP ('XiaoyuCleaner-update-' + $remote + '-' + [Guid]::NewGuid().ToString('N') + '.bat')
                 Invoke-UpdateDownload $src.Bat $tmpFile 20 | Out-Null
-                Set-Status "v$remote 下载完，正在校验……"
+                Set-Status "v$(Format-DisplayVersion $remote) 下载完，正在校验……"
                 if (Test-UpdateFile $tmpFile $remote ([string]$info.Sha256)) { $downloaded = $true; Write-Log "更新包下载校验通过(源 $($src.Name))" }
                 else {
                     Write-Log "更新包校验没通过(源 $($src.Name)), 换下一个源"
@@ -7538,11 +7546,11 @@ function Invoke-SelfUpdate {
         }
         }
         if (-not $downloaded) {
-            Set-Status "新版 v$remote 下载/校验没成功，直连和镜像都试过了，旧版没动。网络好点时再点一次「一键升级」。"
-            $btnUpdate.Text = "一键升级 v$remote"
+            Set-Status "新版 v$(Format-DisplayVersion $remote) 下载/校验没成功，直连和镜像都试过了，旧版没动。网络好点时再点一次「一键升级」。"
+            $btnUpdate.Text = "一键升级 v$(Format-DisplayVersion $remote)"
             return
         }
-        Set-Status "校验通过，正在替换为 v$remote（旧版自动备份）……"
+        Set-Status "校验通过，正在替换为 v$(Format-DisplayVersion $remote)（旧版自动备份）……"
         $selfPath = $env:XIAOYU_BAT
         $replaced = $false
         if ($selfPath -and (Test-Path -LiteralPath $selfPath)) {
@@ -7572,28 +7580,28 @@ function Invoke-SelfUpdate {
             foreach ($dir in @($altDir, [Environment]::GetFolderPath('Desktop'))) {
                 if (-not $dir) { continue }
                 try {
-                    $candidate = Join-Path $dir ("XiaoyuCleaner-v$remote.bat")
+                    $candidate = Join-Path $dir ("XiaoyuCleaner-v$(Format-DisplayVersion $remote).bat")
                     Copy-Item -LiteralPath $tmpFile -Destination $candidate -Force -Confirm:$false -ErrorAction Stop
                     if (Test-UpdateFile $candidate $remote) { $altPath = $candidate; break }
                 } catch { Write-Log "新版落盘失败($dir): $($_.Exception.Message)" }
             }
             if (-not $altPath) {
-                Set-Status "新版 v$remote 下载好了但没地方放（原文件被锁、桌面也写不进），旧版没动。把工具挪到桌面再点更新。"
-                $btnUpdate.Text = "一键升级 v$remote"
+                Set-Status "新版 v$(Format-DisplayVersion $remote) 下载好了但没地方放（原文件被锁、桌面也写不进），旧版没动。把工具挪到桌面再点更新。"
+                $btnUpdate.Text = "一键升级 v$(Format-DisplayVersion $remote)"
                 return
             }
             $launchPath = $altPath
         }
         $upgradedTo = $remote
-        Write-Log "自动升级 v$($script:Version) -> v$remote 完成, 新版文件 $launchPath"
-        $btnUpdate.Text = "重启到 v$remote…"; $btnUpdate.Invalidate()
-        Set-Status "已升级到 v$remote，正在自动重启新版，界面马上换新……"
+        Write-Log "自动升级 v$script:DisplayVersion -> v$(Format-DisplayVersion $remote) 完成, 新版文件 $launchPath"
+        $btnUpdate.Text = "重启到 v$(Format-DisplayVersion $remote)…"; $btnUpdate.Invalidate()
+        Set-Status "已升级到 v$(Format-DisplayVersion $remote)，正在自动重启新版，界面马上换新……"
         Pump-UI; Start-Sleep -Milliseconds 700
         if (Start-NewVersion $launchPath) {
             $form.Close()
         } else {
-            Set-Status "已升级到 v$remote 但自动重启没成，关掉这个窗口、重新打开 $launchPath 就是新版。"
-            $btnUpdate.Text = "已升级 v$remote"
+            Set-Status "已升级到 v$(Format-DisplayVersion $remote) 但自动重启没成，关掉这个窗口、重新打开 $launchPath 就是新版。"
+            $btnUpdate.Text = "已升级 v$(Format-DisplayVersion $remote)"
         }
     } catch {
         Write-Log "检查更新失败详情：$($_.Exception.Message)"
@@ -7624,8 +7632,8 @@ function Start-SilentUpdateCheck {
         $script:Predownloaded = $cachedUpdate
         $script:KnownRemoteVersion = [int]$cachedUpdate.Version
         Set-UpdateReadyButton ([int]$cachedUpdate.Version)
-        Set-Status "新版 v$($cachedUpdate.Version) 已预下载好（当前 v$($script:Version)），点右上角「一键升级」秒装。"
-        Write-Log "启动命中预下载缓存 v$($cachedUpdate.Version)"
+        Set-Status "新版 v$(Format-DisplayVersion ([int]$cachedUpdate.Version)) 已预下载好（当前 v$script:DisplayVersion），点右上角「一键升级」秒装。"
+        Write-Log "启动命中预下载缓存 v$(Format-DisplayVersion ([int]$cachedUpdate.Version))"
     }
     # v87 静默检查与手动检查同款9源并行竞速: 旧版串行逐源3秒, 最坏二十多秒才提示新版
     $script:UpdateState = [hashtable]::Synchronized(@{ Results = [System.Collections.ArrayList]::Synchronized((New-Object System.Collections.ArrayList)) })
@@ -7648,9 +7656,10 @@ function Start-SilentUpdateCheck {
                         $sw = [Diagnostics.Stopwatch]::StartNew()
                         $txt = Invoke-WebRequest -Uri $busted -Headers @{ 'Cache-Control' = 'no-cache, no-store'; 'Pragma' = 'no-cache' } -UseBasicParsing -TimeoutSec 3 -ErrorAction Stop
                         $lines = ([string]$txt.Content).Trim().Trim([char]0xFEFF) -split '\r?\n'
-                        $v = 0; $sha = ''
+                        $v = 0; $sha = ''; $verText = $lines[0].Trim()
                         if ($lines.Count -gt 1 -and $lines[1].Trim() -match '^[0-9a-fA-F]{64}$') { $sha = $lines[1].Trim().ToLower() }
-                        if ([int]::TryParse($lines[0].Trim(), [ref]$v) -and $v -gt 0) { [void]$UpdateState.Results.Add(@{ Version = $v; Source = $PairName; BatUrl = $PairBat; Sha256 = $sha; Ms = [int]$sw.ElapsedMilliseconds }) }
+                        if ($verText -match '^(\d+)\.(\d{2})$') { $v = 92 + ([int]$Matches[1] * 100) + [int]$Matches[2] } elseif (-not [int]::TryParse($verText, [ref]$v)) { $v = 0 }
+                        if ($v -gt 0) { [void]$UpdateState.Results.Add(@{ Version = $v; Source = $PairName; BatUrl = $PairBat; Sha256 = $sha; Ms = [int]$sw.ElapsedMilliseconds }) }
                     } catch { }
                 })
                 [void]$script:SilentJobs.Add(@{ PS = $ps; RS = $rs; Handle = $ps.BeginInvoke() })
@@ -7678,8 +7687,8 @@ function Start-SilentUpdateCheck {
                     if ($script:Predownloaded -and $script:Predownloaded.Version -ge $remote) {
                         Set-UpdateReadyButton $remote
                     } else {
-                        Set-Status "发现新版 v$remote（当前 v$($script:Version)），正在后台预下载，下载好点「一键升级」秒装。"
-                        $btnUpdate.Text = "一键升级 v$remote"
+                        Set-Status "发现新版 v$(Format-DisplayVersion $remote)（当前 v$script:DisplayVersion），正在后台预下载，下载好点「一键升级」秒装。"
+                        $btnUpdate.Text = "一键升级 v$(Format-DisplayVersion $remote)"
                         if ($script:BtnState[$btnUpdate]) { $script:BtnState[$btnUpdate].Alert = $true }; $btnUpdate.Invalidate()
                         Start-Predownload $remote ([string]$bestInfo.BatUrl) ([string]$bestInfo.Sha256)
                     }
