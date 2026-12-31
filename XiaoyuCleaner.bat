@@ -1,6 +1,6 @@
 ﻿@echo off
 chcp 65001 >nul
-title 小鱼电脑清理 v0.02
+title 小鱼电脑清理 v0.03
 if not defined XIAOYU_HIDDEN (set "XIAOYU_HIDDEN=1" & start "" /min "%~f0" & exit /b)
 set "XIAOYU_BAT=%~f0"
 echo 正在打开小鱼电脑清理，请稍等一下...
@@ -12,6 +12,7 @@ pause
 :done
 exit /b
 #__PS_START__
+# 小鱼电脑清理 v0.03（内部95: 修v0.02打不开语法错——18处void转换后直接跟Show-MsgBox命令名是非法写法,全部改成void转换包住括号调用; 全文件同类转换后跟命令名写法扫净只此18处,其余26处赋值调用合法未动; 其余功能防线同v0.02不降级。发布version.txt第一行写95第二行SHA256）
 # 小鱼电脑清理 v0.02（内部94: 最小化还原卡死根治+全审——弹窗全部带owner且弹前先还原主窗(修复/清理在最小化时完成弹无主弹窗会把主窗禁用又看不见,点任务栏回不来); 控制台窗先ShowWindow隐藏再FreeConsole任务栏只剩界面一个按钮; 主循环ShowDialog改Application.Run标准消息泵; Resize布局防抖100ms+同尺寸跳过+SuspendLayout,还原不再连环全量重排MeasureText; 还原 bounds 跑到屏幕外自动回中; Pump-UI节流120->60ms; 长阻塞移出界面线程: 还原点/Defender病毒库/漏洞COM查询走后台runspace+Pump等待, 测速改curl子进程带进度, 全局搜索枚举中定期Pump; 其余功能防线同v0.01不降级。发布version.txt第一行写94第二行SHA256）
 # 小鱼电脑清理 v0.01（版本号改0.01开始: 标题/窗口/按钮/状态只显示0.01, 以后0.02/0.03递增; 内部更新比较仍用单调整数93, 旧v92读version.txt第一行93能认新版、校验本文件内部版本号后升级, 发布version.txt第一行必须写93不能写0.01; 新版同时兼容解析0.02式与整数式version.txt; 其余功能防线同v92不降级）
 # 小鱼电脑清理 v92（复核挖空补漏: 对照LegionZone/联想管家/火绒14工具/360功能大全/腾讯管家/微软管家逐项核, v91漏6项可安全补——ARP/DHCP检测(火绒)/漏洞更新清单(火绒360腾讯)/文件恢复入口(360)/驱动新旧清单(联想360驱动大师只读版)/服务项清单(360火绒启动项含服务只读版)/全局文件搜索(腾讯全局搜); 工具箱七行压缩行距44按钮高36列表顶边不变小屏不挤; 其余防线同v91不降级）
@@ -90,13 +91,13 @@ $script:QuarantineRoot = Join-Path $env:USERPROFILE 'XiaoyuCleanerQuarantine'
 $script:LogFile = Join-Path $env:USERPROFILE 'XiaoyuCleaner.log'
 # 版本号双轨(主人定0.01开始): 显示版0.01/0.02/0.03递增, 内部版93/94/95单调递增只作更新比较与校验,
 # 这样旧v92读到内部版93能认新版升上来; 以后升级只改下面内部版+1, 显示版自动跟着变(93=0.01, 94=0.02, 192=1.00)
-$script:Version = 94
+$script:Version = 95
 function Format-DisplayVersion([int]$internal) {
     if ($internal -le 92) { return [string]$internal }  # 旧整数版原样显示, 不冒充0.xx
     return ((($internal - 92) / 100).ToString('0.00', [Globalization.CultureInfo]::InvariantCulture))
 }
 $script:DisplayVersion = Format-DisplayVersion $script:Version
-# 更新源(可配置): 主人 GitHub 仓 raw 地址, 仓里放 XiaoyuCleaner.bat + version.txt(第一行内部整数版如94, 第二行SHA256; 写0.02旧版解析不了升不上来)
+# 更新源(可配置): 主人 GitHub 仓 raw 地址, 仓里放 XiaoyuCleaner.bat + version.txt(第一行内部整数版如95, 第二行SHA256; 写0.03旧版解析不了升不上来)
 $script:UpdateBatUrl = 'https://raw.githubusercontent.com/youjjmnb/xiaoyu-cleaner/main/XiaoyuCleaner.bat'
 $script:UpdateVersionUrl = 'https://raw.githubusercontent.com/youjjmnb/xiaoyu-cleaner/main/version.txt'
 # v80 国内镜像加速(不用VPN也能更新): 直连 raw 失败后按顺序把原地址拼在镜像前缀后依次试,
@@ -1831,8 +1832,8 @@ $form.Add_Resize({
 $list.Add_DoubleClick({
     if ($list.SelectedItems.Count -gt 0) {
         $it = $list.SelectedItems[0]
-        [void]Show-MsgBox @(
-            $it.SubItems[4].Text, ($it.SubItems[0].Text + '｜' + $it.SubItems[2].Text))
+        [void](Show-MsgBox @(
+            $it.SubItems[4].Text, ($it.SubItems[0].Text + '｜' + $it.SubItems[2].Text)))
     }
 })
 
@@ -4060,7 +4061,7 @@ function Scan-Deep {
 # 系统自带磁盘清理: 处理 WinSxS/驱动包/更新清理等不能手删的
 function Run-CleanMgr {
     if (-not (Test-IsAdmin)) {
-        [void]Show-MsgBox @('系统磁盘清理需要管理员权限，请先点「管理员重启」。', '小鱼电脑清理')
+        [void](Show-MsgBox @('系统磁盘清理需要管理员权限，请先点「管理员重启」。', '小鱼电脑清理'))
         return
     }
     $r = Show-MsgBox @(
@@ -4112,7 +4113,7 @@ function Clean-Selected {
     for ($cn = 0; $cn -lt $list.CheckedItems.Count; $cn++) { $cit = $list.CheckedItems[$cn]; if ($cit.Tag -and $cit.Tag.Action -eq 'SysFix') { [void]$sysChecked.Add($cit) } }
     if ($sysChecked.Count -gt 0) {
         foreach ($i in $sysChecked) { $i.Checked = $false }
-        [void]Show-MsgBox @('勾选里有检测/修复类项目，它们不走删除，已自动取消勾选。要修它们请重新勾选后点「修复已勾选异常」。', '小鱼电脑清理')
+        [void](Show-MsgBox @('勾选里有检测/修复类项目，它们不走删除，已自动取消勾选。要修它们请重新勾选后点「修复已勾选异常」。', '小鱼电脑清理'))
     }
     $dupChecked = New-Object System.Collections.ArrayList
     for ($cn = 0; $cn -lt $list.CheckedItems.Count; $cn++) { $cit = $list.CheckedItems[$cn]; if ($cit.Tag -and $cit.Tag.Type -eq '重复文件') { [void]$dupChecked.Add($cit) } }
@@ -4121,13 +4122,13 @@ function Clean-Selected {
         for ($cn = 0; $cn -lt $list.Items.Count; $cn++) { $cit = $list.Items[$cn]; if ($cit.Tag -and $cit.Tag.Type -eq '重复文件' -and $cit.Tag.Extra -eq $grp.Name) { $totalInGroup++ } }
         if ($grp.Count -ge $totalInGroup -and $totalInGroup -gt 0) {
             $grp.Group[0].Checked = $false
-            [void]Show-MsgBox @('重复文件有一组全勾了，已自动留下一份不删，每组至少留一份。', '小鱼电脑清理')
+            [void](Show-MsgBox @('重复文件有一组全勾了，已自动留下一份不删，每组至少留一份。', '小鱼电脑清理'))
         }
     }
     $checked = New-Object System.Collections.ArrayList
     for ($cn = 0; $cn -lt $list.CheckedItems.Count; $cn++) { [void]$checked.Add($list.CheckedItems[$cn]) }
     if ($checked.Count -eq 0) {
-        [void]Show-MsgBox @('还没有勾选任何项目。先扫描，再勾选要清理的。', '小鱼电脑清理')
+        [void](Show-MsgBox @('还没有勾选任何项目。先扫描，再勾选要清理的。', '小鱼电脑清理'))
         return
     }
     $appMap = @{ chrome='Chrome'; msedge='Edge'; firefox='Firefox'; WeChat='微信'; xwechat='微信';
@@ -4184,7 +4185,7 @@ function Clean-Selected {
     if ($checked.Count -gt 20) { $msg += "`n……共 $($checked.Count) 项" }
     $r = Show-MsgBox @($msg, '确认清理', [System.Windows.Forms.MessageBoxButtons]::YesNo, [System.Windows.Forms.MessageBoxIcon]::Warning, [System.Windows.Forms.MessageBoxDefaultButton]::Button2)
     if ($r -ne 'Yes') { return }
-    if (-not (Test-QuarantineSafe)) { [void]Show-MsgBox @('隔离区根目录是链接或不可信，已拒绝清理（防残留/备份落到别处）。请先手动检查 ' + $script:QuarantineRoot, '隔离区异常'); return }
+    if (-not (Test-QuarantineSafe)) { [void](Show-MsgBox @('隔离区根目录是链接或不可信，已拒绝清理（防残留/备份落到别处）。请先手动检查 ' + $script:QuarantineRoot, '隔离区异常')); return }
     $script:CancelScan = $false; $script:SharedState.Cancel = $false
     $script:BusyDestructive = $true
     Set-ScanButtons $false
@@ -4569,9 +4570,9 @@ function Clean-Selected {
     if ($failed -gt 0) {
         $detailText = ($failDetails | Select-Object -First 12) -join "`n"
         if ($failDetails.Count -gt 12) { $detailText += "`n……还有 $($failDetails.Count - 12) 项，详见日志" }
-        [void]Show-MsgBox @(
+        [void](Show-MsgBox @(
             "有 $failed 项没删掉，原因如下：`n`n$detailText`n`n这些多半是被正在运行的软件或系统服务占用，关掉对应软件、或重启电脑后再清一次就行，不用担心。",
-            '有几项没删掉', 'OK', 'Information')
+            '有几项没删掉', 'OK', 'Information'))
     }
 }
 
@@ -5215,7 +5216,7 @@ function Invoke-ComponentCleanup {
         '组件清理', [System.Windows.Forms.MessageBoxButtons]::YesNo, [System.Windows.Forms.MessageBoxIcon]::Warning, [System.Windows.Forms.MessageBoxDefaultButton]::Button2)
     if ($r -ne 'Yes') { return @{ Ok = $false; Msg = '已取消组件清理，没跑 DISM，不算修复成功' } }
     if (-not (Test-IsAdmin)) {
-        [void]Show-MsgBox @('组件清理需要管理员权限，请先点「管理员重启」。', '组件清理')
+        [void](Show-MsgBox @('组件清理需要管理员权限，请先点「管理员重启」。', '组件清理'))
         return @{ Ok = $false; Msg = '组件清理需要管理员权限，没跑 DISM，不算修复成功' }
     }
     $before = (Get-CimInstance Win32_LogicalDisk -Filter "DeviceID='$env:SystemDrive'" -Property FreeSpace).FreeSpace
@@ -5229,12 +5230,12 @@ function Invoke-ComponentCleanup {
     } finally {
         if (-not $wasBusy) { Set-ScanButtons $true; $script:BusyDestructive = $false; $script:CancelScan = $false; $script:SharedState.Cancel = $false }
     }
-    if ($compCode -ne 0 -and $compCode -ne 3010) { Set-Status "组件清理没成功（DISM 退出码 $compCode），日志在 $log。"; [void]Show-MsgBox @("组件清理没成功（DISM 退出码 $compCode），日志在 $log。", '组件清理'); return @{ Ok = $false; Msg = "组件清理没成功（DISM 退出码 $compCode），日志在 $log" } }
+    if ($compCode -ne 0 -and $compCode -ne 3010) { Set-Status "组件清理没成功（DISM 退出码 $compCode），日志在 $log。"; [void](Show-MsgBox @("组件清理没成功（DISM 退出码 $compCode），日志在 $log。", '组件清理')); return @{ Ok = $false; Msg = "组件清理没成功（DISM 退出码 $compCode），日志在 $log" } }
     $after = (Get-CimInstance Win32_LogicalDisk -Filter "DeviceID='$env:SystemDrive'" -Property FreeSpace).FreeSpace
     $freed = [Math]::Max([long]0, [long]$after - [long]$before)
     Write-Log "WinSxS 组件清理完成 释放约 $freed 日志 $log"
     Set-Status "组件清理完成，C 盘释放约 $(Format-Size $freed)，日志在 $log。"
-    [void]Show-MsgBox @("组件清理完成，C 盘释放约 $(Format-Size $freed)。", '组件清理')
+    [void](Show-MsgBox @("组件清理完成，C 盘释放约 $(Format-Size $freed)。", '组件清理'))
     return @{ Ok = $true; Msg = "WinSxS 组件清理完成，C 盘释放约 $(Format-Size $freed)，日志在 $log" }
 }
 
@@ -6646,7 +6647,7 @@ function Invoke-SysRepair {
     }
     $checked = $entries  # v84 直接用 ArrayList(Count/索引/foreach 都够), 不再转 object[]
     if ($checked.Count -eq 0) {
-        try { [void]Show-MsgBox @('先在检测/开机加速/软件卸载等列表里勾选要修复的项，再点这个按钮。', '修复已勾选异常') } catch { }
+        try { [void](Show-MsgBox @('先在检测/开机加速/软件卸载等列表里勾选要修复的项，再点这个按钮。', '修复已勾选异常')) } catch { }
         return
     }
     $stage = '生成确认清单'
@@ -6790,7 +6791,7 @@ function Invoke-SysRepair {
     if ($guideList.Count -gt 0) { $summary += "`n`n已打开引导（不算修复成功，手动处理完再复检）：`n" + ($guideList -join "`n") }
     if ($failList.Count -gt 0) { $summary += "`n`n失败：`n" + ($failList -join "`n") }
     try { $script:RepairDone = $checked.Count; Set-ProgressPercent 100 '100%'; Set-Status "修复总进度 100% · 修复完成：成功 $($okList.Count) 项，失败 $($failList.Count) 项$(if ($guideList.Count -gt 0) { "，引导 $($guideList.Count) 项不算成功" })。" } catch { }
-    try { [void]Show-MsgBox @($summary, '修复结果') }
+    try { [void](Show-MsgBox @($summary, '修复结果')) }
     catch { try { Write-Log ("修复结果弹窗失败(结果已记日志): " + $_.Exception.Message) } catch { } }
     $stage = '自动复检'
     try {
@@ -6908,7 +6909,7 @@ $btnIgnore.Add_Click({
 })
 $btnRestore.Add_Click({
     if (-not (Test-IsAdmin)) {
-        [void]Show-MsgBox @('创建还原点需要管理员权限，请先点「管理员重启」。', '小鱼电脑清理')
+        [void](Show-MsgBox @('创建还原点需要管理员权限，请先点「管理员重启」。', '小鱼电脑清理'))
         return
     }
     Set-Status '正在创建系统还原点……'
@@ -7154,10 +7155,10 @@ $btnShred.Add_Click({
     $dlg.Title = '选要粉碎的文件（覆写后删除，不可恢复）'
     Restore-MainWindow; if ($dlg.ShowDialog($form) -ne 'OK') { return }
     $p = $dlg.FileName
-    if ((Test-ProtectedPath $p) -or (Test-DangerousPath $p)) { [void]Show-MsgBox @('这是系统受保护路径，已拒绝粉碎。','文件粉碎'); return }
+    if ((Test-ProtectedPath $p) -or (Test-DangerousPath $p)) { [void](Show-MsgBox @('这是系统受保护路径，已拒绝粉碎。','文件粉碎')); return }
     $fi = Get-Item -LiteralPath $p -Force -ErrorAction SilentlyContinue
     if (-not $fi -or $fi.PSIsContainer) { Set-Status '没选到文件。'; return }
-    if ($fi.Length -gt 2GB) { [void]Show-MsgBox @('文件超过 2GB，粉碎太慢，已拒绝。先确认是不是选错了。','文件粉碎'); return }
+    if ($fi.Length -gt 2GB) { [void](Show-MsgBox @('文件超过 2GB，粉碎太慢，已拒绝。先确认是不是选错了。','文件粉碎')); return }
     $r = Show-MsgBox @("粉碎这个文件？`n$p`n大小 $(Format-Size ([long]$fi.Length))`n`n会先随机覆写再删除，不可恢复，也不在隔离区。",'文件粉碎',[System.Windows.Forms.MessageBoxButtons]::YesNo,[System.Windows.Forms.MessageBoxIcon]::Warning,[System.Windows.Forms.MessageBoxDefaultButton]::Button2)
     if ($r -ne 'Yes') { return }
     try {
@@ -7266,7 +7267,7 @@ $btnPwdGen.Add_Click({
     $rng=[Security.Cryptography.RandomNumberGenerator]::Create(); $bytes=New-Object byte[] 20; $rng.GetBytes($bytes)
     $pwd=-join ($bytes | ForEach-Object { $chars[$_ % $chars.Length] })
     try { [System.Windows.Forms.Clipboard]::SetText($pwd) } catch { }
-    [void]Show-MsgBox @("生成的20位强密码已复制到剪贴板（不保存不联网）：`n`n$pwd`n`n粘贴到密码管理器后记得清剪贴板。",'密码生成')
+    [void](Show-MsgBox @("生成的20位强密码已复制到剪贴板（不保存不联网）：`n`n$pwd`n`n粘贴到密码管理器后记得清剪贴板。",'密码生成'))
     Set-Status '强密码已生成并复制（本地生成，没保存）。'
 })
 $btnTimeline.Add_Click({
@@ -7320,7 +7321,7 @@ $btnEmptyQ.Add_Click({
         Set-Status '隔离区是空的，没有待彻底删除的残留。'
         return
     }
-    if (-not (Test-QuarantineSafe)) { [void]Show-MsgBox @('隔离区根目录是链接或不可信，已拒绝清空（防删到链接指向的资料）。请手动检查 ' + $script:QuarantineRoot, '隔离区异常'); return }
+    if (-not (Test-QuarantineSafe)) { [void](Show-MsgBox @('隔离区根目录是链接或不可信，已拒绝清空（防删到链接指向的资料）。请手动检查 ' + $script:QuarantineRoot, '隔离区异常')); return }
     $r = Show-MsgBox @(
         "隔离区：$script:QuarantineRoot`n里面有约 $(Format-Size $qSize) 已隔离的残留。`n`n彻底删除后不可恢复，空间才会真正释放。确定电脑用着没问题再删。`n`n确定彻底删除吗？",
         '彻底删除隔离区', [System.Windows.Forms.MessageBoxButtons]::YesNo, [System.Windows.Forms.MessageBoxIcon]::Warning, [System.Windows.Forms.MessageBoxDefaultButton]::Button2)
@@ -7338,7 +7339,7 @@ $btnEmptyQ.Add_Click({
 })
 $btnAdmin.Add_Click({
     if (Test-IsAdmin) {
-        [void]Show-MsgBox @('已经是管理员模式了。', '小鱼电脑清理')
+        [void](Show-MsgBox @('已经是管理员模式了。', '小鱼电脑清理'))
     } else {
         try {
         if ($env:XIAOYU_BAT -and (Test-Path -LiteralPath $env:XIAOYU_BAT)) {
