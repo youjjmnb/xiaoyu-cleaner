@@ -1,6 +1,6 @@
 ﻿@echo off
 chcp 65001 >nul
-title 小鱼电脑清理 v87
+title 小鱼电脑清理 v88
 if not defined XIAOYU_HIDDEN (set "XIAOYU_HIDDEN=1" & start "" /min "%~f0" & exit /b)
 set "XIAOYU_BAT=%~f0"
 echo 正在打开小鱼电脑清理，请稍等一下...
@@ -12,6 +12,7 @@ pause
 :done
 exit /b
 #__PS_START__
+# 小鱼电脑清理 v88（修最小化后点任务栏打不开: 启动后FreeConsole脱离隐藏控制台, 窗体独占任务栏按钮不再被隐藏黑窗抢走还原; 窗体显式ShowInTaskbar/MinimizeBox/WindowState; 最小化时响应式布局直接跳过不按小尺寸重排按钮卡片, 还原时重排+重绘+激活; 布局加防重入锁防DoEvents嵌套Resize; 其余功能防线同v87，不降级）
 # 小鱼电脑清理 v87（P0: 一键勾选只勾异常+注意不勾正常且跳过只打开页面的引导项; 清理/修复后导航与列表必恢复; 彻底删除隔离区走专用放行不再被受保护路径自拦; 结束进程补启动时间尾巴; 四个后台扫描补Sort-Rows空桩由界面收尾排序; .NET4.8 fwlink补.exe扩展名; 磁盘瘦身推荐清理安全项真勾; System32日志/打印/系统账户临时缓存窄放行并写明需管理员。P1: 进度条/状态栏底部显式布局不遮首页按钮不裁切; 卡片Region随缩放重建; 小屏按钮量宽缩字; 静默检查9源并行竞速; 下载大小上限+截断校验; 更新重入锁+期间禁扫描清理修复; 残留/大文件搬家祖先链接拦截; 注册表等备份文件名唯一不覆盖; 组件清理取消/失败不再假成功、打开页面单列引导不算修复成功、DNS/Winsock查退出码; 其余功能防线同v86，不降级）
 # 小鱼电脑清理 v86（更新提速: 9个更新源并行竞速3秒选最高版本最快源, 不再直连6秒+镜像逐个8秒串行等; 上次成功源缓存优先; 更新包下载单源20秒上限+5秒无数据判卡死立刻换源+最快源自动重试一次; 进度百分比/速度/预计剩余; 校验备份替换不变; 其余功能防线同v85）
 # 小鱼电脑清理 v85（全网学最新版优化: 火绒克制分类/谨慎清理+忽略记住(已有)/高分屏, 微软电脑管家首页总览+智能加速入口+启动项建议开启/可禁用+进程管理, Wise大文件按类型筛选+AI客户端缓存规则+注册表不默认清(已有), CCleaner健康总览, Dism++已装更新只读清单+WinSxS官方清理(已有), LegionZone分类修复(已有); 新增首页总览卡(C盘可用/内存占用/已运行/待重启)+快捷入口(智能加速/已装更新/大文件筛选/断网修复), 工具箱已装更新/断网修复(DNS刷新+Winsock重置默认不勾需重启), 大文件按视频/安装包/压缩包/图片筛选, 启动项给建议, 软件列表标安装日期久未更新提示, 缓存规则补AI客户端等; 其余功能防线同v84, 不降级）
@@ -58,6 +59,14 @@ exit /b
 
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
+# v88 脱离隐藏控制台: bat头用隐藏PowerShell拉起界面, 控制台窗与窗体同进程共用任务栏按钮,
+# 最小化后点任务栏可能只还原隐藏黑窗、界面回不来。FreeConsole后窗体独占任务栏按钮, 点图标必还原界面。
+try {
+    if (-not ('XiaoyuNative.ConsoleDetach' -as [type])) {
+        Add-Type -TypeDefinition 'using System; using System.Runtime.InteropServices; namespace XiaoyuNative { public static class ConsoleDetach { [DllImport("kernel32.dll")] public static extern bool FreeConsole(); } }'
+    }
+    [void][XiaoyuNative.ConsoleDetach]::FreeConsole()
+} catch { }
 [System.Windows.Forms.Application]::EnableVisualStyles()
 # v79 全局异常兜底: 界面线程异常只记日志+状态栏提示, 绝不弹 Unhandled exception 窗口
 try { [System.Windows.Forms.Application]::SetUnhandledExceptionMode([System.Windows.Forms.UnhandledExceptionMode]::CatchException) } catch { }
@@ -72,7 +81,7 @@ $ConfirmPreference = 'None'
 $script:QuarantineRoot = Join-Path $env:USERPROFILE 'XiaoyuCleanerQuarantine'
 $script:LogFile = Join-Path $env:USERPROFILE 'XiaoyuCleaner.log'
 # v54 版本号单一变量: 以后升级只改这一处, 标题/窗口/更新比对都引用它
-$script:Version = 87
+$script:Version = 88
 # v54 更新源(可配置): 主人 GitHub 仓 raw 地址, 仓里放 XiaoyuCleaner.bat + version.txt(纯数字版本号)
 $script:UpdateBatUrl = 'https://raw.githubusercontent.com/youjjmnb/xiaoyu-cleaner/main/XiaoyuCleaner.bat'
 $script:UpdateVersionUrl = 'https://raw.githubusercontent.com/youjjmnb/xiaoyu-cleaner/main/version.txt'
@@ -894,6 +903,10 @@ $form.Size = New-Object System.Drawing.Size(1400, 880)
 $form.MinimumSize = New-Object System.Drawing.Size(920, 680)  # v87 最小高680: 首页两行按钮+底部进度/状态栏不重叠; 宽度响应式同v81
 $form.AutoScaleMode = 'None'  # v62: 固定布局, 防150%缩放字体放大错位截断(系统位图缩放保布局)
 $form.StartPosition = 'CenterScreen'
+$form.ShowInTaskbar = $true  # v88 任务栏按钮只归窗体(已脱离控制台), 最小化后点图标还原界面
+$form.MinimizeBox = $true
+$form.MaximizeBox = $true
+$form.WindowState = 'Normal'
 $form.Font = New-Object System.Drawing.Font('Microsoft YaHei UI', 10.5)
 $form.BackColor = $script:C_BG
 
@@ -1584,6 +1597,13 @@ function Layout-BottomBar {
     } catch { }
 }
 function Layout-Responsive {
+    # v88 最小化时ClientSize是小尺寸, 照常重排会把按钮/卡片按小窗缩放一遍且拖慢还原; 最小化直接跳过, 还原时Resize再重排
+    try { if ($form -and $form.WindowState -eq 'Minimized') { return } } catch { }
+    if ($script:LayoutBusy) { return }  # v88 防重入: 扫描DoEvents泵消息时嵌套Resize不重复进布局
+    $script:LayoutBusy = $true
+    try { Layout-ResponsiveCore } finally { $script:LayoutBusy = $false }
+}
+function Layout-ResponsiveCore {
     # v81 响应式: 内容区可用宽不足设计宽1048时, 各页按钮/页签等比收窄(位置+宽度), 字号小收一档;
     # 首页健康卡、工具箱分组标签同步缩放; 列表由 Layout-ListCard 按实际宽度排。放大回设计宽自动还原。
     try {
@@ -1651,7 +1671,18 @@ function Layout-Responsive {
         Layout-ListCard
     } catch { }
 }
-$form.Add_Resize({ Layout-Responsive })
+$script:WasMinimized = $false
+$form.Add_Resize({
+    try {
+        if ($form.WindowState -eq 'Minimized') { $script:WasMinimized = $true; return }  # v88 最小化不重排, 只记状态
+        Layout-Responsive
+        if ($script:WasMinimized) {
+            $script:WasMinimized = $false
+            try { $form.Invalidate($true) } catch { }  # v88 还原后整窗重绘, 防最小化期间残留空白/旧画面
+            try { $form.Activate() } catch { }
+        }
+    } catch { }
+})
 # v54 双击看完整说明(检测行说明长, 列宽装不下时双击弹窗看全)
 $list.Add_DoubleClick({
     if ($list.SelectedItems.Count -gt 0) {
