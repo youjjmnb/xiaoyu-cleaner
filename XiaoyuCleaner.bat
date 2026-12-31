@@ -1,6 +1,6 @@
 ﻿@echo off
 chcp 65001 >nul
-title 小鱼电脑清理 v0.06
+title 小鱼电脑清理 v0.07
 set "XIAOYU_BAT=%~f0"
 rem v0.04: 不再 start /min 重开第二个 cmd。旧写法第二个 cmd 一直挂着等 PowerShell 退出,
 rem 它的控制台窗(Win11 多半是 Windows Terminal 托管)留在任务栏和界面抢按钮/分组,
@@ -21,6 +21,7 @@ pause
 :done
 exit /b
 #__PS_START__
+# 小鱼电脑清理 v0.07（内部99: 一键系统修复更新——MMCSS的mmcss.dll等系统文件SFC/DISM修不回时,主人问能不能用本程序直接更新。系统修复页新增「一键系统修复更新」按钮(七按钮等宽重排小屏不截断):带确认弹窗(默认否)讲清保留文件/应用/设置、要联网下载数GB、会重启几次、先保存工作插电源、不是格式化、本程序不能替点微软的重新安装也不能静默装;确认后程序内一键打开Windows设置「系统-恢复」(ms-settings:recovery),主人点「使用Windows更新修复问题/立即重新安装」走微软就地修复升级,打开失败自动退到Windows更新页(ms-settings:windowsupdate)再失败如实报手动路径;修复批里MMCSS/摄像头/系统文件修不了时,结果弹窗后主动问要不要现在打开(默认否),失败文案同步指向该按钮,不再只丢终端命令让主人自己找。其余功能防线同v0.06不降级。发布version.txt第一行写99第二行SHA256）
 # 小鱼电脑清理 v0.06（内部98: DISM卡63%根治——主人真机每次修复DISM RestoreHealth卡63.2%不动,旧版无超时无停滞检测且SFC+DISM无条件全跑。改智能分流:先DISM CheckHealth快速检查组件状态,组件可修复才先RestoreHealth再SFC;组件未报损坏先只跑SFC,SFC干净/修好就跳过RestoreHealth,SFC明确修不了才按需RestoreHealth并在DISM后复查SFC,CheckHealth超时也不直接上长跑。进度停滞检测:真实百分比4分钟没涨/无输出到阈值判定卡死,状态栏提前报已停多久与自动跳过时限,只停自己启动的进程树并跳过这一步记失败不冒充成功,整批其它修复继续;SFC/RestoreHealth另有15分钟硬上限,CheckHealth 3分钟。同一修复批内FixSfc结果缓存,MMCSS/摄像头/完整性多行不再重复全跑。组件清理/启用功能DISM同样加停滞与硬超时。其余功能防线同v0.05不降级。发布version.txt第一行写98第二行SHA256）
 # 小鱼电脑清理 v0.05（内部97: 最小化无法点开终极根治——主人真机v0.04托盘方案仍不行, 托盘图标多半藏进右下角溢出区找不到入口, 换最稳思路彻底禁用最小化: MinimizeBox=false最小化按钮变灰点不了; WndProc继续吞SC_MINIMIZE(点任务栏/Win+M/Alt+Space N全无效不藏窗); 删除隐藏到托盘逻辑Hide-ToTray改成只还原绝不Hide/绝不关ShowInTaskbar, 任务栏按钮永远在; Win+D等绕过拦截真最小化时Resize立刻还原+500ms看门狗定时器兜底查到Minimized/不可见立刻拉回Normal并置前; 托盘图标保留只作打开/退出入口不再承担藏窗。窗口要么在桌面要么在任务栏, 不存在点不开状态。其余功能防线同v0.04不降级。发布version.txt第一行写97第二行SHA256）
 # 小鱼电脑清理 v0.04（内部96: 根治最小化打不开——真机v0.03仍复现, 深查三处: ①bat头旧写法start /min重开第二个cmd挂着等PowerShell, 其控制台窗留在任务栏抢按钮, ShowWindow隐藏+FreeConsole只脱离PowerShell赶不走cmd, 改直接拉起隐藏PowerShell本cmd立刻退出, 黑窗无人挂载自动消失; ②不再让窗口真进最小化状态: 自定义窗体WndProc拦截SC_MINIMIZE(最小化按钮/点任务栏/Win+M/Alt+Space N都走它)改隐藏到系统托盘, 点托盘图标/双击/右键打开必还原并置前, 托盘常驻带打开/退出菜单; ③兜底Resize发现已最小化(Win+D等绕过SC_MINIMIZE的路)立刻还原状态并转托盘, 弹窗前Restore-MainWindow同时取消托盘隐藏恢复任务栏按钮。自定义窗体建不出来时退回普通窗体+Resize兜底转托盘, 仍不进死最小化。其余功能防线同v0.03不降级。发布version.txt第一行写96第二行SHA256）
@@ -103,7 +104,7 @@ $script:QuarantineRoot = Join-Path $env:USERPROFILE 'XiaoyuCleanerQuarantine'
 $script:LogFile = Join-Path $env:USERPROFILE 'XiaoyuCleaner.log'
 # 版本号双轨(主人定0.01开始): 显示版0.01起递增, 内部版93起单调递增只作更新比较与校验,
 # 这样旧v92读到内部版93能认新版升上来; 以后升级只改下面内部版+1, 显示版自动跟着变(93=0.01, 94=0.02, 192=1.00)
-$script:Version = 98
+$script:Version = 99
 function Format-DisplayVersion([int]$internal) {
     if ($internal -le 92) { return [string]$internal }  # 旧整数版原样显示, 不冒充0.xx
     return ((($internal - 92) / 100).ToString('0.00', [Globalization.CultureInfo]::InvariantCulture))
@@ -116,7 +117,7 @@ $script:LastProcessOutputTail = ''
 $script:LastProcessLastPct = $null
 $script:LastProcessStalled = $false
 $script:LastProcessTimedOut = $false
-# 更新源(可配置): 主人 GitHub 仓 raw 地址, 仓里放 XiaoyuCleaner.bat + version.txt(第一行内部整数版如98, 第二行SHA256; 写0.06旧版解析不了升不上来)
+# 更新源(可配置): 主人 GitHub 仓 raw 地址, 仓里放 XiaoyuCleaner.bat + version.txt(第一行内部整数版如99, 第二行SHA256; 写0.07旧版解析不了升不上来)
 $script:UpdateBatUrl = 'https://raw.githubusercontent.com/youjjmnb/xiaoyu-cleaner/main/XiaoyuCleaner.bat'
 $script:UpdateVersionUrl = 'https://raw.githubusercontent.com/youjjmnb/xiaoyu-cleaner/main/version.txt'
 # v80 国内镜像加速(不用VPN也能更新): 直连 raw 失败后按顺序把原地址拼在镜像前缀后依次试,
@@ -1076,6 +1077,35 @@ function Show-MsgBox {
         return [System.Windows.Forms.MessageBox]::Show($Text, $Caption, $Buttons, $Icon, $DefaultButton)
     } finally { $script:ModalDepth-- }
 }
+function Open-SystemRepairUpdate {
+    # v0.07 一键系统修复更新: MMCSS等系统文件 SFC/DISM 修不回时, 走微软官方就地修复升级。
+    # 本程序负责带确认地一键打开设置「系统-恢复」入口; 微软的「立即重新安装」必须主人亲手点,
+    # 不能静默替装(下载数GB+多次重启, 替点等于替主人做大决定)。打开失败逐级退到更新页/手动路径, 不假装已打开。
+    $ask = Show-MsgBox @("打开 Windows「系统修复更新」吗？`n`n这是微软官方的就地修复升级：重新安装当前 Windows 来补回 mmcss.dll 这类丢了/修不回的系统文件，文件、应用和设置都保留，不是格式化。`n`n点「是」后本程序会打开设置「系统 → 恢复」，你在那一页点「使用 Windows 更新修复问题」下面的「立即重新安装」才真正开始（这一步微软要求你亲手点，本程序不能替你点、也不能静默安装）。`n`n开始前先保存好正在写的东西、插上电源：要联网下载数 GB，期间会重启几次，整个过程可能要几十分钟。没准备好就点「否」，准备好再点本按钮。", '一键系统修复更新', [System.Windows.Forms.MessageBoxButtons]::YesNo, [System.Windows.Forms.MessageBoxIcon]::Warning, [System.Windows.Forms.MessageBoxDefaultButton]::Button2)
+    if ($ask -ne [System.Windows.Forms.DialogResult]::Yes) {
+        try { Set-Status '已取消打开系统修复更新。准备好保存工作、插上电源后，再点「一键系统修复更新」。' } catch { }
+        return $false
+    }
+    $opened = ''
+    foreach ($uri in @('ms-settings:recovery','ms-settings:windowsupdate')) {
+        try { Start-Process $uri -ErrorAction Stop; $opened = $uri; break } catch { }
+    }
+    if ($opened -eq 'ms-settings:recovery') {
+        try { Write-Log '用户确认打开系统修复更新入口 ms-settings:recovery' } catch { }
+        try { Set-Status '已打开设置「系统 → 恢复」：点「使用 Windows 更新修复问题」下面的「立即重新安装」，按微软向导走完并重启；回来再点全面检测复检 MMCSS。' } catch { }
+        return $true
+    }
+    if ($opened -eq 'ms-settings:windowsupdate') {
+        try { Write-Log '恢复页打开失败, 已退到 Windows 更新页 ms-settings:windowsupdate' } catch { }
+        try { Set-Status '恢复页没打开，已打开 Windows 更新页：先检查更新装齐并重启；仍修不好，手动进设置「系统 → 恢复」点「立即重新安装」。' } catch { }
+        [void](Show-MsgBox @('恢复页没能直接打开，已改打开 Windows 更新页。先点「检查更新」装齐并重启；如果 MMCSS 还是修不好，手动打开设置 → 系统 → 恢复，点「使用 Windows 更新修复问题」下面的「立即重新安装」。', '一键系统修复更新'))
+        return $true
+    }
+    try { Write-Log '系统修复更新入口打开失败: recovery 与 windowsupdate 都没打开' } catch { }
+    try { Set-Status '系统设置页没打开。手动路径：设置 → 系统 → 恢复 →「使用 Windows 更新修复问题」→「立即重新安装」。' } catch { }
+    [void](Show-MsgBox @('系统设置页没能打开，没假装成功。手动走：打开设置 → 系统 → 恢复，点「使用 Windows 更新修复问题」下面的「立即重新安装」。', '一键系统修复更新'))
+    return $false
+}
 # v0.05 托盘只保留打开/退出入口, 不再承担藏窗; 最小化已禁用, 窗口永远在任务栏。
 function Hide-ToTray {
     # v0.05: 名字保留兼容旧调用点, 行为彻底反转——绝不Hide、绝不关ShowInTaskbar。
@@ -1631,12 +1661,14 @@ $btnQuarantine = New-Button '打开隔离区' $script:Pages['Residue'] 452 76 20
 $btnIgnore = New-Button '忽略已勾选' $script:Pages['Residue'] 664 76 200 40 'ghost'
 
 New-PageTitle $script:Pages['Repair'] '系统修复' ''
-$btnSystemCheck2 = New-Button '全面检测' $script:Pages['Repair'] 28 128 164 40 'primary'
-$btnRepair = New-Button '修复已勾选异常' $script:Pages['Repair'] 204 128 164 40 'repair'
-$btnRestore = New-Button '创建还原点' $script:Pages['Repair'] 380 128 164 40
-$btnReport = New-Button '导出报告' $script:Pages['Repair'] 556 128 164 40 'ghost'
-$btnOneClickRepair = New-Button '一键勾选修复' $script:Pages['Repair'] 732 128 164 40 'repair'
-$btnExportLog = New-Button '导出日志' $script:Pages['Repair'] 908 128 164 40 'ghost'  # v82 导出日志到桌面
+# v0.07 七按钮等宽(140宽/11间距, 总宽1046不超设计宽1048, 响应式等比收窄小屏不截断)
+$btnSystemCheck2 = New-Button '全面检测' $script:Pages['Repair'] 28 128 140 40 'primary'
+$btnRepair = New-Button '修复已勾选异常' $script:Pages['Repair'] 179 128 140 40 'repair'
+$btnRestore = New-Button '创建还原点' $script:Pages['Repair'] 330 128 140 40
+$btnReport = New-Button '导出报告' $script:Pages['Repair'] 481 128 140 40 'ghost'
+$btnOneClickRepair = New-Button '一键勾选修复' $script:Pages['Repair'] 632 128 140 40 'repair'
+$btnSysRepairUpdate = New-Button '一键系统修复更新' $script:Pages['Repair'] 783 128 140 40 'repair'  # v0.07 MMCSS等修不了时一键打开微软就地修复升级入口(带确认)
+$btnExportLog = New-Button '导出日志' $script:Pages['Repair'] 934 128 140 40 'ghost'  # v82 导出日志到桌面
 # v72 Legion Zone 式分类页签: 全部+游戏异常/DLL/运行库/系统优化/卡慢优化/电脑声音
 $script:SysScanCat = 'All'
 $script:RepairTabButtons = @()
@@ -1748,7 +1780,7 @@ $btnUpdate.Anchor='Top,Right'
 $script:CancelScan = $false
 $script:SeenRows = @{}
 function Set-ScanButtons([bool]$enabled) {
-    foreach ($b in @($btnOneClick,$btnScanAll,$btnClean,$btnClean2,$btnClean3,$btnClean4,$btnAll,$btnNone,$btnCache,$btnResidue,$btnDeep,$btnCleanMgr,$btnReport,$btnIgnore,$btnRestore,$btnEmptyQ,$btnQuarantine,$btnAdmin,$btnSystemCheck,$btnSystemCheck2,$btnUpdate,$btnRepair,$btnOneClickRepair,$btnRepair2,$btnRepair3,$btnRepair4,$btnRepair5,$btnStartup,$btnPrivacy,$btnBigFiles,$btnSoftware,$btnDup,$btnEmpty,$btnDiskMap,$btnMem,$btnBattery,$btnCtxMenu,$btnTasks,$btnPrivacyHard,$btnComponents,$btnDriverPkg,$btnAppx,$btnHosts,$btnPower,$btnDiskClean,$btnGameMove,$btnSoftMove,$btnCleanDisk,$btnFragment,$btnBigDup,$btnWeQq,$btnRepairDisk,$btnDiskAll,$btnHardware,$btnDriverBak,$btnGameBoost,$btnDefender,$btnNetwork,$btnBsod,$btnEye,$btnFirmware,$btnRepairMon,$btnHomeBoost,$btnHomeUpdates,$btnHomeBig,$btnHomeNet,$btnBigFilter,$btnUpdates,$btnNetFix,$btnTaskbarFix,$btnDefaultApps,$btnFloatBall,$btnFanClean,$btnUpdateCache,$btnPopupList,$btnDnsBest,$btnTraffic,$btnBadLnk,$btnDesktopTidy,$btnShred,$btnHwReport,$btnSoftUpdate,$btnRestorePts,$btnSchedClean,$btnBootLog,$btnPermList,$btnNetDiag,$btnRefreshRate,$btnUsbEject,$btnPwdGen,$btnTimeline,$btnDiskRepair,$btnSysSwitches,$btnArpDhcp,$btnVulnList,$btnFileRecover,$btnDriverAge,$btnServiceList,$btnGlobalSearch)) {
+    foreach ($b in @($btnOneClick,$btnScanAll,$btnClean,$btnClean2,$btnClean3,$btnClean4,$btnAll,$btnNone,$btnCache,$btnResidue,$btnDeep,$btnCleanMgr,$btnReport,$btnIgnore,$btnRestore,$btnEmptyQ,$btnQuarantine,$btnAdmin,$btnSystemCheck,$btnSystemCheck2,$btnUpdate,$btnRepair,$btnOneClickRepair,$btnSysRepairUpdate,$btnExportLog,$btnRepair2,$btnRepair3,$btnRepair4,$btnRepair5,$btnStartup,$btnPrivacy,$btnBigFiles,$btnSoftware,$btnDup,$btnEmpty,$btnDiskMap,$btnMem,$btnBattery,$btnCtxMenu,$btnTasks,$btnPrivacyHard,$btnComponents,$btnDriverPkg,$btnAppx,$btnHosts,$btnPower,$btnDiskClean,$btnGameMove,$btnSoftMove,$btnCleanDisk,$btnFragment,$btnBigDup,$btnWeQq,$btnRepairDisk,$btnDiskAll,$btnHardware,$btnDriverBak,$btnGameBoost,$btnDefender,$btnNetwork,$btnBsod,$btnEye,$btnFirmware,$btnRepairMon,$btnHomeBoost,$btnHomeUpdates,$btnHomeBig,$btnHomeNet,$btnBigFilter,$btnUpdates,$btnNetFix,$btnTaskbarFix,$btnDefaultApps,$btnFloatBall,$btnFanClean,$btnUpdateCache,$btnPopupList,$btnDnsBest,$btnTraffic,$btnBadLnk,$btnDesktopTidy,$btnShred,$btnHwReport,$btnSoftUpdate,$btnRestorePts,$btnSchedClean,$btnBootLog,$btnPermList,$btnNetDiag,$btnRefreshRate,$btnUsbEject,$btnPwdGen,$btnTimeline,$btnDiskRepair,$btnSysSwitches,$btnArpDhcp,$btnVulnList,$btnFileRecover,$btnDriverAge,$btnServiceList,$btnGlobalSearch)) {
         if ($b) { $b.Enabled = $enabled }
     }
     foreach ($tb3 in @($script:RepairTabButtons)) { if ($tb3) { $tb3.Enabled = $enabled } }
@@ -6201,7 +6233,7 @@ function Invoke-OneFix([string]$code) {
                 if ($checkState -eq 'repairable') {
                     Set-Status '组件存储可修复，正在跑 DISM RestoreHealth（进度4分钟没动自动跳过）……'; Pump-UI
                     $dismCode = Invoke-ProcessWithProgress $dismExe @('/Online','/Cleanup-Image','/RestoreHealth') 'DISM 修复映像 RestoreHealth' $dismLog '' 900 'Auto' 240
-                    if ($dismCode -ne 0) { throw "DISM RestoreHealth 没成功（退出码 $dismCode），日志在 $dismLog。先装齐 Windows 更新并重启，仍失败用微软官方镜像修复安装。" }
+                    if ($dismCode -ne 0) { throw "DISM RestoreHealth 没成功（退出码 $dismCode），日志在 $dismLog。先装齐 Windows 更新并重启，仍失败点系统修复页「一键系统修复更新」走微软就地修复升级。" }
                     $notes.Add('DISM RestoreHealth 已完成')
                 } elseif ($checkState -eq 'healthy') {
                     $notes.Add('组件存储未报损坏，跳过 DISM RestoreHealth 长跑')
@@ -6217,14 +6249,14 @@ function Invoke-OneFix([string]$code) {
                     $notes.Add('SFC 明确有文件修不了，按需补跑 DISM RestoreHealth')
                     Set-Status 'SFC 有文件修不了，正在按需跑 DISM RestoreHealth（进度4分钟没动自动跳过）……'; Pump-UI
                     $dismCode2 = Invoke-ProcessWithProgress $dismExe @('/Online','/Cleanup-Image','/RestoreHealth') 'DISM 修复映像 RestoreHealth' $dismLog '' 900 'Auto' 240
-                    if ($dismCode2 -ne 0) { throw "SFC 修不了且 DISM RestoreHealth 没成功（退出码 $dismCode2），日志在 $log 和 $dismLog。先装齐 Windows 更新并重启，仍失败用微软官方镜像修复安装。" }
+                    if ($dismCode2 -ne 0) { throw "SFC 修不了且 DISM RestoreHealth 没成功（退出码 $dismCode2），日志在 $log 和 $dismLog。先装齐 Windows 更新并重启，仍失败点系统修复页「一键系统修复更新」走微软就地修复升级。" }
                     $notes.Add('DISM RestoreHealth 已完成，正在复查 SFC')
                     $sfcCode = Invoke-ProcessWithProgress $sfcExe @('/scannow') '系统文件检查 SFC（DISM后复查）' $log '' 900 'Auto' 240
                     $sfcText = [string]$script:LastProcessOutputTail
                     $sfcUnable = ($sfcText -match 'unable to fix some|无法修复其中某些|未能修复某些|有些文件无法修复')
                 }
                 if ($sfcCode -ne 0 -or $sfcUnable) {
-                    throw "系统文件检查没完全成功（SFC 退出码 $sfcCode$(if ($sfcUnable) { '，仍有文件修不了' })）。$($notes -join '；')。日志在 $log、$checkLog$(if (Test-Path -LiteralPath $dismLog) { ' 和 ' + $dismLog })。先装齐 Windows 更新并重启，仍失败用微软官方镜像修复安装，不要连续反复跑。"
+                    throw "系统文件检查没完全成功（SFC 退出码 $sfcCode$(if ($sfcUnable) { '，仍有文件修不了' })）。$($notes -join '；')。日志在 $log、$checkLog$(if (Test-Path -LiteralPath $dismLog) { ' 和 ' + $dismLog })。先装齐 Windows 更新并重启，仍失败点系统修复页「一键系统修复更新」走微软就地修复升级，不要连续反复跑。"
                 }
                 if ($sfcText -match 'did not find any integrity violations|未找到任何完整性冲突|没有发现完整性') { $notes.Add('SFC 未发现完整性问题') }
                 elseif ($sfcText -match 'successfully repaired|成功修复了损坏|已成功修复') { $notes.Add('SFC 已修复损坏文件') }
@@ -6252,7 +6284,7 @@ function Invoke-OneFix([string]$code) {
             if (-not (Test-Path -LiteralPath $mmDll)) {
                 Set-Status 'mmcss.dll 缺失，先跑智能系统文件修复补回（按需跑、卡住自动跳过）……'; Pump-UI
                 [void](Invoke-OneFix 'FixSfc')
-                if (-not (Test-Path -LiteralPath $mmDll)) { throw "智能系统文件修复后 mmcss.dll 仍缺失，没硬改。官方步骤：管理员终端依次跑 DISM /Online /Cleanup-Image /RestoreHealth 和 sfc /scannow，装齐 Windows 更新后重启；仍缺就用微软官方镜像做修复安装。注册表备份在 $regBak，不要网上下载单个 DLL。" }
+                if (-not (Test-Path -LiteralPath $mmDll)) { throw "智能系统文件修复后 mmcss.dll 仍缺失，没硬改。官方步骤：管理员终端依次跑 DISM /Online /Cleanup-Image /RestoreHealth 和 sfc /scannow，装齐 Windows 更新后重启；仍缺就点系统修复页「一键系统修复更新」走微软就地修复升级补回（保留文件应用）。注册表备份在 $regBak，不要网上下载单个 DLL。" }
             }
             $svcKey = 'HKLM:\SYSTEM\CurrentControlSet\Services\MMCSS'
             if (-not (Test-Path -LiteralPath $svcKey)) {
@@ -6277,7 +6309,7 @@ function Invoke-OneFix([string]$code) {
             try { Set-Service -Name 'MMCSS' -StartupType Automatic -ErrorAction Stop } catch { }
             try { Start-Service -Name 'MMCSS' -ErrorAction Stop } catch { throw "MMCSS 注册已恢复但启动失败：$($_.Exception.Message)。注册表备份在 $regBak。官方步骤：重启后再看，仍失败跑 DISM/sfc 并装齐 Windows 更新，不要下载单个 DLL。" }
             $now = Get-Service -Name 'MMCSS' -ErrorAction SilentlyContinue
-            if (-not $now -or $now.Status -ne 'Running') { throw "MMCSS 还是 $($now.Status)，注册表备份在 $regBak。重启后复检，仍不行走官方 DISM/sfc+更新。" }
+            if (-not $now -or $now.Status -ne 'Running') { throw "MMCSS 还是 $($now.Status)，注册表备份在 $regBak。重启后复检，仍不行点「一键系统修复更新」走微软就地修复升级。" }
             return "MMCSS 已恢复并启动，注册表备份在 $regBak"
         }
         '^FixCameraDcom$' {
@@ -6294,7 +6326,7 @@ function Invoke-OneFix([string]$code) {
             if (-not (Test-Path -LiteralPath $camDll)) {
                 Set-Status 'FrameServer.dll 缺失，先跑智能系统文件修复补回（按需跑、卡住自动跳过）……'; Pump-UI
                 [void](Invoke-OneFix 'FixSfc')
-                if (-not (Test-Path -LiteralPath $camDll)) { throw "智能系统文件修复后 FrameServer.dll 仍缺失，没硬改 DCOM。官方步骤：装齐 Windows 更新、重装摄像头驱动（联想官网按机型），管理员终端跑 DISM /Online /Cleanup-Image /RestoreHealth 与 sfc /scannow 后重启。备份在 $backupDir，不要下载单个 DLL。" }
+                if (-not (Test-Path -LiteralPath $camDll)) { throw "智能系统文件修复后 FrameServer.dll 仍缺失，没硬改 DCOM。官方步骤：装齐 Windows 更新、重装摄像头驱动（联想官网按机型），或点系统修复页「一键系统修复更新」走微软就地修复升级后重启。备份在 $backupDir，不要下载单个 DLL。" }
             }
             foreach ($sn in @('FrameServerMonitor','FrameServer')) {
                 $sv = Get-Service -Name $sn -ErrorAction SilentlyContinue
@@ -6989,9 +7021,23 @@ function Invoke-SysRepair {
     if ($okList.Count -gt 0) { $summary += "`n`n成功：`n" + ($okList -join "`n") }
     if ($guideList.Count -gt 0) { $summary += "`n`n已打开引导（不算修复成功，手动处理完再复检）：`n" + ($guideList -join "`n") }
     if ($failList.Count -gt 0) { $summary += "`n`n失败：`n" + ($failList -join "`n") }
+    # v0.07 MMCSS/摄像头/系统文件这类修不了时, 结果里明说下一步按钮, 弹窗后主动问要不要现在打开(默认否)
+    $needSysRepairUpdate = $false
+    for ($ni = 0; $ni -lt $checked.Count; $ni++) {
+        $nres = $null
+        try { if ($resultByIndex.ContainsKey($ni)) { $nres = $resultByIndex[$ni] } } catch { }
+        if ((-not $nres -or -not $nres.Ok) -and ([string]$checked[$ni].Code -match '^(FixMmcss|FixCameraDcom|FixSfc)$' -or ([string]$nres.Msg) -match 'mmcss\.dll|FrameServer\.dll|系统文件.*修不了|智能系统文件修复后.*仍缺失')) { $needSysRepairUpdate = $true; break }
+    }
+    if ($needSysRepairUpdate) { $summary += "`n`n下一步：这类系统文件丢了/修不回，点系统修复页「一键系统修复更新」，走微软就地修复升级补回（保留文件、应用和设置）。" }
     try { $script:RepairDone = $checked.Count; Set-ProgressPercent 100 '100%'; Set-Status "修复总进度 100% · 修复完成：成功 $($okList.Count) 项，失败 $($failList.Count) 项$(if ($guideList.Count -gt 0) { "，引导 $($guideList.Count) 项不算成功" })。" } catch { }
     try { [void](Show-MsgBox @($summary, '修复结果')) }
     catch { try { Write-Log ("修复结果弹窗失败(结果已记日志): " + $_.Exception.Message) } catch { } }
+    if ($needSysRepairUpdate) {
+        try {
+            $goSys = Show-MsgBox @("刚才有系统文件修不回（如 mmcss.dll 缺失）。`n`n要现在打开「一键系统修复更新」吗？它会先讲清保留什么、要下载多久、重启几次，你确认后才打开微软恢复页；没准备好点「否」，之后随时点系统修复页那个按钮。", '系统文件修不回', [System.Windows.Forms.MessageBoxButtons]::YesNo, [System.Windows.Forms.MessageBoxIcon]::Warning, [System.Windows.Forms.MessageBoxDefaultButton]::Button2)
+            if ($goSys -eq [System.Windows.Forms.DialogResult]::Yes) { [void](Open-SystemRepairUpdate) }
+        } catch { try { Write-Log ("系统修复更新询问失败: " + $_.Exception.Message) } catch { } }
+    }
     $stage = '自动复检'
     try {
         $hasSysDetect = $false
@@ -7126,6 +7172,7 @@ $btnSystemCheck.Add_Click({ Set-RepairTab 'All'; Start-BackgroundScan "Scan-Syst
 $btnClean.Add_Click({ Clean-Selected })
 $btnRepair.Add_Click({ Invoke-SysRepair })
 $btnOneClickRepair.Add_Click({ Invoke-OneClickRepair })
+$btnSysRepairUpdate.Add_Click({ [void](Open-SystemRepairUpdate) })  # v0.07 带确认打开恢复页, 默认否
 foreach ($rb2 in @($btnRepair2,$btnRepair3,$btnRepair4,$btnRepair5)) { $rb2.Add_Click({ Invoke-SysRepair }) }
 foreach ($cb2 in @($btnClean2,$btnClean3,$btnClean4)) { $cb2.Add_Click({ Clean-Selected }) }
 $btnSystemCheck2.Add_Click({ Set-RepairTab 'All'; Start-BackgroundScan "Scan-System 'All'" $null })
