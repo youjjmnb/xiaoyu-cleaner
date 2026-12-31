@@ -1,6 +1,6 @@
 ﻿@echo off
 chcp 65001 >nul
-title 小鱼电脑清理 v91
+title 小鱼电脑清理 v92
 if not defined XIAOYU_HIDDEN (set "XIAOYU_HIDDEN=1" & start "" /min "%~f0" & exit /b)
 set "XIAOYU_BAT=%~f0"
 echo 正在打开小鱼电脑清理，请稍等一下...
@@ -12,6 +12,7 @@ pause
 :done
 exit /b
 #__PS_START__
+# 小鱼电脑清理 v92（复核挖空补漏: 对照LegionZone/联想管家/火绒14工具/360功能大全/腾讯管家/微软管家逐项核, v91漏6项可安全补——ARP/DHCP检测(火绒)/漏洞更新清单(火绒360腾讯)/文件恢复入口(360)/驱动新旧清单(联想360驱动大师只读版)/服务项清单(360火绒启动项含服务只读版)/全局文件搜索(腾讯全局搜); 工具箱七行压缩行距44按钮高36列表顶边不变小屏不挤; 其余防线同v91不降级）
 # 小鱼电脑清理 v91（挖空为止全网穷尽: LegionZone/联想管家/Vantage/火绒/360/腾讯/微软管家/CCleaner/Wise/Dism++/BleachBit/Geek全功能清单对照,能挖全挖: 工具箱第五行软件更新清单winget/还原点管理/定时清理/开机记录/权限清单/网络诊断,第六行刷新率/U盘弹出/密码生成/活动时间线/磁盘修复/系统开关; 不能挖固件EC/杀毒引擎/云端会员/整盘擦除等报告逐项说明; 其余防线同v90不降级）
 # 小鱼电脑清理 v90（继续深挖Legion Zone/联想电脑管家/火绒/微软管家/360/腾讯管家: 工具箱第四行加DNS优选(360断网急救同类,测速选最快确认后才改并记旧值)/流量监控(火绒同类,网卡流量+联网进程排行只看不动)/无效快捷方式(火绒垃圾清理同类,目标不存在才列,删前备份隔离区)/桌面整理(腾讯管家同类,只统计分类不开删)/文件粉碎(火绒/360同类,主人选文件二次确认默认否,覆写后删,系统路径硬拦)/硬件报告(联想硬件体检/鲁大师同类,CPU显卡内存硬盘电池BIOS一页看全只读); 列表顶边随第四行下移; 其余功能防线同v89，不降级）
 # 小鱼电脑清理 v89（学联想/火绒/微软管家更新: 国内镜像排最前并行竞速直连垫底, 启动静默发现新版后台预下载到本地缓存并校验好, 按钮变「一键升级(已预下载)」点一下秒替换重启不再等下载; 预下载跨次启动保留, 校验不过自动删缓存重下; version.txt可带第二行SHA256有则强校验; 不学联想强制静默安装, 只预下载不自动装, 点按钮才装; 工具箱深挖加任务栏修复/默认应用/桌面悬浮球/风扇除尘入口/预下载状态/弹窗拦截清单; 其余功能防线同v88，不降级）
@@ -84,7 +85,7 @@ $ConfirmPreference = 'None'
 $script:QuarantineRoot = Join-Path $env:USERPROFILE 'XiaoyuCleanerQuarantine'
 $script:LogFile = Join-Path $env:USERPROFILE 'XiaoyuCleaner.log'
 # v54 版本号单一变量: 以后升级只改这一处, 标题/窗口/更新比对都引用它
-$script:Version = 91
+$script:Version = 92
 # v54 更新源(可配置): 主人 GitHub 仓 raw 地址, 仓里放 XiaoyuCleaner.bat + version.txt(纯数字版本号)
 $script:UpdateBatUrl = 'https://raw.githubusercontent.com/youjjmnb/xiaoyu-cleaner/main/XiaoyuCleaner.bat'
 $script:UpdateVersionUrl = 'https://raw.githubusercontent.com/youjjmnb/xiaoyu-cleaner/main/version.txt'
@@ -1469,46 +1470,53 @@ foreach ($g in @(@('系统',28),@('硬件驱动',380),@('维护',732))) {
     $gl=New-Object System.Windows.Forms.Label; $gl.Text=$g[0]; $gl.Location=New-Object System.Drawing.Point($g[1],80); $gl.AutoSize=$true
     $gl.Font=New-Object System.Drawing.Font('Microsoft YaHei UI',11,[System.Drawing.FontStyle]::Bold); $gl.ForeColor=$script:C_TEXT; $gl.BackColor=$script:C_BG; $tb.Controls.Add($gl)
 }
-$btnMem = New-Button '内存释放' $tb 28 112 160 40
-$btnBattery = New-Button '电池健康' $tb 204 112 160 40
-$btnCtxMenu = New-Button '右键菜单' $tb 28 164 160 40
-$btnHosts = New-Button 'Hosts查看' $tb 204 164 160 40
-$btnDriverPkg = New-Button '旧驱动包' $tb 380 112 160 40
-$btnPower = New-Button '电源计划' $tb 556 112 160 40
-$btnComponents = New-Button '组件清理 WinSxS' $tb 380 164 160 40
-$btnRepair5 = New-Button '应用已勾选' $tb 556 164 160 40 'repair'
-$btnAdmin = New-Button '管理员重启' $tb 732 112 160 40
-$btnEmptyQ = New-Button '彻底删除隔离区' $tb 732 164 160 40 'danger'
-$btnUpdates = New-Button '已装更新' $tb 908 112 160 40
-$btnNetFix = New-Button '断网修复' $tb 908 164 160 40
+$btnMem = New-Button '内存释放' $tb 28 108 160 36
+$btnBattery = New-Button '电池健康' $tb 204 108 160 36
+$btnCtxMenu = New-Button '右键菜单' $tb 28 152 160 36
+$btnHosts = New-Button 'Hosts查看' $tb 204 152 160 36
+$btnDriverPkg = New-Button '旧驱动包' $tb 380 108 160 36
+$btnPower = New-Button '电源计划' $tb 556 108 160 36
+$btnComponents = New-Button '组件清理 WinSxS' $tb 380 152 160 36
+$btnRepair5 = New-Button '应用已勾选' $tb 556 152 160 36 'repair'
+$btnAdmin = New-Button '管理员重启' $tb 732 108 160 36
+$btnEmptyQ = New-Button '彻底删除隔离区' $tb 732 152 160 36 'danger'
+$btnUpdates = New-Button '已装更新' $tb 908 108 160 36
+$btnNetFix = New-Button '断网修复' $tb 908 152 160 36
 # v89 深挖联想/微软管家工具箱第三行: 任务栏修复/默认应用/桌面悬浮球/风扇除尘入口/更新预下载状态
-$btnTaskbarFix = New-Button '任务栏修复' $tb 28 216 160 40
-$btnDefaultApps = New-Button '默认应用' $tb 204 216 160 40
-$btnFloatBall = New-Button '桌面悬浮球' $tb 380 216 160 40
-$btnFanClean = New-Button '风扇除尘' $tb 556 216 160 40
-$btnUpdateCache = New-Button '预下载状态' $tb 732 216 160 40
-$btnPopupList = New-Button '弹窗拦截清单' $tb 908 216 160 40
+$btnTaskbarFix = New-Button '任务栏修复' $tb 28 196 160 36
+$btnDefaultApps = New-Button '默认应用' $tb 204 196 160 36
+$btnFloatBall = New-Button '桌面悬浮球' $tb 380 196 160 36
+$btnFanClean = New-Button '风扇除尘' $tb 556 196 160 36
+$btnUpdateCache = New-Button '预下载状态' $tb 732 196 160 36
+$btnPopupList = New-Button '弹窗拦截清单' $tb 908 196 160 36
 # v90 深挖360/腾讯/火绒/联想工具箱第四行
-$btnDnsBest = New-Button 'DNS优选' $tb 28 268 160 40
-$btnTraffic = New-Button '流量监控' $tb 204 268 160 40
-$btnBadLnk = New-Button '无效快捷方式' $tb 380 268 160 40
-$btnDesktopTidy = New-Button '桌面整理' $tb 556 268 160 40
-$btnShred = New-Button '文件粉碎' $tb 732 268 160 40
-$btnHwReport = New-Button '硬件报告' $tb 908 268 160 40
+$btnDnsBest = New-Button 'DNS优选' $tb 28 240 160 36
+$btnTraffic = New-Button '流量监控' $tb 204 240 160 36
+$btnBadLnk = New-Button '无效快捷方式' $tb 380 240 160 36
+$btnDesktopTidy = New-Button '桌面整理' $tb 556 240 160 36
+$btnShred = New-Button '文件粉碎' $tb 732 240 160 36
+$btnHwReport = New-Button '硬件报告' $tb 908 240 160 36
 # v91 挖空工具箱第五行
-$btnSoftUpdate = New-Button '软件更新' $tb 28 320 160 40
-$btnRestorePts = New-Button '还原点管理' $tb 204 320 160 40
-$btnSchedClean = New-Button '定时清理' $tb 380 320 160 40
-$btnBootLog = New-Button '开机记录' $tb 556 320 160 40
-$btnPermList = New-Button '权限清单' $tb 732 320 160 40
-$btnNetDiag = New-Button '网络诊断' $tb 908 320 160 40
+$btnSoftUpdate = New-Button '软件更新' $tb 28 284 160 36
+$btnRestorePts = New-Button '还原点管理' $tb 204 284 160 36
+$btnSchedClean = New-Button '定时清理' $tb 380 284 160 36
+$btnBootLog = New-Button '开机记录' $tb 556 284 160 36
+$btnPermList = New-Button '权限清单' $tb 732 284 160 36
+$btnNetDiag = New-Button '网络诊断' $tb 908 284 160 36
 # v91 挖空工具箱第六行
-$btnRefreshRate = New-Button '刷新率' $tb 28 372 160 40
-$btnUsbEject = New-Button 'U盘弹出' $tb 204 372 160 40
-$btnPwdGen = New-Button '密码生成' $tb 380 372 160 40
-$btnTimeline = New-Button '活动时间线' $tb 556 372 160 40
-$btnDiskRepair = New-Button '磁盘修复' $tb 732 372 160 40
-$btnSysSwitches = New-Button '系统开关' $tb 908 372 160 40
+$btnRefreshRate = New-Button '刷新率' $tb 28 328 160 36
+$btnUsbEject = New-Button 'U盘弹出' $tb 204 328 160 36
+$btnPwdGen = New-Button '密码生成' $tb 380 328 160 36
+$btnTimeline = New-Button '活动时间线' $tb 556 328 160 36
+$btnDiskRepair = New-Button '磁盘修复' $tb 732 328 160 36
+$btnSysSwitches = New-Button '系统开关' $tb 908 328 160 36
+# v92 复核补漏工具箱第七行
+$btnArpDhcp = New-Button 'ARP/DHCP检测' $tb 28 372 160 36
+$btnVulnList = New-Button '漏洞更新清单' $tb 204 372 160 36
+$btnFileRecover = New-Button '文件恢复' $tb 380 372 160 36
+$btnDriverAge = New-Button '驱动新旧清单' $tb 556 372 160 36
+$btnServiceList = New-Button '服务项清单' $tb 732 372 160 36
+$btnGlobalSearch = New-Button '全局文件搜索' $tb 908 372 160 36
 
 $btnCancel = New-Button '停止扫描' $pnlHeader 944 12 128 40 'headerGhost'
 $btnCancel.Anchor='Top,Right'; $btnCancel.Enabled=$false
@@ -1517,7 +1525,7 @@ $btnUpdate.Anchor='Top,Right'
 $script:CancelScan = $false
 $script:SeenRows = @{}
 function Set-ScanButtons([bool]$enabled) {
-    foreach ($b in @($btnOneClick,$btnScanAll,$btnClean,$btnClean2,$btnClean3,$btnClean4,$btnAll,$btnNone,$btnCache,$btnResidue,$btnDeep,$btnCleanMgr,$btnReport,$btnIgnore,$btnRestore,$btnEmptyQ,$btnQuarantine,$btnAdmin,$btnSystemCheck,$btnSystemCheck2,$btnUpdate,$btnRepair,$btnOneClickRepair,$btnRepair2,$btnRepair3,$btnRepair4,$btnRepair5,$btnStartup,$btnPrivacy,$btnBigFiles,$btnSoftware,$btnDup,$btnEmpty,$btnDiskMap,$btnMem,$btnBattery,$btnCtxMenu,$btnTasks,$btnPrivacyHard,$btnComponents,$btnDriverPkg,$btnAppx,$btnHosts,$btnPower,$btnDiskClean,$btnGameMove,$btnSoftMove,$btnCleanDisk,$btnFragment,$btnBigDup,$btnWeQq,$btnRepairDisk,$btnDiskAll,$btnHardware,$btnDriverBak,$btnGameBoost,$btnDefender,$btnNetwork,$btnBsod,$btnEye,$btnFirmware,$btnRepairMon,$btnHomeBoost,$btnHomeUpdates,$btnHomeBig,$btnHomeNet,$btnBigFilter,$btnUpdates,$btnNetFix,$btnTaskbarFix,$btnDefaultApps,$btnFloatBall,$btnFanClean,$btnUpdateCache,$btnPopupList,$btnDnsBest,$btnTraffic,$btnBadLnk,$btnDesktopTidy,$btnShred,$btnHwReport,$btnSoftUpdate,$btnRestorePts,$btnSchedClean,$btnBootLog,$btnPermList,$btnNetDiag,$btnRefreshRate,$btnUsbEject,$btnPwdGen,$btnTimeline,$btnDiskRepair,$btnSysSwitches)) {
+    foreach ($b in @($btnOneClick,$btnScanAll,$btnClean,$btnClean2,$btnClean3,$btnClean4,$btnAll,$btnNone,$btnCache,$btnResidue,$btnDeep,$btnCleanMgr,$btnReport,$btnIgnore,$btnRestore,$btnEmptyQ,$btnQuarantine,$btnAdmin,$btnSystemCheck,$btnSystemCheck2,$btnUpdate,$btnRepair,$btnOneClickRepair,$btnRepair2,$btnRepair3,$btnRepair4,$btnRepair5,$btnStartup,$btnPrivacy,$btnBigFiles,$btnSoftware,$btnDup,$btnEmpty,$btnDiskMap,$btnMem,$btnBattery,$btnCtxMenu,$btnTasks,$btnPrivacyHard,$btnComponents,$btnDriverPkg,$btnAppx,$btnHosts,$btnPower,$btnDiskClean,$btnGameMove,$btnSoftMove,$btnCleanDisk,$btnFragment,$btnBigDup,$btnWeQq,$btnRepairDisk,$btnDiskAll,$btnHardware,$btnDriverBak,$btnGameBoost,$btnDefender,$btnNetwork,$btnBsod,$btnEye,$btnFirmware,$btnRepairMon,$btnHomeBoost,$btnHomeUpdates,$btnHomeBig,$btnHomeNet,$btnBigFilter,$btnUpdates,$btnNetFix,$btnTaskbarFix,$btnDefaultApps,$btnFloatBall,$btnFanClean,$btnUpdateCache,$btnPopupList,$btnDnsBest,$btnTraffic,$btnBadLnk,$btnDesktopTidy,$btnShred,$btnHwReport,$btnSoftUpdate,$btnRestorePts,$btnSchedClean,$btnBootLog,$btnPermList,$btnNetDiag,$btnRefreshRate,$btnUsbEject,$btnPwdGen,$btnTimeline,$btnDiskRepair,$btnSysSwitches,$btnArpDhcp,$btnVulnList,$btnFileRecover,$btnDriverAge,$btnServiceList,$btnGlobalSearch)) {
         if ($b) { $b.Enabled = $enabled }
     }
     foreach ($tb3 in @($script:RepairTabButtons)) { if ($tb3) { $tb3.Enabled = $enabled } }
@@ -7727,4 +7735,98 @@ try {
 } catch { }
 try { Layout-Responsive } catch { }
 Show-Page 'Home'
+
+# v92 复核补漏(火绒/360/腾讯/联想/微软管家同类, 只读或引导, 不改系统)
+$btnArpDhcp.Add_Click({
+    Show-Page 'Toolbox'; $list.Items.Clear(); $script:SeenRows.Clear()
+    try {
+        $cfgs = @(Get-CimInstance Win32_NetworkAdapterConfiguration -Filter 'IPEnabled=True' -ErrorAction SilentlyContinue)
+        foreach ($c in $cfgs) {
+            $gw = @($c.DefaultIPGateway)[0]; $dhcp = [string]$c.DHCPServer
+            Add-Row 'ARP/DHCP' ([string]$c.Description) '' 0 "IP $(@($c.IPAddress)[0])，网关 $gw，DHCP服务器 $(if($dhcp){$dhcp}else{'没查到/手动IP'})，DHCP启用 $($c.DHCPEnabled)。只看不改。" $false 'None' ''
+            if ($gw) {
+                $arpLine = (& arp.exe -a $gw 2>$null | Select-String -SimpleMatch $gw | Select-Object -First 1)
+                Add-Row 'ARP/DHCP' "网关 $gw 的MAC" '' 0 "$(if($arpLine){$arpLine.Line.Trim()}else{'ARP表里没查到网关，刚联网可先ping网关再查'})。网关MAC突然变了可能是ARP欺骗，家里网络先重启路由器再看。" $false 'None' ''
+            }
+        }
+        if ($cfgs.Count -eq 0) { Add-Row 'ARP/DHCP' '没查到已联网网卡' '' 0 '先确认网线/WiFi已连接再查。' $false 'None' '' }
+    } catch { Add-Row 'ARP/DHCP' '检测失败' '' 0 $_.Exception.Message $false 'None' '' }
+    Sort-Rows; Update-EmptyHint; Set-Status 'ARP/DHCP检测完（只读，没改网络）。'
+})
+$btnVulnList.Add_Click({
+    Show-Page 'Toolbox'; $list.Items.Clear(); $script:SeenRows.Clear(); Set-Status '正在查待装更新和病毒库新旧……'; Pump-UI
+    try {
+        $mp = Get-MpComputerStatus -ErrorAction SilentlyContinue
+        if ($mp) { Add-Row '漏洞更新' 'Defender病毒库' '' 0 "版本 $($mp.AntivirusSignatureVersion)，更新于 $($mp.AntivirusSignatureLastUpdated)。超过3天没更新去Windows安全中心更新。" $false 'None' '' }
+        $sess = New-Object -ComObject Microsoft.Update.Session
+        $searcher = $sess.CreateUpdateSearcher()
+        $res = $searcher.Search("IsInstalled=0 and IsHidden=0 and Type='Software'")
+        $n = 0
+        foreach ($u in $res.Updates) { $n++; if ($n -le 30) { Add-Row '漏洞更新' ([string]$u.Title) '' 0 "待装更新。去设置-Windows更新安装，本工具不替装补丁防装一半。" $false 'None' '' } }
+        if ($n -eq 0) { Add-Row '漏洞更新' '没查到待装的系统更新' '' 0 '已是最新或更新服务被管家接管。已装更新在工具箱「已装更新」看。' $false 'None' '' }
+        Set-Status "漏洞更新清单查完：待装 $n 个（只列不装，去Windows更新装）。"
+    } catch { Add-Row '漏洞更新' '查询失败' '' 0 "$($_.Exception.Message)。可去设置-Windows更新手动检查。" $false 'None' ''; Set-Status '漏洞更新查询失败，已记原因。' }
+    Sort-Rows; Update-EmptyHint
+})
+$btnFileRecover.Add_Click({
+    Show-Page 'Toolbox'; $list.Items.Clear(); $script:SeenRows.Clear()
+    try {
+        $shell = New-Object -ComObject Shell.Application
+        $bin = $shell.Namespace(10)
+        $items = @($bin.Items())
+        Add-Row '文件恢复' "回收站里有 $($items.Count) 项" '' 0 '误删先来回收站右键还原，这是最稳的恢复。清空后别再往该盘写东西，越写越找不回。' $false 'None' ''
+        foreach ($it in ($items | Select-Object -First 30)) { Add-Row '文件恢复' ([string]$it.Name) '' 0 "原位置 $($it.ExtendedProperty('System.Recycle.DeletedFrom'))。在回收站里右键还原，本工具不直接动它。" $false 'None' '' }
+        $winfr = Get-Command winfr.exe -ErrorAction SilentlyContinue
+        Add-Row '文件恢复' '回收站也清空了怎么办' '' 0 "$(if($winfr){'已装微软官方 Windows File Recovery (winfr)，管理员终端运行 winfr 源盘: 目标盘: /regular 恢复，目标别选原盘。'}else{'可装微软官方 Windows File Recovery（应用商店搜 Windows File Recovery），装好管理员终端运行 winfr。'})别装来路不明恢复软件防捆绑收费。" $false 'None' ''
+        $shadows = @(Get-CimInstance Win32_ShadowCopy -ErrorAction SilentlyContinue)
+        Add-Row '文件恢复' "系统还原影子副本 $($shadows.Count) 份" '' 0 '有影子副本可右键文件-属性-以前的版本找回旧版。' $false 'None' ''
+    } catch { Add-Row '文件恢复' '查询失败' '' 0 $_.Exception.Message $false 'None' '' }
+    Sort-Rows; Update-EmptyHint; Set-Status '文件恢复清单列完（只看，恢复在回收站/官方工具里做）。'
+})
+$btnDriverAge.Add_Click({
+    Show-Page 'Toolbox'; $list.Items.Clear(); $script:SeenRows.Clear(); Set-Status '正在列驱动新旧（只读，可能十几秒）……'; Pump-UI
+    try {
+        $drivers = @(Get-CimInstance Win32_PnPSignedDriver -Property DeviceName,DriverVersion,DriverDate,Manufacturer -ErrorAction SilentlyContinue | Where-Object { $_.DeviceName -and $_.DriverDate })
+        $old = @($drivers | Sort-Object DriverDate | Select-Object -First 30)
+        foreach ($d in $old) {
+            $dateText = ''; try { $dateText = ([DateTime]$d.DriverDate).ToString('yyyy-MM-dd') } catch { $dateText = [string]$d.DriverDate }
+            Add-Row '驱动新旧' ([string]$d.DeviceName) '' 0 "版本 $($d.DriverVersion)，日期 $dateText，厂商 $($d.Manufacturer)。老不等于坏，没毛病别乱更；要更新去Windows可选更新或联想官网按机型下，别用驱动精灵类工具。" $false 'None' ''
+        }
+        if ($old.Count -eq 0) { Add-Row '驱动新旧' '没查到驱动日期' '' 0 '可去设备管理器逐个看驱动日期。' $false 'None' '' }
+        Set-Status "驱动新旧列完：共 $($drivers.Count) 个带日期驱动，列最老30个（只读，没装没卸）。"
+    } catch { Add-Row '驱动新旧' '查询失败' '' 0 $_.Exception.Message $false 'None' ''; Set-Status '驱动清单查询失败。' }
+    Sort-Rows; Update-EmptyHint
+})
+$btnServiceList.Add_Click({
+    Show-Page 'Toolbox'; $list.Items.Clear(); $script:SeenRows.Clear()
+    try {
+        $svcs = @(Get-CimInstance Win32_Service -Property Name,DisplayName,State,StartMode,PathName -ErrorAction SilentlyContinue | Where-Object { $_.StartMode -eq 'Auto' -and $_.PathName -and $_.PathName -notmatch 'Windows\\System32|Windows\\SysWOW64|Microsoft' } | Select-Object -First 40)
+        foreach ($s in $svcs) { Add-Row '服务项' "$($s.DisplayName) ($($s.Name))" '' 0 "状态 $($s.State)，自启。路径 $($s.PathName)。只看不禁用，杀毒/驱动服务禁了会出事；确要关去 services.msc 先改手动观察。" $false 'None' '' }
+        if ($svcs.Count -eq 0) { Add-Row '服务项' '没查到第三方自启服务' '' 0 '开机加速页管启动项，这里补服务项只读清单。' $false 'None' '' }
+        Set-Status "服务项清单列完：第三方自启服务 $($svcs.Count) 个（只读）。"
+    } catch { Add-Row '服务项' '查询失败' '' 0 $_.Exception.Message $false 'None' ''; Set-Status '服务项查询失败。' }
+    Sort-Rows; Update-EmptyHint
+})
+$btnGlobalSearch.Add_Click({
+    try {
+        Add-Type -AssemblyName Microsoft.VisualBasic -ErrorAction SilentlyContinue
+        $kw = [Microsoft.VisualBasic.Interaction]::InputBox('输入文件名关键词（在桌面/文档/下载里找，最多列50个）','全局文件搜索','')
+        if (-not $kw -or -not $kw.Trim()) { return }
+        Show-Page 'Toolbox'; $list.Items.Clear(); $script:SeenRows.Clear(); Set-Status "正在找带「$kw」的文件……"; Pump-UI
+        $roots = @([Environment]::GetFolderPath('Desktop'),[Environment]::GetFolderPath('MyDocuments'),(Join-Path $env:USERPROFILE 'Downloads'))
+        $found = 0
+        foreach ($root in $roots) {
+            if (-not (Test-Path -LiteralPath $root)) { continue }
+            foreach ($f in (Get-ChildItem -LiteralPath $root -Recurse -File -Force -ErrorAction SilentlyContinue | Where-Object { $_.Name -like "*$kw*" } | Select-Object -First 50)) {
+                Add-Row '全局搜索' $f.Name $f.FullName ([long]$f.Length) "路径 $($f.FullName)，修改 $($f.LastWriteTime)。双击行看详情，去资源管理器打开所在文件夹。" $false 'None' ''
+                $found++; if ($found -ge 50) { break }
+            }
+            if ($found -ge 50) { break }
+        }
+        if ($found -eq 0) { Add-Row '全局搜索' "没找到带「$kw」的文件" '' 0 '只搜了桌面/文档/下载。换个关键词，或用资源管理器搜整个盘。' $false 'None' '' }
+        Sort-Rows; Update-EmptyHint; Set-Status "全局搜索完：找到 $found 个（只列不打开不删除）。"
+    } catch { Set-Status "全局搜索失败：$($_.Exception.Message)" }
+})
+
+
 [void]$form.ShowDialog()
