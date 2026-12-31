@@ -1,6 +1,6 @@
 ﻿@echo off
 chcp 65001 >nul
-title 小鱼电脑清理 v89
+title 小鱼电脑清理 v90
 if not defined XIAOYU_HIDDEN (set "XIAOYU_HIDDEN=1" & start "" /min "%~f0" & exit /b)
 set "XIAOYU_BAT=%~f0"
 echo 正在打开小鱼电脑清理，请稍等一下...
@@ -12,6 +12,7 @@ pause
 :done
 exit /b
 #__PS_START__
+# 小鱼电脑清理 v90（继续深挖Legion Zone/联想电脑管家/火绒/微软管家/360/腾讯管家: 工具箱第四行加DNS优选(360断网急救同类,测速选最快确认后才改并记旧值)/流量监控(火绒同类,网卡流量+联网进程排行只看不动)/无效快捷方式(火绒垃圾清理同类,目标不存在才列,删前备份隔离区)/桌面整理(腾讯管家同类,只统计分类不开删)/文件粉碎(火绒/360同类,主人选文件二次确认默认否,覆写后删,系统路径硬拦)/硬件报告(联想硬件体检/鲁大师同类,CPU显卡内存硬盘电池BIOS一页看全只读); 列表顶边随第四行下移; 其余功能防线同v89，不降级）
 # 小鱼电脑清理 v89（学联想/火绒/微软管家更新: 国内镜像排最前并行竞速直连垫底, 启动静默发现新版后台预下载到本地缓存并校验好, 按钮变「一键升级(已预下载)」点一下秒替换重启不再等下载; 预下载跨次启动保留, 校验不过自动删缓存重下; version.txt可带第二行SHA256有则强校验; 不学联想强制静默安装, 只预下载不自动装, 点按钮才装; 工具箱深挖加任务栏修复/默认应用/桌面悬浮球/风扇除尘入口/预下载状态/弹窗拦截清单; 其余功能防线同v88，不降级）
 # 小鱼电脑清理 v88（修最小化后点任务栏打不开: 启动后FreeConsole脱离隐藏控制台, 窗体独占任务栏按钮不再被隐藏黑窗抢走还原; 窗体显式ShowInTaskbar/MinimizeBox/WindowState; 最小化时响应式布局直接跳过不按小尺寸重排按钮卡片, 还原时重排+重绘+激活; 布局加防重入锁防DoEvents嵌套Resize; 其余功能防线同v87，不降级）
 # 小鱼电脑清理 v87（P0: 一键勾选只勾异常+注意不勾正常且跳过只打开页面的引导项; 清理/修复后导航与列表必恢复; 彻底删除隔离区走专用放行不再被受保护路径自拦; 结束进程补启动时间尾巴; 四个后台扫描补Sort-Rows空桩由界面收尾排序; .NET4.8 fwlink补.exe扩展名; 磁盘瘦身推荐清理安全项真勾; System32日志/打印/系统账户临时缓存窄放行并写明需管理员。P1: 进度条/状态栏底部显式布局不遮首页按钮不裁切; 卡片Region随缩放重建; 小屏按钮量宽缩字; 静默检查9源并行竞速; 下载大小上限+截断校验; 更新重入锁+期间禁扫描清理修复; 残留/大文件搬家祖先链接拦截; 注册表等备份文件名唯一不覆盖; 组件清理取消/失败不再假成功、打开页面单列引导不算修复成功、DNS/Winsock查退出码; 其余功能防线同v86，不降级）
@@ -82,7 +83,7 @@ $ConfirmPreference = 'None'
 $script:QuarantineRoot = Join-Path $env:USERPROFILE 'XiaoyuCleanerQuarantine'
 $script:LogFile = Join-Path $env:USERPROFILE 'XiaoyuCleaner.log'
 # v54 版本号单一变量: 以后升级只改这一处, 标题/窗口/更新比对都引用它
-$script:Version = 89
+$script:Version = 90
 # v54 更新源(可配置): 主人 GitHub 仓 raw 地址, 仓里放 XiaoyuCleaner.bat + version.txt(纯数字版本号)
 $script:UpdateBatUrl = 'https://raw.githubusercontent.com/youjjmnb/xiaoyu-cleaner/main/XiaoyuCleaner.bat'
 $script:UpdateVersionUrl = 'https://raw.githubusercontent.com/youjjmnb/xiaoyu-cleaner/main/version.txt'
@@ -1486,6 +1487,13 @@ $btnFloatBall = New-Button '桌面悬浮球' $tb 380 216 160 40
 $btnFanClean = New-Button '风扇除尘' $tb 556 216 160 40
 $btnUpdateCache = New-Button '预下载状态' $tb 732 216 160 40
 $btnPopupList = New-Button '弹窗拦截清单' $tb 908 216 160 40
+# v90 深挖360/腾讯/火绒/联想工具箱第四行
+$btnDnsBest = New-Button 'DNS优选' $tb 28 268 160 40
+$btnTraffic = New-Button '流量监控' $tb 204 268 160 40
+$btnBadLnk = New-Button '无效快捷方式' $tb 380 268 160 40
+$btnDesktopTidy = New-Button '桌面整理' $tb 556 268 160 40
+$btnShred = New-Button '文件粉碎' $tb 732 268 160 40
+$btnHwReport = New-Button '硬件报告' $tb 908 268 160 40
 
 $btnCancel = New-Button '停止扫描' $pnlHeader 944 12 128 40 'headerGhost'
 $btnCancel.Anchor='Top,Right'; $btnCancel.Enabled=$false
@@ -1494,7 +1502,7 @@ $btnUpdate.Anchor='Top,Right'
 $script:CancelScan = $false
 $script:SeenRows = @{}
 function Set-ScanButtons([bool]$enabled) {
-    foreach ($b in @($btnOneClick,$btnScanAll,$btnClean,$btnClean2,$btnClean3,$btnClean4,$btnAll,$btnNone,$btnCache,$btnResidue,$btnDeep,$btnCleanMgr,$btnReport,$btnIgnore,$btnRestore,$btnEmptyQ,$btnQuarantine,$btnAdmin,$btnSystemCheck,$btnSystemCheck2,$btnUpdate,$btnRepair,$btnOneClickRepair,$btnRepair2,$btnRepair3,$btnRepair4,$btnRepair5,$btnStartup,$btnPrivacy,$btnBigFiles,$btnSoftware,$btnDup,$btnEmpty,$btnDiskMap,$btnMem,$btnBattery,$btnCtxMenu,$btnTasks,$btnPrivacyHard,$btnComponents,$btnDriverPkg,$btnAppx,$btnHosts,$btnPower,$btnDiskClean,$btnGameMove,$btnSoftMove,$btnCleanDisk,$btnFragment,$btnBigDup,$btnWeQq,$btnRepairDisk,$btnDiskAll,$btnHardware,$btnDriverBak,$btnGameBoost,$btnDefender,$btnNetwork,$btnBsod,$btnEye,$btnFirmware,$btnRepairMon,$btnHomeBoost,$btnHomeUpdates,$btnHomeBig,$btnHomeNet,$btnBigFilter,$btnUpdates,$btnNetFix,$btnTaskbarFix,$btnDefaultApps,$btnFloatBall,$btnFanClean,$btnUpdateCache,$btnPopupList)) {
+    foreach ($b in @($btnOneClick,$btnScanAll,$btnClean,$btnClean2,$btnClean3,$btnClean4,$btnAll,$btnNone,$btnCache,$btnResidue,$btnDeep,$btnCleanMgr,$btnReport,$btnIgnore,$btnRestore,$btnEmptyQ,$btnQuarantine,$btnAdmin,$btnSystemCheck,$btnSystemCheck2,$btnUpdate,$btnRepair,$btnOneClickRepair,$btnRepair2,$btnRepair3,$btnRepair4,$btnRepair5,$btnStartup,$btnPrivacy,$btnBigFiles,$btnSoftware,$btnDup,$btnEmpty,$btnDiskMap,$btnMem,$btnBattery,$btnCtxMenu,$btnTasks,$btnPrivacyHard,$btnComponents,$btnDriverPkg,$btnAppx,$btnHosts,$btnPower,$btnDiskClean,$btnGameMove,$btnSoftMove,$btnCleanDisk,$btnFragment,$btnBigDup,$btnWeQq,$btnRepairDisk,$btnDiskAll,$btnHardware,$btnDriverBak,$btnGameBoost,$btnDefender,$btnNetwork,$btnBsod,$btnEye,$btnFirmware,$btnRepairMon,$btnHomeBoost,$btnHomeUpdates,$btnHomeBig,$btnHomeNet,$btnBigFilter,$btnUpdates,$btnNetFix,$btnTaskbarFix,$btnDefaultApps,$btnFloatBall,$btnFanClean,$btnUpdateCache,$btnPopupList,$btnDnsBest,$btnTraffic,$btnBadLnk,$btnDesktopTidy,$btnShred,$btnHwReport)) {
         if ($b) { $b.Enabled = $enabled }
     }
     foreach ($tb3 in @($script:RepairTabButtons)) { if ($tb3) { $tb3.Enabled = $enabled } }
@@ -1566,7 +1574,7 @@ function Layout-ListCard {
         if ($script:CurrentPage -eq 'Home') { $script:ListCard.Visible = $false; if ($script:EmptyHint) { $script:EmptyHint.Visible = $false }; return }
         # 列表卡在窗体上(窗体坐标), 按钮在页面里(页面顶=64): 顶边=64+按钮区底边+12
         # v78 Cache/Big 两行底168; Disk/Monitor 三行底220; Repair 页签76+按钮128底168; Toolbox 底204; 其余单行底116
-        $btnBottom = switch ($script:CurrentPage) { 'Cache' { 168 } 'Big' { 168 } 'Disk' { 220 } 'Monitor' { 220 } 'Repair' { 168 } 'Toolbox' { 256 } default { 116 } }
+        $btnBottom = switch ($script:CurrentPage) { 'Cache' { 168 } 'Big' { 168 } 'Disk' { 220 } 'Monitor' { 220 } 'Repair' { 168 } 'Toolbox' { 308 } default { 116 } }
         $top = 64 + $btnBottom + 12
         $x = 204; $w = [Math]::Max(320, $form.ClientSize.Width - $x - 28)
         $h = [Math]::Max(140, $form.ClientSize.Height - $top - 84)  # v87 底部留84对齐Layout-BottomBar(进度+两行状态), 列表不压状态栏
@@ -6919,6 +6927,129 @@ $btnPopupList.Add_Click({
     if ($hits -eq 0) { Add-Row '弹窗拦截' '没发现名字带弹窗/推广特征的进程' '' 0 '常见弹窗软件会在名字里带 pop/push/promo 等字样；没查到不等于没弹窗，右下角弹窗出现时记下软件名再来查。' $false 'None' '' }
     Sort-Rows; Update-EmptyHint
     Set-Status "弹窗拦截清单查完：$hits 个嫌疑进程（只提示，没动任何进程）。"
+})
+
+
+# v90 深挖功能(360/腾讯/火绒/联想同类, 只做安全可逆, 改系统必确认)
+$btnDnsBest.Add_Click({
+    Show-Page 'Toolbox'; $list.Items.Clear(); $script:SeenRows.Clear()
+    Set-Status '正在测 DNS 速度……'; Pump-UI
+    $cands = @(@('阿里 223.5.5.5','223.5.5.5'),@('腾讯 119.29.29.29','119.29.29.29'),@('114 114.114.114.114','114.114.114.114'),@('Cloudflare 1.1.1.1','1.1.1.1'))
+    $results = New-Object System.Collections.ArrayList
+    foreach ($c in $cands) {
+        $ms = -1
+        try { $p = Test-Connection -ComputerName $c[1] -Count 2 -ErrorAction Stop; $ms = [int](($p | Measure-Object ResponseTime -Average).Average) } catch { }
+        [void]$results.Add(@{ Name=$c[0]; Ip=$c[1]; Ms=$ms })
+        Add-Row 'DNS优选' $c[0] '' 0 $(if ($ms -ge 0) { "平均延迟 ${ms}ms" } else { 'ping 不通（可能禁 ping，不等于 DNS 不能用）' }) $false 'None' ''
+    }
+    Sort-Rows; Update-EmptyHint
+    $best = $null; foreach ($r in $results) { if ($r.Ms -ge 0 -and (-not $best -or $r.Ms -lt $best.Ms)) { $best = $r } }
+    if (-not $best) { Set-Status 'DNS 全 ping 不通，没改任何设置。网络本身可能有问题，先用断网修复。'; return }
+    if (-not (Test-IsAdmin)) { Set-Status "最快是 $($best.Name)（$($best.Ms)ms）。改 DNS 要管理员，先点「管理员重启」再来测。"; return }
+    $r2 = [System.Windows.Forms.MessageBox]::Show("最快 DNS：$($best.Name)，平均 $($best.Ms)ms。`n把当前上网网卡的 DNS 改成它吗？旧值会记进日志，可在断网修复里恢复自动。",'DNS优选',[System.Windows.Forms.MessageBoxButtons]::YesNo,[System.Windows.Forms.MessageBoxIcon]::Question,[System.Windows.Forms.MessageBoxDefaultButton]::Button2)
+    if ($r2 -ne 'Yes') { Set-Status '没改 DNS。'; return }
+    try {
+        $ad = Get-NetAdapter -ErrorAction Stop | Where-Object { $_.Status -eq 'Up' } | Select-Object -First 1
+        $old = (Get-DnsClientServerAddress -InterfaceIndex $ad.ifIndex -AddressFamily IPv4 -ErrorAction SilentlyContinue).ServerAddresses -join ','
+        Set-DnsClientServerAddress -InterfaceIndex $ad.ifIndex -ServerAddresses @($best.Ip,'223.6.6.6') -ErrorAction Stop
+        Clear-DnsClientCache -ErrorAction SilentlyContinue
+        Write-Log "DNS优选: 网卡=$($ad.Name) 旧=$old 新=$($best.Ip)"
+        Set-Status "DNS 已改成 $($best.Name)（旧值 $old 已记日志）。"
+    } catch { Set-Status "改 DNS 没成：$($_.Exception.Message)" }
+})
+$btnTraffic.Add_Click({
+    Show-Page 'Toolbox'; $list.Items.Clear(); $script:SeenRows.Clear()
+    try {
+        foreach ($ad in @(Get-NetAdapterStatistics -ErrorAction Stop)) {
+            Add-Row '流量监控' ([string]$ad.Name) '' ([long]$ad.ReceivedBytes) "开机以来接收 $(Format-Size ([long]$ad.ReceivedBytes))，发送 $(Format-Size ([long]$ad.SentBytes))" $false 'None' ''
+        }
+    } catch { }
+    $conn = @{}
+    try { foreach ($c in @(Get-NetTCPConnection -State Established -ErrorAction Stop)) { $k=[int]$c.OwningProcess; $conn[$k]=1+$(if($conn.ContainsKey($k)){$conn[$k]}else{0}) } } catch { }
+    $shown=0
+    foreach ($k in ($conn.Keys | Sort-Object { -$conn[$_] })) {
+        if ($shown -ge 15) { break }
+        $pn='未知'; try { $pn=(Get-Process -Id $k -ErrorAction Stop).ProcessName } catch { }
+        Add-Row '联网进程' "$pn (PID $k)" '' 0 "已建立连接 $($conn[$k]) 条，只看不动；不认识的进程再去弹窗/进程管理查" $false 'None' ''
+        $shown++
+    }
+    if ($list.Items.Count -eq 0) { Add-Row '流量监控' '没查到网卡流量' '' 0 '可能网卡驱动不支持统计。' $false 'None' '' }
+    Sort-Rows; Update-EmptyHint; Set-Status '流量监控查完（只看，没动任何进程）。'
+})
+$btnBadLnk.Add_Click({
+    Show-Page 'Toolbox'; $list.Items.Clear(); $script:SeenRows.Clear()
+    $dirs = @([Environment]::GetFolderPath('Desktop'),[Environment]::GetFolderPath('CommonDesktopDirectory'),[Environment]::GetFolderPath('StartMenu'),[Environment]::GetFolderPath('CommonStartMenu'))
+    $shell = New-Object -ComObject WScript.Shell
+    $bad = New-Object System.Collections.ArrayList
+    foreach ($d in $dirs) {
+        if (-not $d -or -not (Test-Path -LiteralPath $d)) { continue }
+        foreach ($f in @(Get-ChildItem -LiteralPath $d -Filter '*.lnk' -Recurse -Force -ErrorAction SilentlyContinue)) {
+            try {
+                $target = [string]$shell.CreateShortcut($f.FullName).TargetPath
+                if ($target -and -not (Test-Path -LiteralPath $target)) {
+                    [void]$bad.Add($f.FullName)
+                    Add-Row '无效快捷方式' $f.Name $f.FullName ([long]$f.Length) "目标不存在：$target" $false 'None' ''
+                }
+            } catch { }
+        }
+    }
+    Sort-Rows; Update-EmptyHint
+    if ($bad.Count -eq 0) { Set-Status '桌面和开始菜单没有无效快捷方式。'; return }
+    $r = [System.Windows.Forms.MessageBox]::Show("找到 $($bad.Count) 个无效快捷方式（目标已不存在）。删掉它们吗？删前会备份到隔离区，可恢复。",'无效快捷方式',[System.Windows.Forms.MessageBoxButtons]::YesNo,[System.Windows.Forms.MessageBoxIcon]::Question,[System.Windows.Forms.MessageBoxDefaultButton]::Button2)
+    if ($r -ne 'Yes') { Set-Status "找到 $($bad.Count) 个无效快捷方式，没删。"; return }
+    $bak = Join-Path $script:QuarantineRoot ('badlnk-' + (Get-Date -Format 'yyyyMMdd-HHmmss'))
+    $done=0
+    foreach ($p in $bad) { try { New-Item -ItemType Directory -Path $bak -Force | Out-Null; Copy-Item -LiteralPath $p -Destination $bak -Force -ErrorAction Stop; Remove-Item -LiteralPath $p -Force -Confirm:$false -ErrorAction Stop; $done++ } catch { } }
+    Write-Log "无效快捷方式删除 $done/$($bad.Count) 备份=$bak"
+    Set-Status "已删 $done 个无效快捷方式，备份在隔离区。"
+})
+$btnDesktopTidy.Add_Click({
+    Show-Page 'Toolbox'; $list.Items.Clear(); $script:SeenRows.Clear()
+    $desk = [Environment]::GetFolderPath('Desktop')
+    $groups = @{}
+    foreach ($f in @(Get-ChildItem -LiteralPath $desk -Force -ErrorAction SilentlyContinue)) {
+        $k = if ($f.PSIsContainer) { '文件夹' } elseif ($f.Extension -eq '.lnk') { '快捷方式' } elseif ($f.Extension -match '^\.(png|jpg|jpeg|gif|bmp|webp)$') { '图片' } elseif ($f.Extension -match '^\.(doc|docx|xls|xlsx|ppt|pptx|pdf|txt)$') { '文档' } elseif ($f.Extension -match '^\.(zip|rar|7z|exe|msi)$') { '压缩包/安装包' } else { '其他文件' }
+        if (-not $groups.ContainsKey($k)) { $groups[$k]=@{N=0;S=[long]0} }
+        $groups[$k].N++; if (-not $f.PSIsContainer) { $groups[$k].S += [long]$f.Length }
+    }
+    foreach ($k in $groups.Keys) { Add-Row '桌面整理' "$k $($groups[$k].N) 个" '' ([long]$groups[$k].S) '只统计不移动；要整理自己拖进文件夹，桌面文件别乱删' $false 'None' '' }
+    if ($list.Items.Count -eq 0) { Add-Row '桌面整理' '桌面是空的' '' 0 '很干净。' $false 'None' '' }
+    Sort-Rows; Update-EmptyHint; Set-Status '桌面统计完了（没移动没删除任何东西）。'
+})
+$btnShred.Add_Click({
+    $dlg = New-Object System.Windows.Forms.OpenFileDialog
+    $dlg.Title = '选要粉碎的文件（覆写后删除，不可恢复）'
+    if ($dlg.ShowDialog() -ne 'OK') { return }
+    $p = $dlg.FileName
+    if ((Test-ProtectedPath $p) -or (Test-DangerousPath $p)) { [void][System.Windows.Forms.MessageBox]::Show('这是系统受保护路径，已拒绝粉碎。','文件粉碎'); return }
+    $fi = Get-Item -LiteralPath $p -Force -ErrorAction SilentlyContinue
+    if (-not $fi -or $fi.PSIsContainer) { Set-Status '没选到文件。'; return }
+    if ($fi.Length -gt 2GB) { [void][System.Windows.Forms.MessageBox]::Show('文件超过 2GB，粉碎太慢，已拒绝。先确认是不是选错了。','文件粉碎'); return }
+    $r = [System.Windows.Forms.MessageBox]::Show("粉碎这个文件？`n$p`n大小 $(Format-Size ([long]$fi.Length))`n`n会先随机覆写再删除，不可恢复，也不在隔离区。",'文件粉碎',[System.Windows.Forms.MessageBoxButtons]::YesNo,[System.Windows.Forms.MessageBoxIcon]::Warning,[System.Windows.Forms.MessageBoxDefaultButton]::Button2)
+    if ($r -ne 'Yes') { return }
+    try {
+        $fs = [IO.File]::Open($p,'Open','Write','None')
+        try {
+            $buf = New-Object byte[] 1048576; $rng = [Security.Cryptography.RandomNumberGenerator]::Create()
+            $left = [long]$fi.Length
+            while ($left -gt 0) { $n=[int][Math]::Min($buf.Length,$left); $rng.GetBytes($buf); $fs.Write($buf,0,$n); $left-=$n }
+            $fs.Flush($true); $fs.SetLength(0)
+        } finally { $fs.Dispose() }
+        Remove-Item -LiteralPath $p -Force -Confirm:$false -ErrorAction Stop
+        Write-Log "文件粉碎: $p"
+        Set-Status '文件已粉碎删除。'
+    } catch { Set-Status "粉碎没成（文件可能被占用）：$($_.Exception.Message)" }
+})
+$btnHwReport.Add_Click({
+    Show-Page 'Toolbox'; $list.Items.Clear(); $script:SeenRows.Clear()
+    try { $cs=Get-CimInstance Win32_ComputerSystem; Add-Row '硬件报告' "$($cs.Manufacturer) $($cs.Model)" '' ([long]$cs.TotalPhysicalMemory) "内存 $(Format-Size ([long]$cs.TotalPhysicalMemory))" $false 'None' '' } catch { }
+    try { foreach($c in @(Get-CimInstance Win32_Processor)){ Add-Row '硬件报告' ([string]$c.Name) '' 0 "$($c.NumberOfCores) 核 $($c.NumberOfLogicalProcessors) 线程" $false 'None' '' } } catch { }
+    try { foreach($g in @(Get-CimInstance Win32_VideoController)){ Add-Row '硬件报告' ([string]$g.Name) '' ([long]$g.AdapterRAM) "驱动 $($g.DriverVersion)" $false 'None' '' } } catch { }
+    try { foreach($d in @(Get-CimInstance Win32_DiskDrive)){ Add-Row '硬件报告' ([string]$d.Model) '' ([long]$d.Size) "接口 $($d.InterfaceType)，状态 $($d.Status)" $false 'None' '' } } catch { }
+    try { $b=Get-CimInstance Win32_BIOS; Add-Row '硬件报告' "BIOS $($b.SMBIOSBIOSVersion)" '' 0 "发布 $($b.ReleaseDate)" $false 'None' '' } catch { }
+    try { foreach($bt in @(Get-CimInstance Win32_Battery)){ Add-Row '硬件报告' ([string]$bt.Name) '' 0 "电量 $($bt.EstimatedChargeRemaining)%，状态 $($bt.Status)" $false 'None' '' } } catch { }
+    if ($list.Items.Count -eq 0) { Add-Row '硬件报告' '没查到硬件信息' '' 0 'WMI 可能异常，去系统修复查。' $false 'None' '' }
+    Sort-Rows; Update-EmptyHint; Set-Status '硬件报告查完（只读）。'
 })
 
 $btnHomeBoost.Add_Click({ Show-Page 'Toolbox'; Start-BackgroundScan 'Scan-Memory' $null })
