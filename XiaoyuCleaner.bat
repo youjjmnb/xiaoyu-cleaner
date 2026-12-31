@@ -1,8 +1,17 @@
 ﻿@echo off
 chcp 65001 >nul
-title 小鱼电脑清理 v0.03
-if not defined XIAOYU_HIDDEN (set "XIAOYU_HIDDEN=1" & start "" /min "%~f0" & exit /b)
+title 小鱼电脑清理 v0.04
 set "XIAOYU_BAT=%~f0"
+rem v0.04: 不再 start /min 重开第二个 cmd。旧写法第二个 cmd 一直挂着等 PowerShell 退出,
+rem 它的控制台窗(Win11 多半是 Windows Terminal 托管)留在任务栏和界面抢按钮/分组,
+rem 界面里 ShowWindow 隐藏+FreeConsole 只脱离 PowerShell, 赶不走那个 cmd, 点任务栏点到的是它。
+rem 新写法直接最小化拉起隐藏 PowerShell, 本 cmd 立刻退出; PowerShell 脱离控制台后黑窗无人挂载自动消失,
+rem 任务栏只剩界面一个按钮。打开失败仍写桌面 XiaoyuCleaner-error.txt。
+if defined XIAOYU_HIDDEN goto run_ps
+set "XIAOYU_HIDDEN=1"
+start "" /min powershell.exe -WindowStyle Hidden -NoProfile -NonInteractive -ExecutionPolicy Bypass -STA -Command "try { $code=[IO.File]::ReadAllText($env:XIAOYU_BAT,[Text.Encoding]::UTF8); $code=$code.Substring($code.IndexOf('#__PS_'+'START__')); Invoke-Expression $code } catch { $msg=$_.Exception.Message + [Environment]::NewLine + $_.ScriptStackTrace; Set-Content -LiteralPath (Join-Path ([Environment]::GetFolderPath('Desktop')) 'XiaoyuCleaner-error.txt') -Value $msg -Encoding UTF8; exit 1 }"
+exit /b
+:run_ps
 echo 正在打开小鱼电脑清理，请稍等一下...
 powershell.exe -WindowStyle Hidden -NoProfile -NonInteractive -ExecutionPolicy Bypass -STA -Command "try { $code=[IO.File]::ReadAllText($env:XIAOYU_BAT,[Text.Encoding]::UTF8); $code=$code.Substring($code.IndexOf('#__PS_'+'START__')); Invoke-Expression $code } catch { $msg=$_.Exception.Message + [Environment]::NewLine + $_.ScriptStackTrace; Set-Content -LiteralPath (Join-Path ([Environment]::GetFolderPath('Desktop')) 'XiaoyuCleaner-error.txt') -Value $msg -Encoding UTF8; Write-Host $msg -ForegroundColor Red; exit 1 }"
 if not errorlevel 1 goto done
@@ -12,6 +21,7 @@ pause
 :done
 exit /b
 #__PS_START__
+# 小鱼电脑清理 v0.04（内部96: 根治最小化打不开——真机v0.03仍复现, 深查三处: ①bat头旧写法start /min重开第二个cmd挂着等PowerShell, 其控制台窗留在任务栏抢按钮, ShowWindow隐藏+FreeConsole只脱离PowerShell赶不走cmd, 改直接拉起隐藏PowerShell本cmd立刻退出, 黑窗无人挂载自动消失; ②不再让窗口真进最小化状态: 自定义窗体WndProc拦截SC_MINIMIZE(最小化按钮/点任务栏/Win+M/Alt+Space N都走它)改隐藏到系统托盘, 点托盘图标/双击/右键打开必还原并置前, 托盘常驻带打开/退出菜单; ③兜底Resize发现已最小化(Win+D等绕过SC_MINIMIZE的路)立刻还原状态并转托盘, 弹窗前Restore-MainWindow同时取消托盘隐藏恢复任务栏按钮。自定义窗体建不出来时退回普通窗体+Resize兜底转托盘, 仍不进死最小化。其余功能防线同v0.03不降级。发布version.txt第一行写96第二行SHA256）
 # 小鱼电脑清理 v0.03（内部95: 修v0.02打不开语法错——18处void转换后直接跟Show-MsgBox命令名是非法写法,全部改成void转换包住括号调用; 全文件同类转换后跟命令名写法扫净只此18处,其余26处赋值调用合法未动; 其余功能防线同v0.02不降级。发布version.txt第一行写95第二行SHA256）
 # 小鱼电脑清理 v0.02（内部94: 最小化还原卡死根治+全审——弹窗全部带owner且弹前先还原主窗(修复/清理在最小化时完成弹无主弹窗会把主窗禁用又看不见,点任务栏回不来); 控制台窗先ShowWindow隐藏再FreeConsole任务栏只剩界面一个按钮; 主循环ShowDialog改Application.Run标准消息泵; Resize布局防抖100ms+同尺寸跳过+SuspendLayout,还原不再连环全量重排MeasureText; 还原 bounds 跑到屏幕外自动回中; Pump-UI节流120->60ms; 长阻塞移出界面线程: 还原点/Defender病毒库/漏洞COM查询走后台runspace+Pump等待, 测速改curl子进程带进度, 全局搜索枚举中定期Pump; 其余功能防线同v0.01不降级。发布version.txt第一行写94第二行SHA256）
 # 小鱼电脑清理 v0.01（版本号改0.01开始: 标题/窗口/按钮/状态只显示0.01, 以后0.02/0.03递增; 内部更新比较仍用单调整数93, 旧v92读version.txt第一行93能认新版、校验本文件内部版本号后升级, 发布version.txt第一行必须写93不能写0.01; 新版同时兼容解析0.02式与整数式version.txt; 其余功能防线同v92不降级）
@@ -89,15 +99,15 @@ $ConfirmPreference = 'None'
 
 $script:QuarantineRoot = Join-Path $env:USERPROFILE 'XiaoyuCleanerQuarantine'
 $script:LogFile = Join-Path $env:USERPROFILE 'XiaoyuCleaner.log'
-# 版本号双轨(主人定0.01开始): 显示版0.01/0.02/0.03递增, 内部版93/94/95单调递增只作更新比较与校验,
+# 版本号双轨(主人定0.01开始): 显示版0.01/0.02/0.03/0.04递增, 内部版93/94/95/96单调递增只作更新比较与校验,
 # 这样旧v92读到内部版93能认新版升上来; 以后升级只改下面内部版+1, 显示版自动跟着变(93=0.01, 94=0.02, 192=1.00)
-$script:Version = 95
+$script:Version = 96
 function Format-DisplayVersion([int]$internal) {
     if ($internal -le 92) { return [string]$internal }  # 旧整数版原样显示, 不冒充0.xx
     return ((($internal - 92) / 100).ToString('0.00', [Globalization.CultureInfo]::InvariantCulture))
 }
 $script:DisplayVersion = Format-DisplayVersion $script:Version
-# 更新源(可配置): 主人 GitHub 仓 raw 地址, 仓里放 XiaoyuCleaner.bat + version.txt(第一行内部整数版如95, 第二行SHA256; 写0.03旧版解析不了升不上来)
+# 更新源(可配置): 主人 GitHub 仓 raw 地址, 仓里放 XiaoyuCleaner.bat + version.txt(第一行内部整数版如96, 第二行SHA256; 写0.04旧版解析不了升不上来)
 $script:UpdateBatUrl = 'https://raw.githubusercontent.com/youjjmnb/xiaoyu-cleaner/main/XiaoyuCleaner.bat'
 $script:UpdateVersionUrl = 'https://raw.githubusercontent.com/youjjmnb/xiaoyu-cleaner/main/version.txt'
 # v80 国内镜像加速(不用VPN也能更新): 直连 raw 失败后按顺序把原地址拼在镜像前缀后依次试,
@@ -951,14 +961,26 @@ function Style-Card($ctl,$accent=$null) {
         } catch { try { $fb=New-Object System.Drawing.SolidBrush($script:C_CARD); try { $e.Graphics.FillRectangle($fb,[System.Drawing.RectangleF]::new([float]0,[float]0,[float]$s2.Width,[float]$s2.Height)) } finally { $fb.Dispose() } } catch { } }
     })
 }
-$form = New-Object System.Windows.Forms.Form
+# v0.04 自定义窗体拦截最小化: WndProc 吞掉 SC_MINIMIZE 改发 MinimizeRequested 事件转托盘,
+# 窗口永远不进真最小化状态, 任务栏还原这条死路直接不存在。建不出来退回普通窗体靠 Resize 兜底。
+$script:MinimizeInterceptOk = $false
+try {
+    if (-not ('XiaoyuCleaner.MainForm' -as [type])) {
+        Add-Type -ReferencedAssemblies @([System.Windows.Forms.Form].Assembly.Location, [System.Drawing.Point].Assembly.Location) -TypeDefinition 'using System; using System.Windows.Forms; namespace XiaoyuCleaner { public class MainForm : Form { public event EventHandler MinimizeRequested; protected override void WndProc(ref Message m) { if (m.Msg == 0x0112) { long cmd = m.WParam.ToInt64() & 0xFFF0; if (cmd == 0xF020) { EventHandler h = MinimizeRequested; if (h != null) { h(this, EventArgs.Empty); } return; } } base.WndProc(ref m); } } }'
+    }
+    $form = New-Object XiaoyuCleaner.MainForm
+    $script:MinimizeInterceptOk = $true
+} catch {
+    try { Write-Log "自定义窗体创建失败, 退回普通窗体+Resize兜底转托盘: $($_.Exception.Message)" } catch { }
+    $form = New-Object System.Windows.Forms.Form
+}
 $form.Text = "小鱼电脑清理 v$script:DisplayVersion"
 $form.Size = New-Object System.Drawing.Size(1400, 880)
 $form.MinimumSize = New-Object System.Drawing.Size(920, 680)  # v87 最小高680: 首页两行按钮+底部进度/状态栏不重叠; 宽度响应式同v81
 $form.AutoScaleMode = 'None'  # v62: 固定布局, 防150%缩放字体放大错位截断(系统位图缩放保布局)
 $form.StartPosition = 'CenterScreen'
-$form.ShowInTaskbar = $true  # v88 任务栏按钮只归窗体(已脱离控制台), 最小化后点图标还原界面
-$form.MinimizeBox = $true
+$form.ShowInTaskbar = $true  # v0.04 任务栏按钮只归窗体(bat头已无残留cmd黑窗); 最小化转托盘时临时关, 还原恢复
+$form.MinimizeBox = $true  # v0.04 按钮保留, 点击被WndProc拦截转托盘不真最小化
 $form.MaximizeBox = $true
 $form.WindowState = 'Normal'
 $script:MainShown = $false
@@ -980,6 +1002,7 @@ function Restore-MainWindow {
     try {
         if (-not $form -or $form.IsDisposed -or -not $script:MainShown) { return }
         if ($form.WindowState -eq 'Minimized') { $form.WindowState = 'Normal' }
+        $form.ShowInTaskbar = $true  # v0.04 托盘隐藏中弹弹窗先恢复任务栏按钮+显示, 弹窗不许藏起来
         if (-not $form.Visible) { $form.Show() }
         Ensure-OnScreen
         $form.BringToFront(); $form.Activate()
@@ -994,11 +1017,68 @@ function Show-MsgBox {
     $Icon = if ($A.Count -gt 3 -and $null -ne $A[3]) { $A[3] } else { [System.Windows.Forms.MessageBoxIcon]::None }
     $DefaultButton = if ($A.Count -gt 4 -and $null -ne $A[4]) { $A[4] } else { [System.Windows.Forms.MessageBoxDefaultButton]::Button1 }
     Restore-MainWindow
-    if ($form -and -not $form.IsDisposed -and $script:MainShown -and $form.Visible -and $form.IsHandleCreated) {
-        return [System.Windows.Forms.MessageBox]::Show($form, $Text, $Caption, $Buttons, $Icon, $DefaultButton)
-    }
-    return [System.Windows.Forms.MessageBox]::Show($Text, $Caption, $Buttons, $Icon, $DefaultButton)
+    if ($null -eq $script:ModalDepth) { $script:ModalDepth = 0 }
+    $script:ModalDepth++
+    try {
+        if ($form -and -not $form.IsDisposed -and $script:MainShown -and $form.Visible -and $form.IsHandleCreated) {
+            return [System.Windows.Forms.MessageBox]::Show($form, $Text, $Caption, $Buttons, $Icon, $DefaultButton)
+        }
+        return [System.Windows.Forms.MessageBox]::Show($Text, $Caption, $Buttons, $Icon, $DefaultButton)
+    } finally { $script:ModalDepth-- }
 }
+# v0.04 系统托盘: 最小化=隐藏到托盘(不进真最小化), 点托盘图标必打开。托盘常驻, 右键有打开/退出。
+$script:TrayBalloonShown = $false
+function Hide-ToTray {
+    try {
+        if (-not $form -or $form.IsDisposed -or -not $script:MainShown) { return }
+        if (-not $script:TrayIcon) { return }  # 托盘没建出来绝不藏窗, 否则没入口打开
+        if ($script:ModalDepth -gt 0) { return }  # 弹窗开着不藏, 先答完弹窗
+        if ($form.WindowState -eq 'Minimized') { $form.WindowState = 'Normal' }
+        $form.ShowInTaskbar = $false
+        $form.Hide()
+        $script:WasMinimized = $false
+        if ($script:TrayIcon) {
+            $script:TrayIcon.Visible = $true
+            if (-not $script:TrayBalloonShown) {
+                $script:TrayBalloonShown = $true
+                try { $script:TrayIcon.ShowBalloonTip(3000, '小鱼电脑清理', '已最小化到托盘，点右下角小鱼图标就能打开。', [System.Windows.Forms.ToolTipIcon]::Info) } catch { }
+            }
+        }
+        try { Set-Status '已最小化到托盘，点右下角托盘图标打开。' } catch { }
+    } catch { }
+}
+function Restore-FromTray {
+    try {
+        if (-not $form -or $form.IsDisposed) { return }
+        $form.ShowInTaskbar = $true
+        if (-not $form.Visible) { $form.Show() }
+        if ($form.WindowState -eq 'Minimized') { $form.WindowState = 'Normal' }
+        Ensure-OnScreen
+        # TopMost 翻一下再关, 绕过前台锁把窗口真带到最前面, 不只在任务栏闪
+        try { $form.TopMost = $true; $form.BringToFront(); $form.Activate(); $form.TopMost = $false } catch { }
+        try { $form.Invalidate($true) } catch { }
+    } catch { }
+}
+try {
+    $script:TrayIcon = New-Object System.Windows.Forms.NotifyIcon
+    $script:TrayIcon.Icon = [System.Drawing.SystemIcons]::Application
+    $script:TrayIcon.Text = "小鱼电脑清理 v$script:DisplayVersion（点我打开）"
+    $trayMenu = New-Object System.Windows.Forms.ContextMenuStrip
+    $trayOpen = $trayMenu.Items.Add('打开小鱼清理')
+    $trayOpen.Add_Click({ Restore-FromTray })
+    $trayExit = $trayMenu.Items.Add('退出')
+    $trayExit.Add_Click({ try { Restore-FromTray; $form.Close() } catch { } })
+    $script:TrayIcon.ContextMenuStrip = $trayMenu
+    $script:TrayIcon.Add_MouseClick({ param($s2,$e) if ($e.Button -eq [System.Windows.Forms.MouseButtons]::Left) { Restore-FromTray } })
+    $script:TrayIcon.Add_DoubleClick({ Restore-FromTray })
+    $script:TrayIcon.Visible = $true
+} catch { $script:TrayIcon = $null }
+if ($script:MinimizeInterceptOk) {
+    try { $form.Add_MinimizeRequested({ Hide-ToTray }) } catch { }
+}
+$form.Add_FormClosed({
+    try { if ($script:TrayIcon) { $script:TrayIcon.Visible = $false; $script:TrayIcon.Dispose() } } catch { }
+})
 $form.Font = New-Object System.Drawing.Font('Microsoft YaHei UI', 10.5)
 $form.BackColor = $script:C_BG
 
@@ -1824,7 +1904,12 @@ $script:LayoutTimer.Add_Tick({
 })
 $form.Add_Resize({
     try {
-        if ($form.WindowState -eq 'Minimized') { $script:WasMinimized = $true; $script:LayoutTimer.Stop(); return }
+        if ($form.WindowState -eq 'Minimized') {
+            # v0.04 兜底: Win+D/显示桌面等绕过SC_MINIMIZE真最小化了, 立刻转托盘不留在死状态
+            $script:LayoutTimer.Stop()
+            try { [void]$form.BeginInvoke([System.Action]{ Hide-ToTray }) } catch { Hide-ToTray }
+            return
+        }
         $script:LayoutTimer.Stop(); $script:LayoutTimer.Start()
     } catch { }
 })
