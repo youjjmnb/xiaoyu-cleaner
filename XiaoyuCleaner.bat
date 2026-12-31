@@ -1,6 +1,6 @@
 ﻿@echo off
 chcp 65001 >nul
-title 小鱼电脑清理 v0.01
+title 小鱼电脑清理 v0.02
 if not defined XIAOYU_HIDDEN (set "XIAOYU_HIDDEN=1" & start "" /min "%~f0" & exit /b)
 set "XIAOYU_BAT=%~f0"
 echo 正在打开小鱼电脑清理，请稍等一下...
@@ -12,6 +12,7 @@ pause
 :done
 exit /b
 #__PS_START__
+# 小鱼电脑清理 v0.02（内部94: 最小化还原卡死根治+全审——弹窗全部带owner且弹前先还原主窗(修复/清理在最小化时完成弹无主弹窗会把主窗禁用又看不见,点任务栏回不来); 控制台窗先ShowWindow隐藏再FreeConsole任务栏只剩界面一个按钮; 主循环ShowDialog改Application.Run标准消息泵; Resize布局防抖100ms+同尺寸跳过+SuspendLayout,还原不再连环全量重排MeasureText; 还原 bounds 跑到屏幕外自动回中; Pump-UI节流120->60ms; 长阻塞移出界面线程: 还原点/Defender病毒库/漏洞COM查询走后台runspace+Pump等待, 测速改curl子进程带进度, 全局搜索枚举中定期Pump; 其余功能防线同v0.01不降级。发布version.txt第一行写94第二行SHA256）
 # 小鱼电脑清理 v0.01（版本号改0.01开始: 标题/窗口/按钮/状态只显示0.01, 以后0.02/0.03递增; 内部更新比较仍用单调整数93, 旧v92读version.txt第一行93能认新版、校验本文件内部版本号后升级, 发布version.txt第一行必须写93不能写0.01; 新版同时兼容解析0.02式与整数式version.txt; 其余功能防线同v92不降级）
 # 小鱼电脑清理 v92（复核挖空补漏: 对照LegionZone/联想管家/火绒14工具/360功能大全/腾讯管家/微软管家逐项核, v91漏6项可安全补——ARP/DHCP检测(火绒)/漏洞更新清单(火绒360腾讯)/文件恢复入口(360)/驱动新旧清单(联想360驱动大师只读版)/服务项清单(360火绒启动项含服务只读版)/全局文件搜索(腾讯全局搜); 工具箱七行压缩行距44按钮高36列表顶边不变小屏不挤; 其余防线同v91不降级）
 # 小鱼电脑清理 v91（挖空为止全网穷尽: LegionZone/联想管家/Vantage/火绒/360/腾讯/微软管家/CCleaner/Wise/Dism++/BleachBit/Geek全功能清单对照,能挖全挖: 工具箱第五行软件更新清单winget/还原点管理/定时清理/开机记录/权限清单/网络诊断,第六行刷新率/U盘弹出/密码生成/活动时间线/磁盘修复/系统开关; 不能挖固件EC/杀毒引擎/云端会员/整盘擦除等报告逐项说明; 其余防线同v90不降级）
@@ -68,8 +69,10 @@ Add-Type -AssemblyName System.Drawing
 # 最小化后点任务栏可能只还原隐藏黑窗、界面回不来。FreeConsole后窗体独占任务栏按钮, 点图标必还原界面。
 try {
     if (-not ('XiaoyuNative.ConsoleDetach' -as [type])) {
-        Add-Type -TypeDefinition 'using System; using System.Runtime.InteropServices; namespace XiaoyuNative { public static class ConsoleDetach { [DllImport("kernel32.dll")] public static extern bool FreeConsole(); } }'
+        Add-Type -TypeDefinition 'using System; using System.Runtime.InteropServices; namespace XiaoyuNative { public static class ConsoleDetach { [DllImport("kernel32.dll")] public static extern bool FreeConsole(); [DllImport("kernel32.dll")] public static extern IntPtr GetConsoleWindow(); [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr hWnd, int nCmdShow); } }'
     }
+    # v0.02 先把共享控制台窗彻底隐藏(SW_HIDE)再脱离: bat的最小化黑窗不再留在任务栏和界面抢按钮/分组
+    try { $cwnd = [XiaoyuNative.ConsoleDetach]::GetConsoleWindow(); if ($cwnd -ne [IntPtr]::Zero) { [void][XiaoyuNative.ConsoleDetach]::ShowWindow($cwnd, 0) } } catch { }
     [void][XiaoyuNative.ConsoleDetach]::FreeConsole()
 } catch { }
 [System.Windows.Forms.Application]::EnableVisualStyles()
@@ -87,13 +90,13 @@ $script:QuarantineRoot = Join-Path $env:USERPROFILE 'XiaoyuCleanerQuarantine'
 $script:LogFile = Join-Path $env:USERPROFILE 'XiaoyuCleaner.log'
 # 版本号双轨(主人定0.01开始): 显示版0.01/0.02/0.03递增, 内部版93/94/95单调递增只作更新比较与校验,
 # 这样旧v92读到内部版93能认新版升上来; 以后升级只改下面内部版+1, 显示版自动跟着变(93=0.01, 94=0.02, 192=1.00)
-$script:Version = 93
+$script:Version = 94
 function Format-DisplayVersion([int]$internal) {
     if ($internal -le 92) { return [string]$internal }  # 旧整数版原样显示, 不冒充0.xx
     return ((($internal - 92) / 100).ToString('0.00', [Globalization.CultureInfo]::InvariantCulture))
 }
 $script:DisplayVersion = Format-DisplayVersion $script:Version
-# 更新源(可配置): 主人 GitHub 仓 raw 地址, 仓里放 XiaoyuCleaner.bat + version.txt(第一行内部整数版如93, 第二行SHA256; 写0.01旧版解析不了升不上来)
+# 更新源(可配置): 主人 GitHub 仓 raw 地址, 仓里放 XiaoyuCleaner.bat + version.txt(第一行内部整数版如94, 第二行SHA256; 写0.02旧版解析不了升不上来)
 $script:UpdateBatUrl = 'https://raw.githubusercontent.com/youjjmnb/xiaoyu-cleaner/main/XiaoyuCleaner.bat'
 $script:UpdateVersionUrl = 'https://raw.githubusercontent.com/youjjmnb/xiaoyu-cleaner/main/version.txt'
 # v80 国内镜像加速(不用VPN也能更新): 直连 raw 失败后按顺序把原地址拼在镜像前缀后依次试,
@@ -140,11 +143,47 @@ $script:SizeCache = @{}
 $script:LastPump = [DateTime]::MinValue
 function Pump-UI {
     $now = [DateTime]::UtcNow
-    if (($now - $script:LastPump).TotalMilliseconds -ge 120) {  # v68 Pump降频, 扫描循环少打断界面消息泵
+    if (($now - $script:LastPump).TotalMilliseconds -ge 60) {  # v0.02 Pump节流60ms: 最小化/还原/点击消息更快被处理, 仍不逐循环打断扫描
         $script:LastPump = $now
         [System.Windows.Forms.Application]::DoEvents()
     }
 }
+# v0.02 长阻塞移出界面线程: 后台runspace跑, 界面只Pump等待+报已用时间, 最小化/还原/拖动都不卡死
+function Invoke-BackgroundWithPump([scriptblock]$work, [string]$label = '', [int]$timeoutSec = 900) {
+    $rs = [runspacefactory]::CreateRunspace()
+    $rs.ApartmentState = 'STA'; $rs.ThreadOptions = 'ReuseThread'; $rs.Open()
+    $ps = [powershell]::Create(); $ps.Runspace = $rs
+    [void]$ps.AddScript($work.ToString())
+    $handle = $ps.BeginInvoke()
+    $startedAt = [DateTime]::UtcNow; $lastReport = [DateTime]::MinValue
+    try {
+        while (-not $handle.IsCompleted) {
+            Pump-UI
+            $elapsed = ([DateTime]::UtcNow - $startedAt).TotalSeconds
+            if ($label -and (([DateTime]::UtcNow - $lastReport).TotalMilliseconds -ge 1000)) {
+                $lastReport = [DateTime]::UtcNow
+                try { Set-Status "$label……已用 $([int]$elapsed) 秒（后台在跑，窗口可最小化，点任务栏能回来）" } catch { }
+            }
+            if ($timeoutSec -gt 0 -and $elapsed -ge $timeoutSec) {
+                try { [void]$ps.BeginStop($null, $null) } catch { }
+                throw "$label 超过 $timeoutSec 秒未完成，已请求停止后台任务（可能仍在收尾），稍后复检确认状态。"
+            }
+            Start-Sleep -Milliseconds 50
+        }
+        $out = @($ps.EndInvoke($handle))
+        if ($ps.HadErrors -and $ps.Streams.Error.Count -gt 0) { throw [string]$ps.Streams.Error[0].Exception.Message }
+        return $out
+    } finally {
+        try { $ps.Dispose() } catch { }
+        try { $rs.Close(); $rs.Dispose() } catch { }
+    }
+}
+function Invoke-CheckpointWithPump([string]$description) {
+    # 还原点创建常要一两分钟, 以前在界面线程同步等=窗口假死最小化回不来; 改后台跑
+    $desc = $description.Replace("'", "''")
+    [void](Invoke-BackgroundWithPump ([scriptblock]::Create("Checkpoint-Computer -Description '$desc' -RestorePointType MODIFY_SETTINGS -Confirm:`$false -ErrorAction Stop")) '正在创建系统还原点' 900)
+}
+
 function Get-PathSize([string]$path, [string]$filter, [switch]$NoCache) {
     if (-not $path) { return [long]0 }
     $cacheKey = ($path + '|' + $filter).ToLowerInvariant()
@@ -875,10 +914,13 @@ $script:C_SUB=[System.Drawing.Color]::FromArgb(107,114,128)
 $script:C_ACCENT=[System.Drawing.Color]::FromArgb(15,108,189)
 $script:C_NAV=[System.Drawing.Color]::FromArgb(255,255,255)
 $script:C_HOVER=[System.Drawing.Color]::FromArgb(243,244,246)
+$script:RegionSizeCache = @{}
 function Set-Rounded($ctl,[int]$radius) {
     try {
         $w=[int]$ctl.Width; $h=[int]$ctl.Height
         if ($w -le 0 -or $h -le 0) { return }
+        $rk = 'R' + $ctl.GetHashCode(); if ($script:RegionSizeCache[$rk] -eq "$w,$h,$radius") { return }  # v0.02 同尺寸不重复建Region
+        $script:RegionSizeCache[$rk] = "$w,$h,$radius"
         $path = New-Object System.Drawing.Drawing2D.GraphicsPath
         $r=[int][Math]::Min($radius,[Math]::Min($w,$h))
         if ($r -le 0) { return }
@@ -918,6 +960,44 @@ $form.ShowInTaskbar = $true  # v88 任务栏按钮只归窗体(已脱离控制�
 $form.MinimizeBox = $true
 $form.MaximizeBox = $true
 $form.WindowState = 'Normal'
+$script:MainShown = $false
+function Ensure-OnScreen {
+    # v0.02 还原后窗口若跑到所有屏幕工作区外(换显示器/缩放变化), 拉回主屏中央, 不让它还原了也看不见
+    try {
+        if (-not $form -or $form.IsDisposed -or $form.WindowState -eq 'Minimized') { return }
+        $b = $form.Bounds; $visible = $false
+        foreach ($scr in [System.Windows.Forms.Screen]::AllScreens) { if ($scr.WorkingArea.IntersectsWith($b)) { $visible = $true; break } }
+        if (-not $visible) {
+            $wa = [System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea
+            $form.Location = New-Object System.Drawing.Point([Math]::Max($wa.X, $wa.X + [int](($wa.Width - $form.Width) / 2)), [Math]::Max($wa.Y, $wa.Y + [int](($wa.Height - $form.Height) / 2)))
+        }
+    } catch { }
+}
+function Restore-MainWindow {
+    # v0.02 弹窗前先把主窗还原到前台: 修复/清理在最小化期间完成时, 无主弹窗会禁用主窗又自己看不见,
+    # 点任务栏/Alt+Tab都回不来(主人视频实证)。带owner+先还原, 弹窗必出现在界面前面。
+    try {
+        if (-not $form -or $form.IsDisposed -or -not $script:MainShown) { return }
+        if ($form.WindowState -eq 'Minimized') { $form.WindowState = 'Normal' }
+        if (-not $form.Visible) { $form.Show() }
+        Ensure-OnScreen
+        $form.BringToFront(); $form.Activate()
+    } catch { }
+}
+function Show-MsgBox {
+    # 调用形如 Show-MsgBox @('文字','标题',按钮,图标,默认按钮), 与原MessageBox::Show参数顺序一致
+    param([Parameter(Position=0)][object[]]$A)
+    $Text = [string]$A[0]
+    $Caption = if ($A.Count -gt 1 -and $A[1]) { [string]$A[1] } else { '小鱼电脑清理' }
+    $Buttons = if ($A.Count -gt 2 -and $null -ne $A[2]) { $A[2] } else { [System.Windows.Forms.MessageBoxButtons]::OK }
+    $Icon = if ($A.Count -gt 3 -and $null -ne $A[3]) { $A[3] } else { [System.Windows.Forms.MessageBoxIcon]::None }
+    $DefaultButton = if ($A.Count -gt 4 -and $null -ne $A[4]) { $A[4] } else { [System.Windows.Forms.MessageBoxDefaultButton]::Button1 }
+    Restore-MainWindow
+    if ($form -and -not $form.IsDisposed -and $script:MainShown -and $form.Visible -and $form.IsHandleCreated) {
+        return [System.Windows.Forms.MessageBox]::Show($form, $Text, $Caption, $Buttons, $Icon, $DefaultButton)
+    }
+    return [System.Windows.Forms.MessageBox]::Show($Text, $Caption, $Buttons, $Icon, $DefaultButton)
+}
 $form.Font = New-Object System.Drawing.Font('Microsoft YaHei UI', 10.5)
 $form.BackColor = $script:C_BG
 
@@ -961,6 +1041,8 @@ function Set-PillRegion($ctl) {
     try {
         $w=[int]$ctl.Width; $h=[int]$ctl.Height
         if ($w -le 0 -or $h -le 0) { return }
+        $rk = 'P' + $ctl.GetHashCode(); if ($script:RegionSizeCache[$rk] -eq "$w,$h") { return }
+        $script:RegionSizeCache[$rk] = "$w,$h"
         $path = Get-RoundRectPath ([float]0) ([float]0) ([float]$w) ([float]$h) (Get-BtnRadius ([float]$h))
         try { $oldRegion = $ctl.Region; $ctl.Region = New-Object System.Drawing.Region($path); if ($oldRegion) { try { $oldRegion.Dispose() } catch { } } } finally { $path.Dispose() }
     } catch { }
@@ -1642,12 +1724,17 @@ function Layout-BottomBar {
         if ($lblStatus) { $lblStatus.Bounds = New-Object System.Drawing.Rectangle($x, [Math]::Max(0,$ch-46), [Math]::Max(320,$cw-$x-28), 38) }
     } catch { }
 }
-function Layout-Responsive {
+$script:LastLayoutSize = ''
+function Layout-Responsive([switch]$Force) {
     # v88 最小化时ClientSize是小尺寸, 照常重排会把按钮/卡片按小窗缩放一遍且拖慢还原; 最小化直接跳过, 还原时Resize再重排
     try { if ($form -and $form.WindowState -eq 'Minimized') { return } } catch { }
     if ($script:LayoutBusy) { return }  # v88 防重入: 扫描DoEvents泵消息时嵌套Resize不重复进布局
+    # v0.02 同尺寸跳过全量重排(还原动画/切页连发Resize时不再逐个按钮MeasureText), 尺寸真变了才排
+    $sizeKey = ''; try { $sizeKey = "$($form.ClientSize.Width)x$($form.ClientSize.Height)" } catch { }
+    if (-not $Force -and $sizeKey -and $sizeKey -eq $script:LastLayoutSize) { return }
     $script:LayoutBusy = $true
-    try { Layout-ResponsiveCore } finally { $script:LayoutBusy = $false }
+    try { try { $form.SuspendLayout() } catch { }; Layout-ResponsiveCore; $script:LastLayoutSize = $sizeKey }
+    finally { try { $form.ResumeLayout($false) } catch { }; $script:LayoutBusy = $false }
 }
 function Layout-ResponsiveCore {
     # v81 响应式: 内容区可用宽不足设计宽1048时, 各页按钮/页签等比收窄(位置+宽度), 字号小收一档;
@@ -1718,22 +1805,33 @@ function Layout-ResponsiveCore {
     } catch { }
 }
 $script:WasMinimized = $false
-$form.Add_Resize({
+# v0.02 Resize防抖: 还原/拖动连发Resize只在停下100ms后排一次, 不在Resize事件里Activate/Invalidate连环触发
+$script:LayoutTimer = New-Object System.Windows.Forms.Timer
+$script:LayoutTimer.Interval = 100
+$script:LayoutTimer.Add_Tick({
+    $script:LayoutTimer.Stop()
     try {
-        if ($form.WindowState -eq 'Minimized') { $script:WasMinimized = $true; return }  # v88 最小化不重排, 只记状态
+        if ($form.WindowState -eq 'Minimized') { return }
         Layout-Responsive
         if ($script:WasMinimized) {
             $script:WasMinimized = $false
-            try { $form.Invalidate($true) } catch { }  # v88 还原后整窗重绘, 防最小化期间残留空白/旧画面
+            Ensure-OnScreen
+            try { $form.Invalidate($true) } catch { }
             try { $form.Activate() } catch { }
         }
+    } catch { }
+})
+$form.Add_Resize({
+    try {
+        if ($form.WindowState -eq 'Minimized') { $script:WasMinimized = $true; $script:LayoutTimer.Stop(); return }
+        $script:LayoutTimer.Stop(); $script:LayoutTimer.Start()
     } catch { }
 })
 # v54 双击看完整说明(检测行说明长, 列宽装不下时双击弹窗看全)
 $list.Add_DoubleClick({
     if ($list.SelectedItems.Count -gt 0) {
         $it = $list.SelectedItems[0]
-        [void][System.Windows.Forms.MessageBox]::Show(
+        [void]Show-MsgBox @(
             $it.SubItems[4].Text, ($it.SubItems[0].Text + '｜' + $it.SubItems[2].Text))
     }
 })
@@ -3962,10 +4060,10 @@ function Scan-Deep {
 # 系统自带磁盘清理: 处理 WinSxS/驱动包/更新清理等不能手删的
 function Run-CleanMgr {
     if (-not (Test-IsAdmin)) {
-        [void][System.Windows.Forms.MessageBox]::Show('系统磁盘清理需要管理员权限，请先点「管理员重启」。', '小鱼电脑清理')
+        [void]Show-MsgBox @('系统磁盘清理需要管理员权限，请先点「管理员重启」。', '小鱼电脑清理')
         return
     }
-    $r = [System.Windows.Forms.MessageBox]::Show(
+    $r = Show-MsgBox @(
         "将调用 Windows 自带磁盘清理，处理更新清理、驱动包、传递优化、临时文件等不能手删的系统项。`n可能要跑几分钟，期间别关机。继续吗？",
         '系统磁盘清理', 'YesNo', 'Question')
     if ($r -ne 'Yes') { return }
@@ -4014,7 +4112,7 @@ function Clean-Selected {
     for ($cn = 0; $cn -lt $list.CheckedItems.Count; $cn++) { $cit = $list.CheckedItems[$cn]; if ($cit.Tag -and $cit.Tag.Action -eq 'SysFix') { [void]$sysChecked.Add($cit) } }
     if ($sysChecked.Count -gt 0) {
         foreach ($i in $sysChecked) { $i.Checked = $false }
-        [void][System.Windows.Forms.MessageBox]::Show('勾选里有检测/修复类项目，它们不走删除，已自动取消勾选。要修它们请重新勾选后点「修复已勾选异常」。', '小鱼电脑清理')
+        [void]Show-MsgBox @('勾选里有检测/修复类项目，它们不走删除，已自动取消勾选。要修它们请重新勾选后点「修复已勾选异常」。', '小鱼电脑清理')
     }
     $dupChecked = New-Object System.Collections.ArrayList
     for ($cn = 0; $cn -lt $list.CheckedItems.Count; $cn++) { $cit = $list.CheckedItems[$cn]; if ($cit.Tag -and $cit.Tag.Type -eq '重复文件') { [void]$dupChecked.Add($cit) } }
@@ -4023,13 +4121,13 @@ function Clean-Selected {
         for ($cn = 0; $cn -lt $list.Items.Count; $cn++) { $cit = $list.Items[$cn]; if ($cit.Tag -and $cit.Tag.Type -eq '重复文件' -and $cit.Tag.Extra -eq $grp.Name) { $totalInGroup++ } }
         if ($grp.Count -ge $totalInGroup -and $totalInGroup -gt 0) {
             $grp.Group[0].Checked = $false
-            [void][System.Windows.Forms.MessageBox]::Show('重复文件有一组全勾了，已自动留下一份不删，每组至少留一份。', '小鱼电脑清理')
+            [void]Show-MsgBox @('重复文件有一组全勾了，已自动留下一份不删，每组至少留一份。', '小鱼电脑清理')
         }
     }
     $checked = New-Object System.Collections.ArrayList
     for ($cn = 0; $cn -lt $list.CheckedItems.Count; $cn++) { [void]$checked.Add($list.CheckedItems[$cn]) }
     if ($checked.Count -eq 0) {
-        [void][System.Windows.Forms.MessageBox]::Show('还没有勾选任何项目。先扫描，再勾选要清理的。', '小鱼电脑清理')
+        [void]Show-MsgBox @('还没有勾选任何项目。先扫描，再勾选要清理的。', '小鱼电脑清理')
         return
     }
     $appMap = @{ chrome='Chrome'; msedge='Edge'; firefox='Firefox'; WeChat='微信'; xwechat='微信';
@@ -4043,7 +4141,7 @@ function Clean-Selected {
         }
     }
     if ($running.Count -gt 0) {
-        $wr = [System.Windows.Forms.MessageBox]::Show(
+        $wr = Show-MsgBox @(
             "检测到这些软件正在运行：$($running -join '、')。`n它们的缓存正被占用，会删不掉。建议先关掉它们再清理。`n`n点「确定」照样清理（删不掉的会跳过），点「取消」先去关软件。",
             '有软件正在运行', 'OKCancel', 'Warning')
         if ($wr -ne 'OK') { return }
@@ -4058,13 +4156,13 @@ function Clean-Selected {
     $hasResidue = $false
     foreach ($cit in $checked) { if ($cit.Tag.Type -notin @('缓存垃圾','推荐清理','微信QQ专清') -or $cit.Tag.HighRisk) { $hasResidue = $true; break } }
     if ($hasResidue -and -not (Test-IsAdmin)) {
-        $rp2 = [System.Windows.Forms.MessageBox]::Show(
+        $rp2 = Show-MsgBox @(
             '这次包含残留/注册表等推测项。普通模式建不了系统还原点，误判恢复更麻烦。建议点「取消」先管理员重启建还原点；点「确定」仍继续清理。',
             '小鱼电脑清理', 'OKCancel', 'Warning')
         if ($rp2 -ne 'OK') { return }
     }
     if ($hasResidue -and (Test-IsAdmin)) {
-        $rp = [System.Windows.Forms.MessageBox]::Show(
+        $rp = Show-MsgBox @(
             '这次包含残留/注册表清理。先创建一个系统还原点更保险（可能要一两分钟）。点「是」创建，点「否」直接清理，点「取消」不清理。',
             '小鱼电脑清理', 'YesNoCancel', 'Question')
         if ($rp -eq 'Cancel') { return }
@@ -4072,10 +4170,10 @@ function Clean-Selected {
             Set-Status '正在创建系统还原点……'
             try {
                 Enable-ComputerRestore -Drive $env:SystemDrive -Confirm:$false -ErrorAction SilentlyContinue
-                Checkpoint-Computer -Description 'XiaoyuCleaner 清理前' -RestorePointType MODIFY_SETTINGS -Confirm:$false -ErrorAction Stop
+                Invoke-CheckpointWithPump 'XiaoyuCleaner 清理前'
                 Set-Status '还原点创建完成，开始清理……'
             } catch {
-                $rpc = [System.Windows.Forms.MessageBox]::Show("还原点创建失败：$($_.Exception.Message)`n`n没有还原点兜底，还继续清理吗？", '还原点失败', [System.Windows.Forms.MessageBoxButtons]::YesNo, [System.Windows.Forms.MessageBoxIcon]::Warning, [System.Windows.Forms.MessageBoxDefaultButton]::Button2)
+                $rpc = Show-MsgBox @("还原点创建失败：$($_.Exception.Message)`n`n没有还原点兜底，还继续清理吗？", '还原点失败', [System.Windows.Forms.MessageBoxButtons]::YesNo, [System.Windows.Forms.MessageBoxIcon]::Warning, [System.Windows.Forms.MessageBoxDefaultButton]::Button2)
                 if ($rpc -ne 'Yes') { Set-Status '已取消清理。'; return }
             }
         }
@@ -4084,9 +4182,9 @@ function Clean-Selected {
     for ($cn = 0; $cn -lt [Math]::Min(20, $checked.Count); $cn++) { [void]$itemLines.Add('· ' + [string]$checked[$cn].SubItems[2].Text) }
     $msg += "`n`n待处理项目（前 $($itemLines.Count) 项）：`n" + ($itemLines -join "`n")
     if ($checked.Count -gt 20) { $msg += "`n……共 $($checked.Count) 项" }
-    $r = [System.Windows.Forms.MessageBox]::Show($msg, '确认清理', [System.Windows.Forms.MessageBoxButtons]::YesNo, [System.Windows.Forms.MessageBoxIcon]::Warning, [System.Windows.Forms.MessageBoxDefaultButton]::Button2)
+    $r = Show-MsgBox @($msg, '确认清理', [System.Windows.Forms.MessageBoxButtons]::YesNo, [System.Windows.Forms.MessageBoxIcon]::Warning, [System.Windows.Forms.MessageBoxDefaultButton]::Button2)
     if ($r -ne 'Yes') { return }
-    if (-not (Test-QuarantineSafe)) { [void][System.Windows.Forms.MessageBox]::Show('隔离区根目录是链接或不可信，已拒绝清理（防残留/备份落到别处）。请先手动检查 ' + $script:QuarantineRoot, '隔离区异常'); return }
+    if (-not (Test-QuarantineSafe)) { [void]Show-MsgBox @('隔离区根目录是链接或不可信，已拒绝清理（防残留/备份落到别处）。请先手动检查 ' + $script:QuarantineRoot, '隔离区异常'); return }
     $script:CancelScan = $false; $script:SharedState.Cancel = $false
     $script:BusyDestructive = $true
     Set-ScanButtons $false
@@ -4471,7 +4569,7 @@ function Clean-Selected {
     if ($failed -gt 0) {
         $detailText = ($failDetails | Select-Object -First 12) -join "`n"
         if ($failDetails.Count -gt 12) { $detailText += "`n……还有 $($failDetails.Count - 12) 项，详见日志" }
-        [void][System.Windows.Forms.MessageBox]::Show(
+        [void]Show-MsgBox @(
             "有 $failed 项没删掉，原因如下：`n`n$detailText`n`n这些多半是被正在运行的软件或系统服务占用，关掉对应软件、或重启电脑后再清一次就行，不用担心。",
             '有几项没删掉', 'OK', 'Information')
     }
@@ -5112,12 +5210,12 @@ function Scan-NetworkFix {
 }
 
 function Invoke-ComponentCleanup {
-    $r = [System.Windows.Forms.MessageBox]::Show(
+    $r = Show-MsgBox @(
         'WinSxS 组件清理会删除被新补丁替代的旧组件，释放 C 盘空间，但之后不能卸载已装的更新。可能跑十几分钟。确定继续吗？',
         '组件清理', [System.Windows.Forms.MessageBoxButtons]::YesNo, [System.Windows.Forms.MessageBoxIcon]::Warning, [System.Windows.Forms.MessageBoxDefaultButton]::Button2)
     if ($r -ne 'Yes') { return @{ Ok = $false; Msg = '已取消组件清理，没跑 DISM，不算修复成功' } }
     if (-not (Test-IsAdmin)) {
-        [void][System.Windows.Forms.MessageBox]::Show('组件清理需要管理员权限，请先点「管理员重启」。', '组件清理')
+        [void]Show-MsgBox @('组件清理需要管理员权限，请先点「管理员重启」。', '组件清理')
         return @{ Ok = $false; Msg = '组件清理需要管理员权限，没跑 DISM，不算修复成功' }
     }
     $before = (Get-CimInstance Win32_LogicalDisk -Filter "DeviceID='$env:SystemDrive'" -Property FreeSpace).FreeSpace
@@ -5131,12 +5229,12 @@ function Invoke-ComponentCleanup {
     } finally {
         if (-not $wasBusy) { Set-ScanButtons $true; $script:BusyDestructive = $false; $script:CancelScan = $false; $script:SharedState.Cancel = $false }
     }
-    if ($compCode -ne 0 -and $compCode -ne 3010) { Set-Status "组件清理没成功（DISM 退出码 $compCode），日志在 $log。"; [void][System.Windows.Forms.MessageBox]::Show("组件清理没成功（DISM 退出码 $compCode），日志在 $log。", '组件清理'); return @{ Ok = $false; Msg = "组件清理没成功（DISM 退出码 $compCode），日志在 $log" } }
+    if ($compCode -ne 0 -and $compCode -ne 3010) { Set-Status "组件清理没成功（DISM 退出码 $compCode），日志在 $log。"; [void]Show-MsgBox @("组件清理没成功（DISM 退出码 $compCode），日志在 $log。", '组件清理'); return @{ Ok = $false; Msg = "组件清理没成功（DISM 退出码 $compCode），日志在 $log" } }
     $after = (Get-CimInstance Win32_LogicalDisk -Filter "DeviceID='$env:SystemDrive'" -Property FreeSpace).FreeSpace
     $freed = [Math]::Max([long]0, [long]$after - [long]$before)
     Write-Log "WinSxS 组件清理完成 释放约 $freed 日志 $log"
     Set-Status "组件清理完成，C 盘释放约 $(Format-Size $freed)，日志在 $log。"
-    [void][System.Windows.Forms.MessageBox]::Show("组件清理完成，C 盘释放约 $(Format-Size $freed)。", '组件清理')
+    [void]Show-MsgBox @("组件清理完成，C 盘释放约 $(Format-Size $freed)。", '组件清理')
     return @{ Ok = $true; Msg = "WinSxS 组件清理完成，C 盘释放约 $(Format-Size $freed)，日志在 $log" }
 }
 
@@ -5853,7 +5951,7 @@ function Invoke-OneFix([string]$code) {
         '^FixRestorePoint$' {
             if (-not (Test-IsAdmin)) { throw '创建还原点需要管理员权限，请先点「管理员重启」' }
             Enable-ComputerRestore -Drive $env:SystemDrive -Confirm:$false -ErrorAction SilentlyContinue
-            Checkpoint-Computer -Description 'XiaoyuCleaner 修复前创建' -RestorePointType MODIFY_SETTINGS -Confirm:$false -ErrorAction Stop
+            Invoke-CheckpointWithPump 'XiaoyuCleaner 修复前创建'
             return '系统还原点创建完成'
         }
         '^FixPrintJobs$' {
@@ -6095,7 +6193,7 @@ function Invoke-OneFix([string]$code) {
         }
         '^UninstallApp:(.+)$' {
             $cmd = ConvertFrom-B64 $Matches[1]
-            $uc = [System.Windows.Forms.MessageBox]::Show("将以当前权限运行注册表里的卸载命令：`n`n$cmd`n`n不是这个软件的官方卸载程序就点「否」。继续吗？", '确认卸载命令', [System.Windows.Forms.MessageBoxButtons]::YesNo, [System.Windows.Forms.MessageBoxIcon]::Warning, [System.Windows.Forms.MessageBoxDefaultButton]::Button2)
+            $uc = Show-MsgBox @("将以当前权限运行注册表里的卸载命令：`n`n$cmd`n`n不是这个软件的官方卸载程序就点「否」。继续吗？", '确认卸载命令', [System.Windows.Forms.MessageBoxButtons]::YesNo, [System.Windows.Forms.MessageBoxIcon]::Warning, [System.Windows.Forms.MessageBoxDefaultButton]::Button2)
             if ($uc -ne 'Yes') { throw '已取消卸载' }
             Start-Process -FilePath (Join-Path $env:SystemRoot 'System32\cmd.exe') -ArgumentList '/c', $cmd
             return '已调起官方卸载程序，按它的窗口走完；卸完点「只扫卸载残留」清理残留'
@@ -6219,7 +6317,7 @@ function Invoke-OneFix([string]$code) {
             $stamp = (Get-Date -Format 'yyyyMMdd-HHmmss') + '-' + [Guid]::NewGuid().ToString('N').Substring(0,8)  # v87 备份名唯一, 同秒重跑不覆盖
             if (Test-Path -LiteralPath $destPath) { $destPath = $destPath + '-' + $stamp }
             if ($destPath.StartsWith($srcPath + '\', [StringComparison]::OrdinalIgnoreCase)) { throw '目标在源目录里面，已拒绝' }
-            $confirm = [System.Windows.Forms.MessageBox]::Show(
+            $confirm = Show-MsgBox @(
                 "确定搬家吗？`n`n从：$srcPath`n到：$destPath`n大小约 $(Format-Size ([long]$srcStats.Size))，共 $($srcStats.Count) 个文件。`n`n先复制并校验，校验通过才把原位置换成联接，软件照常打开。备份记录写到 XiaoyuCleaner-move-backup.txt，可回滚。搬前确认对应软件已关。", '确认搬家', [System.Windows.Forms.MessageBoxButtons]::YesNo, [System.Windows.Forms.MessageBoxIcon]::Warning, [System.Windows.Forms.MessageBoxDefaultButton]::Button2)
             if ($confirm -ne 'Yes') { throw '已取消搬家' }
             if (-not (Test-Path -LiteralPath $destParent)) { New-Item -ItemType Directory -Path $destParent -Force | Out-Null }
@@ -6265,7 +6363,7 @@ function Invoke-OneFix([string]$code) {
             $destParent = Join-Path $destDrive '小鱼搬家\大文件'
             $destFile = Join-Path $destParent $fileInfo.Name
             if (Test-Path -LiteralPath $destFile) { $destFile = Join-Path $destParent ($fileInfo.BaseName + '-' + (Get-Date -Format 'yyyyMMdd-HHmmss') + $fileInfo.Extension) }
-            $confirm = [System.Windows.Forms.MessageBox]::Show(
+            $confirm = Show-MsgBox @(
                 "确定搬这个大文件吗？`n`n从：$srcFile`n到：$destFile`n大小 $(Format-Size ([long]$fileInfo.Length))。复制并哈希校验通过才删源文件。", '确认搬家', [System.Windows.Forms.MessageBoxButtons]::YesNo, [System.Windows.Forms.MessageBoxIcon]::Warning, [System.Windows.Forms.MessageBoxDefaultButton]::Button2)
             if ($confirm -ne 'Yes') { throw '已取消搬家' }
             if (-not (Test-Path -LiteralPath $destParent)) { New-Item -ItemType Directory -Path $destParent -Force | Out-Null }
@@ -6322,7 +6420,7 @@ function Invoke-OneFix([string]$code) {
             if (-not $srcDir.StartsWith($backupRoot + '\', [StringComparison]::OrdinalIgnoreCase)) { throw '只能回滚小鱼备份目录里的驱动，已拒绝' }
             if (-not (Test-Path -LiteralPath $srcDir)) { throw '备份目录不存在了' }
             if (-not (Test-IsAdmin)) { throw '回滚驱动要管理员权限，请先点「管理员重启」' }
-            $confirm = [System.Windows.Forms.MessageBox]::Show(
+            $confirm = Show-MsgBox @(
                 "确定装回这批备份驱动吗？`n`n$srcDir`n`n会覆盖当前驱动，装错可能黑屏/没声音。先确认这是这台机器的备份。", '确认回滚驱动', [System.Windows.Forms.MessageBoxButtons]::YesNo, [System.Windows.Forms.MessageBoxIcon]::Warning, [System.Windows.Forms.MessageBoxDefaultButton]::Button2)
             if ($confirm -ne 'Yes') { throw '已取消回滚' }
             $log = Join-Path $env:TEMP ('XiaoyuCleaner-driverrestore-' + (Get-Date -Format 'yyyyMMdd-HHmmss') + '.log')
@@ -6349,7 +6447,7 @@ function Invoke-OneFix([string]$code) {
             throw "$label 没成功（退出码 $code），可能 Defender 被火绒接管让位，用火绒扫。日志在 $log"
         }
         '^FixDefenderUpdate$' {
-            try { Update-MpSignature -ErrorAction Stop; return 'Defender 病毒库已更新' }
+            try { [void](Invoke-BackgroundWithPump { Update-MpSignature -ErrorAction Stop } '正在更新 Defender 病毒库' 600); return 'Defender 病毒库已更新' }
             catch { throw "病毒库更新失败（可能被火绒接管或网络问题）：$($_.Exception.Message)" }
         }
         '^FixNetSpeed$' {
@@ -6357,7 +6455,12 @@ function Invoke-OneFix([string]$code) {
             try {
                 Set-Status '正在测速：下载约 25MB……'; Pump-UI
                 $sw = [Diagnostics.Stopwatch]::StartNew()
-                Invoke-WebRequest -Uri 'https://speed.cloudflare.com/__down?bytes=25000000' -OutFile $tmp -UseBasicParsing -TimeoutSec 120 -ErrorAction Stop
+                # v0.02 测速改curl子进程+进度泵: 以前Invoke-WebRequest在界面线程同步下120秒, 窗口假死最小化回不来
+                $curl = Join-Path $env:SystemRoot 'System32\curl.exe'
+                if (-not (Test-Path -LiteralPath $curl)) { throw '系统自带 curl.exe 不存在，测速跳过（不影响其它修复）' }
+                $speedLog = $tmp + '.log'
+                $curlCode = Invoke-ProcessWithProgress $curl @('-L','--max-time','120','-o',$tmp,'https://speed.cloudflare.com/__down?bytes=25000000') '下载测速' $speedLog '' 130 'UTF8'
+                if ($curlCode -ne 0) { throw "测速下载失败（curl 退出码 $curlCode），网络或代理问题，稍后再试" }
                 $sw.Stop()
                 $bytes = (Get-Item -LiteralPath $tmp).Length
                 $mbps = [Math]::Round(($bytes * 8) / $sw.Elapsed.TotalSeconds / 1MB, 1)
@@ -6543,7 +6646,7 @@ function Invoke-SysRepair {
     }
     $checked = $entries  # v84 直接用 ArrayList(Count/索引/foreach 都够), 不再转 object[]
     if ($checked.Count -eq 0) {
-        try { [void][System.Windows.Forms.MessageBox]::Show('先在检测/开机加速/软件卸载等列表里勾选要修复的项，再点这个按钮。', '修复已勾选异常') } catch { }
+        try { [void]Show-MsgBox @('先在检测/开机加速/软件卸载等列表里勾选要修复的项，再点这个按钮。', '修复已勾选异常') } catch { }
         return
     }
     $stage = '生成确认清单'
@@ -6553,7 +6656,7 @@ function Invoke-SysRepair {
         try { $desc = Get-FixDescription $cent.Code } catch { }
         [void]$lines.Add('· ' + $cent.Name + '：' + $desc)
     }
-    $r = [System.Windows.Forms.MessageBox]::Show(
+    $r = Show-MsgBox @(
         ("确定修复已勾选的 $($checked.Count) 项吗？`n`n" + ($lines -join "`n") + "`n`n修复前会先尝试创建系统还原点。"),
         '确认修复', [System.Windows.Forms.MessageBoxButtons]::YesNo, [System.Windows.Forms.MessageBoxIcon]::Question, [System.Windows.Forms.MessageBoxDefaultButton]::Button2)
     if ($r -ne 'Yes') { return }
@@ -6565,16 +6668,16 @@ function Invoke-SysRepair {
             try { Set-ProgressPercent 2 '约2%'; Set-Status '修复总进度约2%（估算）· 修复前正在创建系统还原点……'; Pump-UI } catch { }
             try {
                 Enable-ComputerRestore -Drive $env:SystemDrive -Confirm:$false -ErrorAction SilentlyContinue
-                Checkpoint-Computer -Description 'XiaoyuCleaner 修复前' -RestorePointType MODIFY_SETTINGS -Confirm:$false -ErrorAction Stop
+                Invoke-CheckpointWithPump 'XiaoyuCleaner 修复前'
                 try { Write-Log '修复前还原点创建完成' } catch { }
             } catch {
-                $r2 = [System.Windows.Forms.MessageBox]::Show(
+                $r2 = Show-MsgBox @(
                     "还原点创建失败：$($_.Exception.Message)`n`n没有还原点兜底，还继续修复吗？",
                     '还原点失败', [System.Windows.Forms.MessageBoxButtons]::YesNo, [System.Windows.Forms.MessageBoxIcon]::Warning, [System.Windows.Forms.MessageBoxDefaultButton]::Button2)
                 if ($r2 -ne 'Yes') { try { Set-Status '已取消修复。' } catch { }; return }
             }
         } else {
-            $r3 = [System.Windows.Forms.MessageBox]::Show(
+            $r3 = Show-MsgBox @(
                 '当前不是管理员模式，建不了还原点，部分修复（服务/系统开关）也会失败。建议先管理员重启。`n`n点「是」照样修，点「否」取消。',
                 '不是管理员模式', [System.Windows.Forms.MessageBoxButtons]::YesNo, [System.Windows.Forms.MessageBoxIcon]::Warning, [System.Windows.Forms.MessageBoxDefaultButton]::Button2)
             if ($r3 -ne 'Yes') { try { Set-Status '已取消修复。' } catch { }; return }
@@ -6687,7 +6790,7 @@ function Invoke-SysRepair {
     if ($guideList.Count -gt 0) { $summary += "`n`n已打开引导（不算修复成功，手动处理完再复检）：`n" + ($guideList -join "`n") }
     if ($failList.Count -gt 0) { $summary += "`n`n失败：`n" + ($failList -join "`n") }
     try { $script:RepairDone = $checked.Count; Set-ProgressPercent 100 '100%'; Set-Status "修复总进度 100% · 修复完成：成功 $($okList.Count) 项，失败 $($failList.Count) 项$(if ($guideList.Count -gt 0) { "，引导 $($guideList.Count) 项不算成功" })。" } catch { }
-    try { [void][System.Windows.Forms.MessageBox]::Show($summary, '修复结果') }
+    try { [void]Show-MsgBox @($summary, '修复结果') }
     catch { try { Write-Log ("修复结果弹窗失败(结果已记日志): " + $_.Exception.Message) } catch { } }
     $stage = '自动复检'
     try {
@@ -6805,13 +6908,13 @@ $btnIgnore.Add_Click({
 })
 $btnRestore.Add_Click({
     if (-not (Test-IsAdmin)) {
-        [void][System.Windows.Forms.MessageBox]::Show('创建还原点需要管理员权限，请先点「管理员重启」。', '小鱼电脑清理')
+        [void]Show-MsgBox @('创建还原点需要管理员权限，请先点「管理员重启」。', '小鱼电脑清理')
         return
     }
     Set-Status '正在创建系统还原点……'
     try {
         Enable-ComputerRestore -Drive $env:SystemDrive -Confirm:$false -ErrorAction SilentlyContinue
-        Checkpoint-Computer -Description 'XiaoyuCleaner 手动创建' -RestorePointType MODIFY_SETTINGS -Confirm:$false -ErrorAction Stop
+        Invoke-CheckpointWithPump 'XiaoyuCleaner 手动创建'
         Set-Status '系统还原点创建完成。'
     } catch {
         Set-Status "还原点创建失败：$($_.Exception.Message)"
@@ -6875,7 +6978,7 @@ $btnNetFix.Add_Click({ Start-BackgroundScan 'Scan-NetworkFix' $null })
 
 # v89 工具箱深挖功能(联想/微软管家同类, 只做安全可逆的)
 $btnTaskbarFix.Add_Click({
-    $r = [System.Windows.Forms.MessageBox]::Show('任务栏修复会重启资源管理器（任务栏和桌面图标会闪一下，打开的文件夹窗口会关），不删文件。确定吗？','任务栏修复',[System.Windows.Forms.MessageBoxButtons]::YesNo,[System.Windows.Forms.MessageBoxIcon]::Question,[System.Windows.Forms.MessageBoxDefaultButton]::Button2)
+    $r = Show-MsgBox @('任务栏修复会重启资源管理器（任务栏和桌面图标会闪一下，打开的文件夹窗口会关），不删文件。确定吗？','任务栏修复',[System.Windows.Forms.MessageBoxButtons]::YesNo,[System.Windows.Forms.MessageBoxIcon]::Question,[System.Windows.Forms.MessageBoxDefaultButton]::Button2)
     if ($r -ne 'Yes') { return }
     try {
         Stop-Process -Name explorer -Force -Confirm:$false -ErrorAction Stop
@@ -6976,7 +7079,7 @@ $btnDnsBest.Add_Click({
     $best = $null; foreach ($r in $results) { if ($r.Ms -ge 0 -and (-not $best -or $r.Ms -lt $best.Ms)) { $best = $r } }
     if (-not $best) { Set-Status 'DNS 全 ping 不通，没改任何设置。网络本身可能有问题，先用断网修复。'; return }
     if (-not (Test-IsAdmin)) { Set-Status "最快是 $($best.Name)（$($best.Ms)ms）。改 DNS 要管理员，先点「管理员重启」再来测。"; return }
-    $r2 = [System.Windows.Forms.MessageBox]::Show("最快 DNS：$($best.Name)，平均 $($best.Ms)ms。`n把当前上网网卡的 DNS 改成它吗？旧值会记进日志，可在断网修复里恢复自动。",'DNS优选',[System.Windows.Forms.MessageBoxButtons]::YesNo,[System.Windows.Forms.MessageBoxIcon]::Question,[System.Windows.Forms.MessageBoxDefaultButton]::Button2)
+    $r2 = Show-MsgBox @("最快 DNS：$($best.Name)，平均 $($best.Ms)ms。`n把当前上网网卡的 DNS 改成它吗？旧值会记进日志，可在断网修复里恢复自动。",'DNS优选',[System.Windows.Forms.MessageBoxButtons]::YesNo,[System.Windows.Forms.MessageBoxIcon]::Question,[System.Windows.Forms.MessageBoxDefaultButton]::Button2)
     if ($r2 -ne 'Yes') { Set-Status '没改 DNS。'; return }
     try {
         $ad = Get-NetAdapter -ErrorAction Stop | Where-Object { $_.Status -eq 'Up' } | Select-Object -First 1
@@ -7025,7 +7128,7 @@ $btnBadLnk.Add_Click({
     }
     Sort-Rows; Update-EmptyHint
     if ($bad.Count -eq 0) { Set-Status '桌面和开始菜单没有无效快捷方式。'; return }
-    $r = [System.Windows.Forms.MessageBox]::Show("找到 $($bad.Count) 个无效快捷方式（目标已不存在）。删掉它们吗？删前会备份到隔离区，可恢复。",'无效快捷方式',[System.Windows.Forms.MessageBoxButtons]::YesNo,[System.Windows.Forms.MessageBoxIcon]::Question,[System.Windows.Forms.MessageBoxDefaultButton]::Button2)
+    $r = Show-MsgBox @("找到 $($bad.Count) 个无效快捷方式（目标已不存在）。删掉它们吗？删前会备份到隔离区，可恢复。",'无效快捷方式',[System.Windows.Forms.MessageBoxButtons]::YesNo,[System.Windows.Forms.MessageBoxIcon]::Question,[System.Windows.Forms.MessageBoxDefaultButton]::Button2)
     if ($r -ne 'Yes') { Set-Status "找到 $($bad.Count) 个无效快捷方式，没删。"; return }
     $bak = Join-Path $script:QuarantineRoot ('badlnk-' + (Get-Date -Format 'yyyyMMdd-HHmmss'))
     $done=0
@@ -7049,13 +7152,13 @@ $btnDesktopTidy.Add_Click({
 $btnShred.Add_Click({
     $dlg = New-Object System.Windows.Forms.OpenFileDialog
     $dlg.Title = '选要粉碎的文件（覆写后删除，不可恢复）'
-    if ($dlg.ShowDialog() -ne 'OK') { return }
+    Restore-MainWindow; if ($dlg.ShowDialog($form) -ne 'OK') { return }
     $p = $dlg.FileName
-    if ((Test-ProtectedPath $p) -or (Test-DangerousPath $p)) { [void][System.Windows.Forms.MessageBox]::Show('这是系统受保护路径，已拒绝粉碎。','文件粉碎'); return }
+    if ((Test-ProtectedPath $p) -or (Test-DangerousPath $p)) { [void]Show-MsgBox @('这是系统受保护路径，已拒绝粉碎。','文件粉碎'); return }
     $fi = Get-Item -LiteralPath $p -Force -ErrorAction SilentlyContinue
     if (-not $fi -or $fi.PSIsContainer) { Set-Status '没选到文件。'; return }
-    if ($fi.Length -gt 2GB) { [void][System.Windows.Forms.MessageBox]::Show('文件超过 2GB，粉碎太慢，已拒绝。先确认是不是选错了。','文件粉碎'); return }
-    $r = [System.Windows.Forms.MessageBox]::Show("粉碎这个文件？`n$p`n大小 $(Format-Size ([long]$fi.Length))`n`n会先随机覆写再删除，不可恢复，也不在隔离区。",'文件粉碎',[System.Windows.Forms.MessageBoxButtons]::YesNo,[System.Windows.Forms.MessageBoxIcon]::Warning,[System.Windows.Forms.MessageBoxDefaultButton]::Button2)
+    if ($fi.Length -gt 2GB) { [void]Show-MsgBox @('文件超过 2GB，粉碎太慢，已拒绝。先确认是不是选错了。','文件粉碎'); return }
+    $r = Show-MsgBox @("粉碎这个文件？`n$p`n大小 $(Format-Size ([long]$fi.Length))`n`n会先随机覆写再删除，不可恢复，也不在隔离区。",'文件粉碎',[System.Windows.Forms.MessageBoxButtons]::YesNo,[System.Windows.Forms.MessageBoxIcon]::Warning,[System.Windows.Forms.MessageBoxDefaultButton]::Button2)
     if ($r -ne 'Yes') { return }
     try {
         $fs = [IO.File]::Open($p,'Open','Write','None')
@@ -7102,11 +7205,11 @@ $btnRestorePts.Add_Click({
 $btnSchedClean.Add_Click({
     $exists = $null; try { $exists = Get-ScheduledTask -TaskName 'XiaoyuCleanerWeekly' -ErrorAction Stop } catch { }
     if ($exists) {
-        $r=[System.Windows.Forms.MessageBox]::Show('每周定时清理已开启。关掉它吗？','定时清理',[System.Windows.Forms.MessageBoxButtons]::YesNo,[System.Windows.Forms.MessageBoxIcon]::Question,[System.Windows.Forms.MessageBoxDefaultButton]::Button2)
+        $r=Show-MsgBox @('每周定时清理已开启。关掉它吗？','定时清理',[System.Windows.Forms.MessageBoxButtons]::YesNo,[System.Windows.Forms.MessageBoxIcon]::Question,[System.Windows.Forms.MessageBoxDefaultButton]::Button2)
         if ($r -eq 'Yes') { try { Unregister-ScheduledTask -TaskName 'XiaoyuCleanerWeekly' -Confirm:$false -ErrorAction Stop; Set-Status '定时清理已关。' } catch { Set-Status "关定时清理没成：$($_.Exception.Message)" } }
         return
     }
-    $r=[System.Windows.Forms.MessageBox]::Show('开启每周日凌晨3点自动打开小鱼清理吗？只打开不自动删，删什么仍由你勾选确认。','定时清理',[System.Windows.Forms.MessageBoxButtons]::YesNo,[System.Windows.Forms.MessageBoxIcon]::Question,[System.Windows.Forms.MessageBoxDefaultButton]::Button2)
+    $r=Show-MsgBox @('开启每周日凌晨3点自动打开小鱼清理吗？只打开不自动删，删什么仍由你勾选确认。','定时清理',[System.Windows.Forms.MessageBoxButtons]::YesNo,[System.Windows.Forms.MessageBoxIcon]::Question,[System.Windows.Forms.MessageBoxDefaultButton]::Button2)
     if ($r -ne 'Yes') { return }
     try {
         $bat = $env:XIAOYU_BAT; if (-not $bat) { $bat = Join-Path $env:USERPROFILE 'Desktop\XiaoyuCleaner.bat' }
@@ -7154,7 +7257,7 @@ $btnUsbEject.Add_Click({
     foreach ($v in $vols) { Add-Row 'U盘' "$($v.DeviceID) $($v.VolumeName)" '' ([long]$v.Size) "可用 $(Format-Size ([long]$v.FreeSpace))" $false 'None' '' }
     Sort-Rows; Update-EmptyHint
     if ($vols.Count -eq 0) { Set-Status '没插U盘/移动盘。'; return }
-    $r=[System.Windows.Forms.MessageBox]::Show("安全弹出 $($vols[0].DeviceID) 吗？有文件正在拷贝会失败，先关掉占用它的窗口。",'U盘弹出',[System.Windows.Forms.MessageBoxButtons]::YesNo,[System.Windows.Forms.MessageBoxIcon]::Question,[System.Windows.Forms.MessageBoxDefaultButton]::Button2)
+    $r=Show-MsgBox @("安全弹出 $($vols[0].DeviceID) 吗？有文件正在拷贝会失败，先关掉占用它的窗口。",'U盘弹出',[System.Windows.Forms.MessageBoxButtons]::YesNo,[System.Windows.Forms.MessageBoxIcon]::Question,[System.Windows.Forms.MessageBoxDefaultButton]::Button2)
     if ($r -ne 'Yes') { return }
     try { $shell=New-Object -ComObject Shell.Application; $shell.Namespace(17).ParseName($vols[0].DeviceID).InvokeVerb('Eject'); Set-Status '已请求安全弹出，等系统提示再拔。' } catch { Set-Status "弹出没成：$($_.Exception.Message)" }
 })
@@ -7163,7 +7266,7 @@ $btnPwdGen.Add_Click({
     $rng=[Security.Cryptography.RandomNumberGenerator]::Create(); $bytes=New-Object byte[] 20; $rng.GetBytes($bytes)
     $pwd=-join ($bytes | ForEach-Object { $chars[$_ % $chars.Length] })
     try { [System.Windows.Forms.Clipboard]::SetText($pwd) } catch { }
-    [void][System.Windows.Forms.MessageBox]::Show("生成的20位强密码已复制到剪贴板（不保存不联网）：`n`n$pwd`n`n粘贴到密码管理器后记得清剪贴板。",'密码生成')
+    [void]Show-MsgBox @("生成的20位强密码已复制到剪贴板（不保存不联网）：`n`n$pwd`n`n粘贴到密码管理器后记得清剪贴板。",'密码生成')
     Set-Status '强密码已生成并复制（本地生成，没保存）。'
 })
 $btnTimeline.Add_Click({
@@ -7176,7 +7279,7 @@ $btnDiskRepair.Add_Click({
     Show-Page 'Toolbox'; $list.Items.Clear(); $script:SeenRows.Clear()
     try { foreach ($d in @(Get-PhysicalDisk -ErrorAction Stop)) { Add-Row '磁盘健康' ([string]$d.FriendlyName) '' ([long]$d.Size) "健康 $($d.HealthStatus) 介质 $($d.MediaType)" $false 'None' '' } } catch { }
     Sort-Rows; Update-EmptyHint
-    $r=[System.Windows.Forms.MessageBox]::Show('对C盘跑只读磁盘检查（chkdsk，不修复不重启，可能几分钟）吗？','磁盘修复',[System.Windows.Forms.MessageBoxButtons]::YesNo,[System.Windows.Forms.MessageBoxIcon]::Question,[System.Windows.Forms.MessageBoxDefaultButton]::Button2)
+    $r=Show-MsgBox @('对C盘跑只读磁盘检查（chkdsk，不修复不重启，可能几分钟）吗？','磁盘修复',[System.Windows.Forms.MessageBoxButtons]::YesNo,[System.Windows.Forms.MessageBoxIcon]::Question,[System.Windows.Forms.MessageBoxDefaultButton]::Button2)
     if ($r -ne 'Yes') { Set-Status '磁盘健康列完，没跑检查。'; return }
     Set-Status '正在只读检查C盘……'; Pump-UI
     try { $out=& chkdsk C: 2>&1 | Out-String; $tail=(($out -split "`n") | Select-Object -Last 6) -join ' '; Add-Row '磁盘修复' 'chkdsk C: 结果' '' 0 $tail $false 'None' ''; Write-Log "chkdsk只读: $tail" } catch { Add-Row '磁盘修复' '检查没成' '' 0 $_.Exception.Message $false 'None' '' }
@@ -7191,7 +7294,7 @@ $btnSysSwitches.Add_Click({
     } catch { }
     Add-Row '系统开关' '存储感知/截图/录音/计算器' '' 0 '点确定打开系统设置存储页；截图Win+Shift+S、录音机和计算器在开始菜单' $false 'None' ''
     Sort-Rows; Update-EmptyHint
-    $r=[System.Windows.Forms.MessageBox]::Show('把文件扩展名显示出来吗？（防把.exe看成图片，可逆，在资源管理器选项里能改回）','系统开关',[System.Windows.Forms.MessageBoxButtons]::YesNo,[System.Windows.Forms.MessageBoxIcon]::Question,[System.Windows.Forms.MessageBoxDefaultButton]::Button2)
+    $r=Show-MsgBox @('把文件扩展名显示出来吗？（防把.exe看成图片，可逆，在资源管理器选项里能改回）','系统开关',[System.Windows.Forms.MessageBoxButtons]::YesNo,[System.Windows.Forms.MessageBoxIcon]::Question,[System.Windows.Forms.MessageBoxDefaultButton]::Button2)
     if ($r -eq 'Yes') { try { Set-ItemProperty $adv -Name HideFileExt -Value 0 -ErrorAction Stop; Write-Log '系统开关: 显示扩展名'; Set-Status '已显示文件扩展名，重启资源管理器或重开文件夹生效。' } catch { Set-Status "改开关没成：$($_.Exception.Message)" } }
     else { Set-Status '系统开关列完，没改。' }
 })
@@ -7217,8 +7320,8 @@ $btnEmptyQ.Add_Click({
         Set-Status '隔离区是空的，没有待彻底删除的残留。'
         return
     }
-    if (-not (Test-QuarantineSafe)) { [void][System.Windows.Forms.MessageBox]::Show('隔离区根目录是链接或不可信，已拒绝清空（防删到链接指向的资料）。请手动检查 ' + $script:QuarantineRoot, '隔离区异常'); return }
-    $r = [System.Windows.Forms.MessageBox]::Show(
+    if (-not (Test-QuarantineSafe)) { [void]Show-MsgBox @('隔离区根目录是链接或不可信，已拒绝清空（防删到链接指向的资料）。请手动检查 ' + $script:QuarantineRoot, '隔离区异常'); return }
+    $r = Show-MsgBox @(
         "隔离区：$script:QuarantineRoot`n里面有约 $(Format-Size $qSize) 已隔离的残留。`n`n彻底删除后不可恢复，空间才会真正释放。确定电脑用着没问题再删。`n`n确定彻底删除吗？",
         '彻底删除隔离区', [System.Windows.Forms.MessageBoxButtons]::YesNo, [System.Windows.Forms.MessageBoxIcon]::Warning, [System.Windows.Forms.MessageBoxDefaultButton]::Button2)
     if ($r -ne 'Yes') { return }
@@ -7235,7 +7338,7 @@ $btnEmptyQ.Add_Click({
 })
 $btnAdmin.Add_Click({
     if (Test-IsAdmin) {
-        [void][System.Windows.Forms.MessageBox]::Show('已经是管理员模式了。', '小鱼电脑清理')
+        [void]Show-MsgBox @('已经是管理员模式了。', '小鱼电脑清理')
     } else {
         try {
         if ($env:XIAOYU_BAT -and (Test-Path -LiteralPath $env:XIAOYU_BAT)) {
@@ -7700,6 +7803,7 @@ function Start-SilentUpdateCheck {
 }
 
 $form.Add_Shown({
+    $script:MainShown = $true
     $script:DeferUpdateTimer = New-Object System.Windows.Forms.Timer
     $script:DeferUpdateTimer.Interval = 1200
     $script:DeferUpdateTimer.Add_Tick({
@@ -7711,7 +7815,7 @@ $form.Add_Shown({
 
 Write-Log '程序启动'
 if (-not (Test-IsAdmin)) {
-    $ar = [System.Windows.Forms.MessageBox]::Show(
+    $ar = Show-MsgBox @(
         "建议先用普通模式扫一遍、看报告，确认要清系统缓存/服务残留时再管理员重启。管理员模式误判时破坏面更大。`n`n点「是」以管理员身份重新打开，点「否」普通模式继续（推荐先普通）。",
         '小鱼电脑清理', [System.Windows.Forms.MessageBoxButtons]::YesNo, [System.Windows.Forms.MessageBoxIcon]::Question, [System.Windows.Forms.MessageBoxDefaultButton]::Button2)
     if ($ar -eq 'Yes') {
@@ -7729,7 +7833,7 @@ if (-not (Test-IsAdmin)) {
 $form.Add_FormClosing({
     param($s2,$e)
     if ($script:BusyDestructive) {
-        $cr = [System.Windows.Forms.MessageBox]::Show('正在清理/修复，中途关窗可能留下半成品。确定要关吗？', '正在忙', [System.Windows.Forms.MessageBoxButtons]::YesNo, [System.Windows.Forms.MessageBoxIcon]::Warning, [System.Windows.Forms.MessageBoxDefaultButton]::Button2)
+        $cr = Show-MsgBox @('正在清理/修复，中途关窗可能留下半成品。确定要关吗？', '正在忙', [System.Windows.Forms.MessageBoxButtons]::YesNo, [System.Windows.Forms.MessageBoxIcon]::Warning, [System.Windows.Forms.MessageBoxDefaultButton]::Button2)
         if ($cr -ne 'Yes') { $e.Cancel = $true }
     } elseif ($script:ScanPowerShell) {
         $script:SharedState.Cancel = $true
@@ -7742,7 +7846,7 @@ try {
     if ($form.Height -gt $wa.Height) { $form.Height = $wa.Height }
     if ($form.MinimumSize.Width -gt $wa.Width -or $form.MinimumSize.Height -gt $wa.Height) { $form.MinimumSize = New-Object System.Drawing.Size([Math]::Min(920,$wa.Width), [Math]::Min(680,$wa.Height)) }
 } catch { }
-try { Layout-Responsive } catch { }
+try { Layout-Responsive -Force } catch { }
 Show-Page 'Home'
 
 # v92 复核补漏(火绒/360/腾讯/联想/微软管家同类, 只读或引导, 不改系统)
@@ -7767,11 +7871,15 @@ $btnVulnList.Add_Click({
     try {
         $mp = Get-MpComputerStatus -ErrorAction SilentlyContinue
         if ($mp) { Add-Row '漏洞更新' 'Defender病毒库' '' 0 "版本 $($mp.AntivirusSignatureVersion)，更新于 $($mp.AntivirusSignatureLastUpdated)。超过3天没更新去Windows安全中心更新。" $false 'None' '' }
-        $sess = New-Object -ComObject Microsoft.Update.Session
-        $searcher = $sess.CreateUpdateSearcher()
-        $res = $searcher.Search("IsInstalled=0 and IsHidden=0 and Type='Software'")
-        $n = 0
-        foreach ($u in $res.Updates) { $n++; if ($n -le 30) { Add-Row '漏洞更新' ([string]$u.Title) '' 0 "待装更新。去设置-Windows更新安装，本工具不替装补丁防装一半。" $false 'None' '' } }
+        # v0.02 COM更新查询走后台(可达数分钟), 界面只Pump等待不假死
+        $titles = @(Invoke-BackgroundWithPump {
+            $sess = New-Object -ComObject Microsoft.Update.Session
+            $searcher = $sess.CreateUpdateSearcher()
+            $res = $searcher.Search("IsInstalled=0 and IsHidden=0 and Type='Software'")
+            foreach ($u in $res.Updates) { [string]$u.Title }
+        } '正在查待装系统更新' 600)
+        $n = $titles.Count
+        foreach ($t in ($titles | Select-Object -First 30)) { Add-Row '漏洞更新' ([string]$t) '' 0 "待装更新。去设置-Windows更新安装，本工具不替装补丁防装一半。" $false 'None' '' }
         if ($n -eq 0) { Add-Row '漏洞更新' '没查到待装的系统更新' '' 0 '已是最新或更新服务被管家接管。已装更新在工具箱「已装更新」看。' $false 'None' '' }
         Set-Status "漏洞更新清单查完：待装 $n 个（只列不装，去Windows更新装）。"
     } catch { Add-Row '漏洞更新' '查询失败' '' 0 "$($_.Exception.Message)。可去设置-Windows更新手动检查。" $false 'None' ''; Set-Status '漏洞更新查询失败，已记原因。' }
@@ -7819,14 +7927,15 @@ $btnServiceList.Add_Click({
 $btnGlobalSearch.Add_Click({
     try {
         Add-Type -AssemblyName Microsoft.VisualBasic -ErrorAction SilentlyContinue
-        $kw = [Microsoft.VisualBasic.Interaction]::InputBox('输入文件名关键词（在桌面/文档/下载里找，最多列50个）','全局文件搜索','')
+        Restore-MainWindow; $kw = [Microsoft.VisualBasic.Interaction]::InputBox('输入文件名关键词（在桌面/文档/下载里找，最多列50个）','全局文件搜索','')
         if (-not $kw -or -not $kw.Trim()) { return }
         Show-Page 'Toolbox'; $list.Items.Clear(); $script:SeenRows.Clear(); Set-Status "正在找带「$kw」的文件……"; Pump-UI
         $roots = @([Environment]::GetFolderPath('Desktop'),[Environment]::GetFolderPath('MyDocuments'),(Join-Path $env:USERPROFILE 'Downloads'))
         $found = 0
         foreach ($root in $roots) {
             if (-not (Test-Path -LiteralPath $root)) { continue }
-            foreach ($f in (Get-ChildItem -LiteralPath $root -Recurse -File -Force -ErrorAction SilentlyContinue | Where-Object { $_.Name -like "*$kw*" } | Select-Object -First 50)) {
+            $script:SearchSeen = 0
+            foreach ($f in (Get-ChildItem -LiteralPath $root -Recurse -File -Force -ErrorAction SilentlyContinue | Where-Object { $script:SearchSeen++; if (($script:SearchSeen % 500) -eq 0) { Pump-UI }; $_.Name -like "*$kw*" } | Select-Object -First 50)) {
                 Add-Row '全局搜索' $f.Name $f.FullName ([long]$f.Length) "路径 $($f.FullName)，修改 $($f.LastWriteTime)。双击行看详情，去资源管理器打开所在文件夹。" $false 'None' ''
                 $found++; if ($found -ge 50) { break }
             }
@@ -7838,4 +7947,5 @@ $btnGlobalSearch.Add_Click({
 })
 
 
-[void]$form.ShowDialog()
+# v0.02 标准主消息泵代替ShowDialog模态泵: 最小化/还原/任务栏行为与普通桌面程序一致
+[System.Windows.Forms.Application]::Run($form)
