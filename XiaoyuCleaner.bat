@@ -1,6 +1,6 @@
 ﻿@echo off
 chcp 65001 >nul
-title 小鱼电脑清理 v85
+title 小鱼电脑清理 v86
 if not defined XIAOYU_HIDDEN (set "XIAOYU_HIDDEN=1" & start "" /min "%~f0" & exit /b)
 set "XIAOYU_BAT=%~f0"
 echo 正在打开小鱼电脑清理，请稍等一下...
@@ -12,6 +12,7 @@ pause
 :done
 exit /b
 #__PS_START__
+# 小鱼电脑清理 v86（更新提速: 9个更新源并行竞速3秒选最高版本最快源, 不再直连6秒+镜像逐个8秒串行等; 上次成功源缓存优先; 更新包下载单源20秒上限+5秒无数据判卡死立刻换源+最快源自动重试一次; 进度百分比/速度/预计剩余; 校验备份替换不变; 其余功能防线同v85）
 # 小鱼电脑清理 v85（全网学最新版优化: 火绒克制分类/谨慎清理+忽略记住(已有)/高分屏, 微软电脑管家首页总览+智能加速入口+启动项建议开启/可禁用+进程管理, Wise大文件按类型筛选+AI客户端缓存规则+注册表不默认清(已有), CCleaner健康总览, Dism++已装更新只读清单+WinSxS官方清理(已有), LegionZone分类修复(已有); 新增首页总览卡(C盘可用/内存占用/已运行/待重启)+快捷入口(智能加速/已装更新/大文件筛选/断网修复), 工具箱已装更新/断网修复(DNS刷新+Winsock重置默认不勾需重启), 大文件按视频/安装包/压缩包/图片筛选, 启动项给建议, 软件列表标安装日期久未更新提示, 缓存规则补AI客户端等; 其余功能防线同v84, 不降级）
 # 小鱼电脑清理 v84（真修 Argument types do not match/PSEnumerableBinder: 日志证实 v82 前修复在读取勾选项整批抛错, v82 只改了 entries.ToArray 一处, 同类 @() 数组子表达式包混类型集合还剩十余处——@($list.CheckedItems|Where/ForEach) 元素是 ListViewItem 且 Tag 是哈希表、@($list.Items|...)、@($checked|Where/ForEach) 元素是含 Item 的哈希表、Sort-Rows 的 @($list.Items|...)/SubItems 文本颜色字体/@($rows|Sort-Object)、清理/一键清理/忽略按钮同款, PowerShell 5.1 把这类集合转 object[] 时在 PSToObjectArrayBinder 抛错; 本版全路径改 System.Collections.ArrayList + 索引循环逐项 Add, 禁止 @(...|Where/ForEach) 包 ListViewItem/Tag/修复条目混类型集合, entries 直接用 ArrayList 不再 ToArray, Sort-Rows 恢复原行改逐项建 List[ListViewItem] 不再强转数组; 其余功能防线同v83）
 # 小鱼电脑清理 v83（百分比进度: SFC/DISM/winget/安装器/搬家/TRIM/Defender等长任务进度条加粗并在右侧显示百分比数字; 输出有真实百分比就显示真实值, SFC/DISM两步还显示两步合计百分比; 系统没报真实百分比时按已用时间估算并明确标注「约/估算」, 最高估到95%不假装完成, 跑完才100%; 修复显示总进度(已完成项数/总项数+总百分比, 当前项内部进度折算进总进度); 下载改流式下载实时显示已下载/总大小/速度/真实百分比(服务器不给总大小时标注估算), 更新包与微软官方包都走它; 其余功能防线同v82）
@@ -70,7 +71,7 @@ $ConfirmPreference = 'None'
 $script:QuarantineRoot = Join-Path $env:USERPROFILE 'XiaoyuCleanerQuarantine'
 $script:LogFile = Join-Path $env:USERPROFILE 'XiaoyuCleaner.log'
 # v54 版本号单一变量: 以后升级只改这一处, 标题/窗口/更新比对都引用它
-$script:Version = 85
+$script:Version = 86
 # v54 更新源(可配置): 主人 GitHub 仓 raw 地址, 仓里放 XiaoyuCleaner.bat + version.txt(纯数字版本号)
 $script:UpdateBatUrl = 'https://raw.githubusercontent.com/youjjmnb/xiaoyu-cleaner/main/XiaoyuCleaner.bat'
 $script:UpdateVersionUrl = 'https://raw.githubusercontent.com/youjjmnb/xiaoyu-cleaner/main/version.txt'
@@ -396,14 +397,14 @@ function Format-BytesText([long]$bytes) {
     return "$bytes B"
 }
 # v83 流式下载: 实时百分比(有Content-Length是真实值)/已下载大小/速度; 没总大小按时间估算并标注。
-function Invoke-DownloadWithProgress([string]$url, [string]$outFile, [string]$label, [int]$timeoutSec = 600, $headers = $null) {
+function Invoke-DownloadWithProgress([string]$url, [string]$outFile, [string]$label, [int]$timeoutSec = 600, $headers = $null, [int]$stallSec = 0) {
     try { [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12 } catch { }
     $req = [Net.HttpWebRequest]::Create($url)
     $req.Method = 'GET'
     $req.AllowAutoRedirect = $true
     $req.UserAgent = 'XiaoyuCleaner'
-    $req.Timeout = [Math]::Max(10000, $timeoutSec * 1000)
-    $req.ReadWriteTimeout = [Math]::Max(10000, $timeoutSec * 1000)
+    $req.Timeout = [Math]::Min(5000, [Math]::Max(3000, $timeoutSec * 1000))
+    $req.ReadWriteTimeout = if ($stallSec -gt 0) { $stallSec * 1000 } else { [Math]::Max(10000, $timeoutSec * 1000) }
     if ($headers) {
         foreach ($k in $headers.Keys) {
             try { $req.Headers[[string]$k] = [string]$headers[$k] } catch { }
@@ -434,7 +435,8 @@ function Invoke-DownloadWithProgress([string]$url, [string]$outFile, [string]$la
                 if ($total -gt 0) {
                     $pct = [int][Math]::Max(0, [Math]::Min(100, [Math]::Round($doneBytes * 100.0 / $total)))
                     Set-ProgressPercent $pct "$pct%"
-                    Set-Status "$label：$pct% · $(Format-BytesText $doneBytes) / $(Format-BytesText $total) · $speed/s（别关窗口）"
+                    $eta = if ($elapsed -gt 0.2 -and $doneBytes -gt 0) { [int][Math]::Ceiling(($total - $doneBytes) * $elapsed / $doneBytes) } else { 0 }
+                    Set-Status "$label：$pct% · $(Format-BytesText $doneBytes) / $(Format-BytesText $total) · $speed/s · 约剩 $eta 秒（别关窗口）"
                 } else {
                     $pct = Get-EstimatedPercent $elapsed 60
                     Set-ProgressPercent $pct "约$pct%"
@@ -6785,32 +6787,59 @@ function Invoke-UpdateDownload([string]$url, [string]$outFile, [int]$timeoutSec)
     $headers = @{ 'Cache-Control' = 'no-cache, no-store'; 'Pragma' = 'no-cache' }
     if ($outFile) {
         # v83 更新包流式下载带真实百分比
-        [void](Invoke-DownloadWithProgress (Add-CacheBust $url) $outFile '下载更新包' $timeoutSec $headers)
+        [void](Invoke-DownloadWithProgress (Add-CacheBust $url) $outFile '下载更新包' $timeoutSec $headers 5)
         return $null
     }
     return Invoke-WebRequest -Uri (Add-CacheBust $url) -Headers $headers -UseBasicParsing -TimeoutSec $timeoutSec -ErrorAction Stop
 }
+$script:UpdateSourceCache = Join-Path $env:USERPROFILE 'XiaoyuCleaner-update-source.txt'
+function Save-UpdateSource([string]$name) { try { [IO.File]::WriteAllText($script:UpdateSourceCache, $name, [Text.Encoding]::UTF8) } catch { } }
 function Get-RemoteVersionInfo {
-    # 直连->镜像->CDN 依次试, 每源1次(源多, 不在单个源上耗); 返回 @{Version; BatUrl; Source} 或 $null
-    # 某源读到的版本号不比当前新时不立刻报最新: 镜像/CDN 可能缓存旧版, 继续找更高版本, 找到新版即停
-    $lastErr = $null; $best = $null
-    foreach ($pair in (Get-UpdateUrlPairs)) {
+    # v86 并行竞速: 9源同时查, 3秒截止, 取最高版本里最快的; 缓存源结果优先同版本
+    $pairs = Get-UpdateUrlPairs
+    $cached = ''; try { if (Test-Path -LiteralPath $script:UpdateSourceCache) { $cached = [IO.File]::ReadAllText($script:UpdateSourceCache).Trim() } } catch { }
+    $state = [hashtable]::Synchronized(@{ Results = [System.Collections.ArrayList]::Synchronized((New-Object System.Collections.ArrayList)) })
+    $jobs = New-Object System.Collections.ArrayList
+    foreach ($pair in $pairs) {
         try {
-            $timeout = if ($pair.Name -like '直连*') { 6 } else { 8 }
-            $resp = Invoke-UpdateDownload $pair.Version $null $timeout
-            $v = 0
-            if ([int]::TryParse(([string]$resp.Content).Trim().Trim([char]0xFEFF), [ref]$v) -and $v -gt 0) {
-                Write-Log "检查更新: $($pair.Name) 读到 v$v"
-                if (-not $best -or $v -gt $best.Version) { $best = @{ Version = $v; BatUrl = $pair.Bat; Source = $pair.Name } }
-                if ($v -gt $script:Version) { return $best }
-            } else { $lastErr = "$($pair.Name) 版本号读不出来" }
-        } catch {
-            $lastErr = "$($pair.Name) $($_.Exception.Message)"
-            Write-Log "检查更新: $lastErr, 换下一个源"
-        }
+            $rs = [runspacefactory]::CreateRunspace(); $rs.Open()
+            $rs.SessionStateProxy.SetVariable('State', $state)
+            $rs.SessionStateProxy.SetVariable('PairName', [string]$pair.Name)
+            $rs.SessionStateProxy.SetVariable('PairVersion', [string]$pair.Version)
+            $rs.SessionStateProxy.SetVariable('PairBat', [string]$pair.Bat)
+            $ps = [powershell]::Create(); $ps.Runspace = $rs
+            [void]$ps.AddScript({
+                $sw = [Diagnostics.Stopwatch]::StartNew()
+                try {
+                    try { [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12 } catch { }
+                    $sep = if ($PairVersion.Contains('?')) { '&' } else { '?' }
+                    $u = $PairVersion + $sep + 't=' + [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds() + [Guid]::NewGuid().ToString('N').Substring(0,8)
+                    $resp = Invoke-WebRequest -Uri $u -Headers @{ 'Cache-Control'='no-cache, no-store'; 'Pragma'='no-cache' } -UseBasicParsing -TimeoutSec 3 -ErrorAction Stop
+                    $v = 0
+                    if ([int]::TryParse(([string]$resp.Content).Trim().Trim([char]0xFEFF), [ref]$v) -and $v -gt 0) {
+                        [void]$State.Results.Add(@{ Version=$v; BatUrl=$PairBat; Source=$PairName; Ms=[int]$sw.ElapsedMilliseconds })
+                    }
+                } catch { }
+            })
+            [void]$jobs.Add(@{ PS=$ps; RS=$rs; Handle=$ps.BeginInvoke() })
+        } catch { }
     }
-    if ($best) { return $best }
-    Write-Log "检查更新: 直连和镜像都失败 $lastErr"
+    $deadline = [DateTime]::UtcNow.AddSeconds(4)
+    while ([DateTime]::UtcNow -lt $deadline) {
+        $done = $true; foreach ($j in $jobs) { if (-not $j.Handle.IsCompleted) { $done = $false; break } }
+        # 有新版且等满1.5秒给更快源机会即可收工, 不等慢源
+        $hasNew = $false; foreach ($r in @($state.Results)) { if ($r.Version -gt $script:Version) { $hasNew = $true; break } }
+        if ($done -or ($hasNew -and [DateTime]::UtcNow -gt $deadline.AddSeconds(-2.5))) { break }
+        try { Pump-UI } catch { }; Start-Sleep -Milliseconds 100
+    }
+    foreach ($j in $jobs) { try { $j.PS.Stop() } catch { }; try { $j.PS.Dispose() } catch { }; try { $j.RS.Close(); $j.RS.Dispose() } catch { } }
+    $best = $null
+    foreach ($r in @($state.Results)) {
+        Write-Log "检查更新: $($r.Source) 读到 v$($r.Version) ($($r.Ms)ms)"
+        if (-not $best -or $r.Version -gt $best.Version -or ($r.Version -eq $best.Version -and (($r.Source -eq $cached -and $best.Source -ne $cached) -or ($r.Source -eq $cached) -eq ($best.Source -eq $cached) -and $r.Ms -lt $best.Ms))) { $best = $r }
+    }
+    if ($best) { Save-UpdateSource ([string]$best.Source); return $best }
+    Write-Log '检查更新: 并行竞速9源3秒全失败'
     return $null
 }
 function Test-UpdateFile([string]$path, [int]$remote) {
@@ -6881,12 +6910,13 @@ function Invoke-SelfUpdate {
             foreach ($s in $batSources) { if ($s.Bat -eq $pair.Bat) { $seen = $true; break } }
             if (-not $seen) { $batSources += @{ Name = $pair.Name; Bat = $pair.Bat } }
         }
+        $batSources = @($batSources[0]) + $batSources  # v86 最快源先自动重试一次再换源
         foreach ($src in $batSources) {
             if ($downloaded) { break }
             try {
                 Set-Status "发现新版 v$remote（当前 v$($script:Version)），正在下载（$($src.Name)）……"
                 $tmpFile = Join-Path $env:TEMP ('XiaoyuCleaner-update-' + $remote + '-' + [Guid]::NewGuid().ToString('N') + '.bat')
-                Invoke-UpdateDownload $src.Bat $tmpFile 60 | Out-Null
+                Invoke-UpdateDownload $src.Bat $tmpFile 20 | Out-Null
                 Set-Status "v$remote 下载完，正在校验……"
                 if (Test-UpdateFile $tmpFile $remote) { $downloaded = $true; Write-Log "更新包下载校验通过(源 $($src.Name))" }
                 else {
@@ -6898,7 +6928,7 @@ function Invoke-SelfUpdate {
                 Write-Log "下载更新失败(源 $($src.Name)): $($_.Exception.Message), 换下一个源"
                 if ($tmpFile) { Remove-Item -LiteralPath $tmpFile -Force -Confirm:$false -ErrorAction SilentlyContinue; $tmpFile = $null }
             }
-            if (-not $downloaded) { Start-Sleep -Milliseconds 500 }
+            if (-not $downloaded) { Start-Sleep -Milliseconds 200 }
         }
         if (-not $downloaded) {
             Set-Status "新版 v$remote 下载/校验没成功，直连和镜像都试过了，旧版没动。网络好点时再点一次「一键升级」。"
@@ -6996,7 +7026,7 @@ function Start-SilentUpdateCheck {
                 try {
                     $sep = if ($u.Contains('?')) { '&' } else { '?' }
                     $busted = $u + $sep + 't=' + [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds() + [Guid]::NewGuid().ToString('N').Substring(0, 8)
-                    $txt = Invoke-WebRequest -Uri $busted -Headers @{ 'Cache-Control' = 'no-cache, no-store'; 'Pragma' = 'no-cache' } -UseBasicParsing -TimeoutSec 6 -ErrorAction Stop
+                    $txt = Invoke-WebRequest -Uri $busted -Headers @{ 'Cache-Control' = 'no-cache, no-store'; 'Pragma' = 'no-cache' } -UseBasicParsing -TimeoutSec 3 -ErrorAction Stop
                     $v = 0
                     # 读到旧版本号不收工: 镜像/CDN 可能缓存, 继续找更高版本
                     if ([int]::TryParse(([string]$txt.Content).Trim().Trim([char]0xFEFF), [ref]$v) -and $v -gt $UpdateState.Remote) { $UpdateState.Remote = $v }
