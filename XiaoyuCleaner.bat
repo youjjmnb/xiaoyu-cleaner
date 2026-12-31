@@ -1,6 +1,6 @@
 ﻿@echo off
 chcp 65001 >nul
-title 小鱼电脑清理 v88
+title 小鱼电脑清理 v89
 if not defined XIAOYU_HIDDEN (set "XIAOYU_HIDDEN=1" & start "" /min "%~f0" & exit /b)
 set "XIAOYU_BAT=%~f0"
 echo 正在打开小鱼电脑清理，请稍等一下...
@@ -12,6 +12,7 @@ pause
 :done
 exit /b
 #__PS_START__
+# 小鱼电脑清理 v89（学联想/火绒/微软管家更新: 国内镜像排最前并行竞速直连垫底, 启动静默发现新版后台预下载到本地缓存并校验好, 按钮变「一键升级(已预下载)」点一下秒替换重启不再等下载; 预下载跨次启动保留, 校验不过自动删缓存重下; version.txt可带第二行SHA256有则强校验; 不学联想强制静默安装, 只预下载不自动装, 点按钮才装; 工具箱深挖加任务栏修复/默认应用/桌面悬浮球/风扇除尘入口/预下载状态/弹窗拦截清单; 其余功能防线同v88，不降级）
 # 小鱼电脑清理 v88（修最小化后点任务栏打不开: 启动后FreeConsole脱离隐藏控制台, 窗体独占任务栏按钮不再被隐藏黑窗抢走还原; 窗体显式ShowInTaskbar/MinimizeBox/WindowState; 最小化时响应式布局直接跳过不按小尺寸重排按钮卡片, 还原时重排+重绘+激活; 布局加防重入锁防DoEvents嵌套Resize; 其余功能防线同v87，不降级）
 # 小鱼电脑清理 v87（P0: 一键勾选只勾异常+注意不勾正常且跳过只打开页面的引导项; 清理/修复后导航与列表必恢复; 彻底删除隔离区走专用放行不再被受保护路径自拦; 结束进程补启动时间尾巴; 四个后台扫描补Sort-Rows空桩由界面收尾排序; .NET4.8 fwlink补.exe扩展名; 磁盘瘦身推荐清理安全项真勾; System32日志/打印/系统账户临时缓存窄放行并写明需管理员。P1: 进度条/状态栏底部显式布局不遮首页按钮不裁切; 卡片Region随缩放重建; 小屏按钮量宽缩字; 静默检查9源并行竞速; 下载大小上限+截断校验; 更新重入锁+期间禁扫描清理修复; 残留/大文件搬家祖先链接拦截; 注册表等备份文件名唯一不覆盖; 组件清理取消/失败不再假成功、打开页面单列引导不算修复成功、DNS/Winsock查退出码; 其余功能防线同v86，不降级）
 # 小鱼电脑清理 v86（更新提速: 9个更新源并行竞速3秒选最高版本最快源, 不再直连6秒+镜像逐个8秒串行等; 上次成功源缓存优先; 更新包下载单源20秒上限+5秒无数据判卡死立刻换源+最快源自动重试一次; 进度百分比/速度/预计剩余; 校验备份替换不变; 其余功能防线同v85）
@@ -81,7 +82,7 @@ $ConfirmPreference = 'None'
 $script:QuarantineRoot = Join-Path $env:USERPROFILE 'XiaoyuCleanerQuarantine'
 $script:LogFile = Join-Path $env:USERPROFILE 'XiaoyuCleaner.log'
 # v54 版本号单一变量: 以后升级只改这一处, 标题/窗口/更新比对都引用它
-$script:Version = 88
+$script:Version = 89
 # v54 更新源(可配置): 主人 GitHub 仓 raw 地址, 仓里放 XiaoyuCleaner.bat + version.txt(纯数字版本号)
 $script:UpdateBatUrl = 'https://raw.githubusercontent.com/youjjmnb/xiaoyu-cleaner/main/XiaoyuCleaner.bat'
 $script:UpdateVersionUrl = 'https://raw.githubusercontent.com/youjjmnb/xiaoyu-cleaner/main/version.txt'
@@ -1478,6 +1479,13 @@ $btnAdmin = New-Button '管理员重启' $tb 732 112 160 40
 $btnEmptyQ = New-Button '彻底删除隔离区' $tb 732 164 160 40 'danger'
 $btnUpdates = New-Button '已装更新' $tb 908 112 160 40
 $btnNetFix = New-Button '断网修复' $tb 908 164 160 40
+# v89 深挖联想/微软管家工具箱第三行: 任务栏修复/默认应用/桌面悬浮球/风扇除尘入口/更新预下载状态
+$btnTaskbarFix = New-Button '任务栏修复' $tb 28 216 160 40
+$btnDefaultApps = New-Button '默认应用' $tb 204 216 160 40
+$btnFloatBall = New-Button '桌面悬浮球' $tb 380 216 160 40
+$btnFanClean = New-Button '风扇除尘' $tb 556 216 160 40
+$btnUpdateCache = New-Button '预下载状态' $tb 732 216 160 40
+$btnPopupList = New-Button '弹窗拦截清单' $tb 908 216 160 40
 
 $btnCancel = New-Button '停止扫描' $pnlHeader 944 12 128 40 'headerGhost'
 $btnCancel.Anchor='Top,Right'; $btnCancel.Enabled=$false
@@ -1486,7 +1494,7 @@ $btnUpdate.Anchor='Top,Right'
 $script:CancelScan = $false
 $script:SeenRows = @{}
 function Set-ScanButtons([bool]$enabled) {
-    foreach ($b in @($btnOneClick,$btnScanAll,$btnClean,$btnClean2,$btnClean3,$btnClean4,$btnAll,$btnNone,$btnCache,$btnResidue,$btnDeep,$btnCleanMgr,$btnReport,$btnIgnore,$btnRestore,$btnEmptyQ,$btnQuarantine,$btnAdmin,$btnSystemCheck,$btnSystemCheck2,$btnUpdate,$btnRepair,$btnOneClickRepair,$btnRepair2,$btnRepair3,$btnRepair4,$btnRepair5,$btnStartup,$btnPrivacy,$btnBigFiles,$btnSoftware,$btnDup,$btnEmpty,$btnDiskMap,$btnMem,$btnBattery,$btnCtxMenu,$btnTasks,$btnPrivacyHard,$btnComponents,$btnDriverPkg,$btnAppx,$btnHosts,$btnPower,$btnDiskClean,$btnGameMove,$btnSoftMove,$btnCleanDisk,$btnFragment,$btnBigDup,$btnWeQq,$btnRepairDisk,$btnDiskAll,$btnHardware,$btnDriverBak,$btnGameBoost,$btnDefender,$btnNetwork,$btnBsod,$btnEye,$btnFirmware,$btnRepairMon,$btnHomeBoost,$btnHomeUpdates,$btnHomeBig,$btnHomeNet,$btnBigFilter,$btnUpdates,$btnNetFix)) {
+    foreach ($b in @($btnOneClick,$btnScanAll,$btnClean,$btnClean2,$btnClean3,$btnClean4,$btnAll,$btnNone,$btnCache,$btnResidue,$btnDeep,$btnCleanMgr,$btnReport,$btnIgnore,$btnRestore,$btnEmptyQ,$btnQuarantine,$btnAdmin,$btnSystemCheck,$btnSystemCheck2,$btnUpdate,$btnRepair,$btnOneClickRepair,$btnRepair2,$btnRepair3,$btnRepair4,$btnRepair5,$btnStartup,$btnPrivacy,$btnBigFiles,$btnSoftware,$btnDup,$btnEmpty,$btnDiskMap,$btnMem,$btnBattery,$btnCtxMenu,$btnTasks,$btnPrivacyHard,$btnComponents,$btnDriverPkg,$btnAppx,$btnHosts,$btnPower,$btnDiskClean,$btnGameMove,$btnSoftMove,$btnCleanDisk,$btnFragment,$btnBigDup,$btnWeQq,$btnRepairDisk,$btnDiskAll,$btnHardware,$btnDriverBak,$btnGameBoost,$btnDefender,$btnNetwork,$btnBsod,$btnEye,$btnFirmware,$btnRepairMon,$btnHomeBoost,$btnHomeUpdates,$btnHomeBig,$btnHomeNet,$btnBigFilter,$btnUpdates,$btnNetFix,$btnTaskbarFix,$btnDefaultApps,$btnFloatBall,$btnFanClean,$btnUpdateCache,$btnPopupList)) {
         if ($b) { $b.Enabled = $enabled }
     }
     foreach ($tb3 in @($script:RepairTabButtons)) { if ($tb3) { $tb3.Enabled = $enabled } }
@@ -1558,7 +1566,7 @@ function Layout-ListCard {
         if ($script:CurrentPage -eq 'Home') { $script:ListCard.Visible = $false; if ($script:EmptyHint) { $script:EmptyHint.Visible = $false }; return }
         # 列表卡在窗体上(窗体坐标), 按钮在页面里(页面顶=64): 顶边=64+按钮区底边+12
         # v78 Cache/Big 两行底168; Disk/Monitor 三行底220; Repair 页签76+按钮128底168; Toolbox 底204; 其余单行底116
-        $btnBottom = switch ($script:CurrentPage) { 'Cache' { 168 } 'Big' { 168 } 'Disk' { 220 } 'Monitor' { 220 } 'Repair' { 168 } 'Toolbox' { 204 } default { 116 } }
+        $btnBottom = switch ($script:CurrentPage) { 'Cache' { 168 } 'Big' { 168 } 'Disk' { 220 } 'Monitor' { 220 } 'Repair' { 168 } 'Toolbox' { 256 } default { 116 } }
         $top = 64 + $btnBottom + 12
         $x = 204; $w = [Math]::Max(320, $form.ClientSize.Width - $x - 28)
         $h = [Math]::Max(140, $form.ClientSize.Height - $top - 84)  # v87 底部留84对齐Layout-BottomBar(进度+两行状态), 列表不压状态栏
@@ -6826,6 +6834,93 @@ $btnRepairMon.Add_Click({ Invoke-SysRepair })
 $btnBigFilter.Add_Click({ Start-BackgroundScan 'Scan-BigFilesByType' $null })
 $btnUpdates.Add_Click({ Start-BackgroundScan 'Scan-InstalledUpdates' $null })
 $btnNetFix.Add_Click({ Start-BackgroundScan 'Scan-NetworkFix' $null })
+
+# v89 工具箱深挖功能(联想/微软管家同类, 只做安全可逆的)
+$btnTaskbarFix.Add_Click({
+    $r = [System.Windows.Forms.MessageBox]::Show('任务栏修复会重启资源管理器（任务栏和桌面图标会闪一下，打开的文件夹窗口会关），不删文件。确定吗？','任务栏修复',[System.Windows.Forms.MessageBoxButtons]::YesNo,[System.Windows.Forms.MessageBoxIcon]::Question,[System.Windows.Forms.MessageBoxDefaultButton]::Button2)
+    if ($r -ne 'Yes') { return }
+    try {
+        Stop-Process -Name explorer -Force -Confirm:$false -ErrorAction Stop
+        Start-Sleep -Milliseconds 800
+        if (-not (Get-Process explorer -ErrorAction SilentlyContinue)) { Start-Process explorer.exe }
+        Set-Status '任务栏已修复：资源管理器已重启。还异常就注销重新登录一次。'
+        Write-Log '任务栏修复: 重启explorer'
+    } catch { Set-Status "任务栏修复没成：$($_.Exception.Message)" }
+})
+$btnDefaultApps.Add_Click({
+    try { Start-Process 'ms-settings:defaultapps'; Set-Status '已打开系统「默认应用」设置，浏览器/播放器被改了在这里改回来。' }
+    catch { Set-Status "打开默认应用设置失败：$($_.Exception.Message)" }
+})
+$script:FloatBallForm = $null
+$btnFloatBall.Add_Click({
+    try {
+        if ($script:FloatBallForm -and -not $script:FloatBallForm.IsDisposed) { $script:FloatBallForm.Close(); $script:FloatBallForm = $null; Set-Status '桌面悬浮球已关。'; return }
+        $fb = New-Object System.Windows.Forms.Form
+        $fb.Text = '小鱼悬浮球'; $fb.Size = New-Object System.Drawing.Size(150,64); $fb.FormBorderStyle = 'None'
+        $fb.TopMost = $true; $fb.ShowInTaskbar = $false; $fb.BackColor = [System.Drawing.Color]::FromArgb(23,32,51)
+        $wa = [System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea
+        $fb.Location = New-Object System.Drawing.Point(($wa.Right-166), ($wa.Bottom-80))
+        $lbl = New-Object System.Windows.Forms.Label
+        $lbl.Dock = 'Fill'; $lbl.TextAlign = 'MiddleCenter'; $lbl.ForeColor = [System.Drawing.Color]::White
+        $lbl.Font = New-Object System.Drawing.Font('Microsoft YaHei UI',11,[System.Drawing.FontStyle]::Bold)
+        $lbl.Text = '小鱼'
+        $fb.Controls.Add($lbl)
+        $script:FloatBallLabel = $lbl
+        $timer = New-Object System.Windows.Forms.Timer; $timer.Interval = 2000
+        $timer.Add_Tick({
+            try {
+                $os = Get-CimInstance Win32_OperatingSystem -Property TotalVisibleMemorySize,FreePhysicalMemory -ErrorAction Stop
+                $used = [Math]::Round(100 * (1 - $os.FreePhysicalMemory / $os.TotalVisibleMemorySize))
+                $script:FloatBallLabel.Text = "内存 $used%`n双击关"
+            } catch { }
+        })
+        $fb.Add_FormClosed({ try { $timer.Stop(); $timer.Dispose() } catch { } })
+        $lbl.Add_DoubleClick({ $fb.Close() })
+        $script:FloatBallForm = $fb
+        $fb.Show(); $timer.Start()
+        Set-Status '桌面悬浮球已开（右下角显示内存占用，双击关，再点按钮也关）。'
+    } catch { Set-Status "悬浮球打开失败：$($_.Exception.Message)" }
+})
+$btnFanClean.Add_Click({
+    # 风扇除尘是联想固件功能, 本工具不直接控风扇(防冲突), 找到Legion Zone就打开它引导
+    $candidates = @(
+        (Join-Path $env:ProgramFiles 'Lenovo\LegionZone\LegionZone.exe'),
+        (Join-Path ${env:ProgramFiles(x86)} 'Lenovo\LegionZone\LegionZone.exe'),
+        (Join-Path $env:ProgramFiles 'Lenovo\Legion Zone\LegionZone.exe')
+    )
+    $found = $null
+    foreach ($c in $candidates) { if ($c -and (Test-Path -LiteralPath $c)) { $found = $c; break } }
+    if ($found) { try { Start-Process -FilePath $found; Set-Status '已打开 Legion Zone，风扇除尘在硬件诊断/风扇里（固件功能，本工具不直接控风扇防冲突）。' } catch { Set-Status "打开 Legion Zone 失败：$($_.Exception.Message)" } }
+    else { Set-Status '没找到 Legion Zone 程序。风扇除尘在 Legion Zone/联想电脑管家的硬件诊断里，手动打开它点风扇除尘。' }
+})
+$btnUpdateCache.Add_Click({
+    try {
+        $cached = Find-CachedUpdate
+        if ($cached) { Set-Status "更新预下载：v$($cached.Version) 已下好校验好（当前 v$($script:Version)），点右上角一键升级秒装。缓存目录 $script:UpdateCacheDir" }
+        elseif ($script:PredownloadBusy) { Set-Status '更新预下载：正在后台下载新版，下好按钮会变「一键升级（已预下载）」。' }
+        else { Set-Status "更新预下载：暂无预下载包（当前 v$($script:Version)，已是最新或还没发现新版）。启动时会自动静默检查+后台预下载。" }
+    } catch { Set-Status "查预下载状态失败：$($_.Exception.Message)" }
+})
+$btnPopupList.Add_Click({
+    # 火绒/微软管家弹窗拦截同类弱版: 列常见弹窗推广进程, 只提示不自动杀, 主人勾选走进程管理
+    Show-Page 'Toolbox'
+    $list.Items.Clear(); $script:SeenRows.Clear()
+    $known = @('pop','popup','adware','promo','push','notify','弹窗','推广')
+    $hits = 0
+    foreach ($proc in (Get-Process -ErrorAction SilentlyContinue)) {
+        $n = [string]$proc.ProcessName
+        foreach ($k in $known) {
+            if ($n.ToLower().Contains($k)) {
+                Add-Row '弹窗嫌疑' "$n (PID $($proc.Id))" '' 0 '名字带弹窗/推广特征，只提示不自动结束；确认是广告弹窗再去任务管理器结束，并在软件设置里关推广。' $false 'None' ''
+                $hits++; break
+            }
+        }
+    }
+    if ($hits -eq 0) { Add-Row '弹窗拦截' '没发现名字带弹窗/推广特征的进程' '' 0 '常见弹窗软件会在名字里带 pop/push/promo 等字样；没查到不等于没弹窗，右下角弹窗出现时记下软件名再来查。' $false 'None' '' }
+    Sort-Rows; Update-EmptyHint
+    Set-Status "弹窗拦截清单查完：$hits 个嫌疑进程（只提示，没动任何进程）。"
+})
+
 $btnHomeBoost.Add_Click({ Show-Page 'Toolbox'; Start-BackgroundScan 'Scan-Memory' $null })
 $btnHomeUpdates.Add_Click({ Show-Page 'Toolbox'; Start-BackgroundScan 'Scan-InstalledUpdates' $null })
 $btnHomeBig.Add_Click({ Show-Page 'Big'; Start-BackgroundScan 'Scan-BigFilesByType' $null })
@@ -6892,18 +6987,19 @@ function Add-CacheBust([string]$url) {
     return $url + $sep + 't=' + $stamp + [Guid]::NewGuid().ToString('N').Substring(0, 8)
 }
 function Get-UpdateUrlPairs {
-    # 顺序: 直连 raw/main -> 直连 raw/refs/heads/main -> 国内镜像依次 -> jsDelivr CDN 兜底
-    # 不开VPN时直连多半超时, 自动落到镜像; 开着代理时直连先成, 不绕镜像
-    $pairs = @(@{ Name = '直连'; Version = $script:UpdateVersionUrl; Bat = $script:UpdateBatUrl })
-    $altV = $script:UpdateVersionUrl -replace '/main/', '/refs/heads/main/'
-    $altB = $script:UpdateBatUrl -replace '/main/', '/refs/heads/main/'
-    if ($altV -ne $script:UpdateVersionUrl) { $pairs += @{ Name = '直连备'; Version = $altV; Bat = $altB } }
+    # v89 学联想国内CDN优先: 国内镜像排最前 -> jsDelivr国内节点 -> 直连垫底; 9源仍并行竞速,
+    # 顺序决定下载换源先后与同速优先, 不开VPN先走国内源不再等直连超时
+    $pairs = @()
     foreach ($prefix in $script:UpdateMirrorPrefixes) {
         $pairs += @{ Name = ('镜像 ' + $prefix); Version = ($prefix + $script:UpdateVersionUrl); Bat = ($prefix + $script:UpdateBatUrl) }
     }
     if ($script:UpdateCdnVersionUrl -and $script:UpdateCdnBatUrl) {
         $pairs += @{ Name = 'jsDelivr CDN'; Version = $script:UpdateCdnVersionUrl; Bat = $script:UpdateCdnBatUrl }
     }
+    $pairs += @{ Name = '直连'; Version = $script:UpdateVersionUrl; Bat = $script:UpdateBatUrl }
+    $altV = $script:UpdateVersionUrl -replace '/main/', '/refs/heads/main/'
+    $altB = $script:UpdateBatUrl -replace '/main/', '/refs/heads/main/'
+    if ($altV -ne $script:UpdateVersionUrl) { $pairs += @{ Name = '直连备'; Version = $altV; Bat = $altB } }
     return $pairs
 }
 function Invoke-UpdateDownload([string]$url, [string]$outFile, [int]$timeoutSec) {
@@ -6939,9 +7035,11 @@ function Get-RemoteVersionInfo {
                     $sep = if ($PairVersion.Contains('?')) { '&' } else { '?' }
                     $u = $PairVersion + $sep + 't=' + [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds() + [Guid]::NewGuid().ToString('N').Substring(0,8)
                     $resp = Invoke-WebRequest -Uri $u -Headers @{ 'Cache-Control'='no-cache, no-store'; 'Pragma'='no-cache' } -UseBasicParsing -TimeoutSec 3 -ErrorAction Stop
-                    $v = 0
-                    if ([int]::TryParse(([string]$resp.Content).Trim().Trim([char]0xFEFF), [ref]$v) -and $v -gt 0) {
-                        [void]$State.Results.Add(@{ Version=$v; BatUrl=$PairBat; Source=$PairName; Ms=[int]$sw.ElapsedMilliseconds })
+                    $lines = ([string]$resp.Content).Trim().Trim([char]0xFEFF) -split '\r?\n'
+                    $v = 0; $sha = ''
+                    if ($lines.Count -gt 1 -and $lines[1].Trim() -match '^[0-9a-fA-F]{64}$') { $sha = $lines[1].Trim().ToLower() }
+                    if ([int]::TryParse($lines[0].Trim(), [ref]$v) -and $v -gt 0) {
+                        [void]$State.Results.Add(@{ Version=$v; BatUrl=$PairBat; Source=$PairName; Ms=[int]$sw.ElapsedMilliseconds; Sha256=$sha })
                     }
                 } catch { }
             })
@@ -6966,7 +7064,7 @@ function Get-RemoteVersionInfo {
     Write-Log '检查更新: 并行竞速9源3秒全失败'
     return $null
 }
-function Test-UpdateFile([string]$path, [int]$remote) {
+function Test-UpdateFile([string]$path, [int]$remote, [string]$sha256) {
     # 校验不过绝不替换: 大小/启动标记/版本号对得上/语法能解析/CRLF
     try {
         $f = Get-Item -LiteralPath $path -ErrorAction Stop
@@ -6979,6 +7077,10 @@ function Test-UpdateFile([string]$path, [int]$remote) {
         $parseErr = $null; $tokens = $null
         [void][System.Management.Automation.Language.Parser]::ParseInput($psPart, [ref]$tokens, [ref]$parseErr)
         if ($parseErr -and $parseErr.Count -gt 0) { return $false }
+        if ($sha256) {  # v89 version.txt第二行带SHA256时强校验, 镜像篡改/截断过不了
+            $hash = (Get-FileHash -LiteralPath $path -Algorithm SHA256 -ErrorAction Stop).Hash.ToLower()
+            if ($hash -ne $sha256.ToLower()) { return $false }
+        }
         return $true
     } catch { return $false }
 }
@@ -6999,6 +7101,106 @@ function Start-NewVersion([string]$batPath) {
         if ($null -ne $oldHidden) { $env:XIAOYU_HIDDEN = $oldHidden }
     }
 }
+
+# v89 后台预下载(学联想/火绒: 后台先下好校验好, 主人点更新秒装; 不学强制静默安装, 只预下载不自动装)
+$script:UpdateCacheDir = Join-Path $env:USERPROFILE 'XiaoyuCleaner-update-cache'
+$script:Predownloaded = $null
+$script:PredownloadBusy = $false
+function Set-UpdateReadyButton([int]$remote) {
+    try {
+        $btnUpdate.Text = "一键升级 v$remote（已预下载）"
+        if ($script:BtnState[$btnUpdate]) { $script:BtnState[$btnUpdate].Alert = $true }
+        $btnUpdate.Invalidate()
+    } catch { }
+}
+function Find-CachedUpdate {
+    # 跨次启动保留的预下载包: 取高于当前版的最高版, 校验过才认, 校验不过删掉防毒缓存
+    try {
+        if (-not (Test-Path -LiteralPath $script:UpdateCacheDir)) { return $null }
+        $best = $null
+        foreach ($f in (Get-ChildItem -LiteralPath $script:UpdateCacheDir -Filter 'XiaoyuCleaner-v*.bat' -File -ErrorAction SilentlyContinue)) {
+            if ($f.Name -match '^XiaoyuCleaner-v(\d+)\.bat$') {
+                $v = [int]$Matches[1]
+                if ($v -le $script:Version) { Remove-Item -LiteralPath $f.FullName -Force -Confirm:$false -ErrorAction SilentlyContinue; continue }
+                if (Test-UpdateFile $f.FullName $v) { if (-not $best -or $v -gt $best.Version) { $best = @{ Version = $v; Path = $f.FullName; Sha256 = '' } } }
+                else { Remove-Item -LiteralPath $f.FullName -Force -Confirm:$false -ErrorAction SilentlyContinue }
+            }
+        }
+        return $best
+    } catch { return $null }
+}
+function Start-Predownload([int]$remote, [string]$batUrl, [string]$sha256) {
+    if ($remote -le $script:Version -or $script:PredownloadBusy -or $script:UpdateBusy) { return }
+    if ($script:Predownloaded -and $script:Predownloaded.Version -ge $remote) { return }
+    try {
+        if (-not (Test-Path -LiteralPath $script:UpdateCacheDir)) { [void][IO.Directory]::CreateDirectory($script:UpdateCacheDir) }
+        $dest = Join-Path $script:UpdateCacheDir ("XiaoyuCleaner-v$remote.bat")
+        if ((Test-Path -LiteralPath $dest) -and (Test-UpdateFile $dest $remote $sha256)) {
+            $script:Predownloaded = @{ Version = $remote; Path = $dest; Sha256 = $sha256 }
+            $script:KnownRemoteVersion = $remote
+            Set-UpdateReadyButton $remote
+            Set-Status "新版 v$remote 已预下载好（当前 v$($script:Version)），点右上角「一键升级」秒装，不用等下载。"
+            Write-Log "预下载命中缓存 v$remote"
+            return
+        }
+        $script:PredownloadBusy = $true
+        $urls = New-Object System.Collections.ArrayList
+        if ($batUrl) { [void]$urls.Add($batUrl) }
+        foreach ($pair in (Get-UpdateUrlPairs)) { if (-not $urls.Contains([string]$pair.Bat)) { [void]$urls.Add([string]$pair.Bat) } }
+        $script:PredownloadState = [hashtable]::Synchronized(@{ Done = $false; Ok = $false; Source = '' })
+        $rs = [runspacefactory]::CreateRunspace(); $rs.Open()
+        $rs.SessionStateProxy.SetVariable('State', $script:PredownloadState)
+        $rs.SessionStateProxy.SetVariable('Urls', $urls)
+        $rs.SessionStateProxy.SetVariable('Dest', $dest)
+        $ps = [powershell]::Create(); $ps.Runspace = $rs
+        [void]$ps.AddScript({
+            try { [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12 } catch { }
+            foreach ($u in $Urls) {
+                try {
+                    $sep = if ($u.Contains('?')) { '&' } else { '?' }
+                    $busted = $u + $sep + 't=' + [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds() + [Guid]::NewGuid().ToString('N').Substring(0,8)
+                    $part = $Dest + '.part'
+                    Invoke-WebRequest -Uri $busted -Headers @{ 'Cache-Control'='no-cache, no-store'; 'Pragma'='no-cache' } -UseBasicParsing -TimeoutSec 30 -OutFile $part -ErrorAction Stop
+                    $len = (Get-Item -LiteralPath $part).Length
+                    if ($len -gt 50KB -and $len -lt 5MB) {
+                        Move-Item -LiteralPath $part -Destination $Dest -Force -Confirm:$false -ErrorAction Stop
+                        $State.Ok = $true; $State.Source = $u; break
+                    }
+                    Remove-Item -LiteralPath $part -Force -Confirm:$false -ErrorAction SilentlyContinue
+                } catch { }
+            }
+            $State.Done = $true
+        })
+        $script:PredownloadJob = @{ PS = $ps; RS = $rs; Handle = $ps.BeginInvoke(); Remote = $remote; Sha256 = $sha256; Dest = $dest }
+        $script:PredownloadTimer = New-Object System.Windows.Forms.Timer
+        $script:PredownloadTimer.Interval = 500
+        $script:PredownloadTimer.Add_Tick({
+            try {
+                if (-not $script:PredownloadState.Done) { return }
+                $script:PredownloadTimer.Stop(); $script:PredownloadTimer.Dispose()
+                try { $script:PredownloadJob.PS.Dispose() } catch { }
+                try { $script:PredownloadJob.RS.Close(); $script:PredownloadJob.RS.Dispose() } catch { }
+                $script:PredownloadBusy = $false
+                $r = [int]$script:PredownloadJob.Remote; $d = [string]$script:PredownloadJob.Dest; $sha = [string]$script:PredownloadJob.Sha256
+                if ($script:PredownloadState.Ok -and (Test-UpdateFile $d $r $sha)) {
+                    $script:Predownloaded = @{ Version = $r; Path = $d; Sha256 = $sha }
+                    $script:KnownRemoteVersion = $r
+                    if (-not $script:UpdateBusy) {
+                        Set-UpdateReadyButton $r
+                        Set-Status "新版 v$r 已在后台预下载并校验好（当前 v$($script:Version)），点右上角「一键升级」秒装。"
+                    }
+                    Write-Log "后台预下载 v$r 完成并校验通过"
+                } else {
+                    Remove-Item -LiteralPath $d -Force -Confirm:$false -ErrorAction SilentlyContinue
+                    Write-Log "后台预下载 v$r 没成功, 点更新时走正常下载"
+                }
+            } catch { try { $script:PredownloadTimer.Stop() } catch { }; $script:PredownloadBusy = $false }
+        })
+        $script:PredownloadTimer.Start()
+        Write-Log "开始后台预下载 v$remote(国内源优先)"
+    } catch { $script:PredownloadBusy = $false; Write-Log "后台预下载启动失败: $($_.Exception.Message)" }
+}
+
 function Invoke-SelfUpdate {
     if ($script:UpdateBusy) { Set-Status '正在升级中，等它跑完，别重复点。'; return }
     if ($script:BusyDestructive) { Set-Status '正在清理/修复，先等它跑完再点更新。'; return }
@@ -7012,6 +7214,17 @@ function Invoke-SelfUpdate {
         $btnUpdate.Text = '正在检查…'; $btnUpdate.Invalidate()
         if ($progress) { $progress.Style = 'Marquee'; $progress.Visible = $true; $progress.BringToFront() }
         if ($lblProgress) { $lblProgress.Text = ''; $lblProgress.Visible = $true; $lblProgress.BringToFront() }
+        $downloaded = $false; $remote = 0
+        if ($script:Predownloaded -and $script:Predownloaded.Version -gt $script:Version -and (Test-Path -LiteralPath $script:Predownloaded.Path) -and (Test-UpdateFile $script:Predownloaded.Path ([int]$script:Predownloaded.Version) ([string]$script:Predownloaded.Sha256))) {
+            # v89 已预下载校验好: 跳过检查与下载, 直接替换重启(秒装)
+            $remote = [int]$script:Predownloaded.Version
+            $tmpFile = [string]$script:Predownloaded.Path
+            $downloaded = $true
+            $script:KnownRemoteVersion = $remote
+            $btnUpdate.Text = "升级到 v$remote…"; $btnUpdate.Invalidate()
+            Set-Status "新版 v$remote 已预下载好，正在直接替换（旧版自动备份）……"
+            Write-Log "使用预下载包秒装 v$remote"
+        } else {
         Set-Status "正在检查更新（当前 v$($script:Version)）……"
         $info = Get-RemoteVersionInfo
         if (-not $info) {
@@ -7043,7 +7256,7 @@ function Invoke-SelfUpdate {
                 $tmpFile = Join-Path $env:TEMP ('XiaoyuCleaner-update-' + $remote + '-' + [Guid]::NewGuid().ToString('N') + '.bat')
                 Invoke-UpdateDownload $src.Bat $tmpFile 20 | Out-Null
                 Set-Status "v$remote 下载完，正在校验……"
-                if (Test-UpdateFile $tmpFile $remote) { $downloaded = $true; Write-Log "更新包下载校验通过(源 $($src.Name))" }
+                if (Test-UpdateFile $tmpFile $remote ([string]$info.Sha256)) { $downloaded = $true; Write-Log "更新包下载校验通过(源 $($src.Name))" }
                 else {
                     Write-Log "更新包校验没通过(源 $($src.Name)), 换下一个源"
                     Remove-Item -LiteralPath $tmpFile -Force -Confirm:$false -ErrorAction SilentlyContinue
@@ -7054,6 +7267,7 @@ function Invoke-SelfUpdate {
                 if ($tmpFile) { Remove-Item -LiteralPath $tmpFile -Force -Confirm:$false -ErrorAction SilentlyContinue; $tmpFile = $null }
             }
             if (-not $downloaded) { Start-Sleep -Milliseconds 200 }
+        }
         }
         if (-not $downloaded) {
             Set-Status "新版 v$remote 下载/校验没成功，直连和镜像都试过了，旧版没动。网络好点时再点一次「一键升级」。"
@@ -7117,7 +7331,7 @@ function Invoke-SelfUpdate {
         Write-Log "检查更新失败详情：$($_.Exception.Message)"
         Set-Status "更新失败：$($_.Exception.Message)。旧版照常可用，没动任何文件，再点一次试试。"
     } finally {
-        if ($tmpFile) { Remove-Item -LiteralPath $tmpFile -Force -Confirm:$false -ErrorAction SilentlyContinue }
+        if ($tmpFile -and $tmpFile -notlike ($script:UpdateCacheDir + '*')) { Remove-Item -LiteralPath $tmpFile -Force -Confirm:$false -ErrorAction SilentlyContinue }  # v89 预下载缓存保留
         if ($progress -and -not $script:BusyDestructive) { $progress.Visible = $false }
         if ($lblProgress -and -not $script:BusyDestructive) { $lblProgress.Visible = $false }
         $script:UpdateBusy = $false
@@ -7136,6 +7350,15 @@ $btnUpdate.Add_Click({ Invoke-SelfUpdate })
 function Start-SilentUpdateCheck {
     if ($script:SilentUpdateStarted -or $script:UpdateBusy) { return }
     $script:SilentUpdateStarted = $true
+    # v89 先认跨次启动留下的预下载包, 有就立刻亮秒装按钮, 再查有没有更新的
+    $cachedUpdate = Find-CachedUpdate
+    if ($cachedUpdate) {
+        $script:Predownloaded = $cachedUpdate
+        $script:KnownRemoteVersion = [int]$cachedUpdate.Version
+        Set-UpdateReadyButton ([int]$cachedUpdate.Version)
+        Set-Status "新版 v$($cachedUpdate.Version) 已预下载好（当前 v$($script:Version)），点右上角「一键升级」秒装。"
+        Write-Log "启动命中预下载缓存 v$($cachedUpdate.Version)"
+    }
     # v87 静默检查与手动检查同款9源并行竞速: 旧版串行逐源3秒, 最坏二十多秒才提示新版
     $script:UpdateState = [hashtable]::Synchronized(@{ Results = [System.Collections.ArrayList]::Synchronized((New-Object System.Collections.ArrayList)) })
     $script:SilentJobs = New-Object System.Collections.ArrayList
@@ -7146,15 +7369,20 @@ function Start-SilentUpdateCheck {
                 $rs = [runspacefactory]::CreateRunspace(); $rs.Open()
                 $rs.SessionStateProxy.SetVariable('UpdateState', $script:UpdateState)
                 $rs.SessionStateProxy.SetVariable('PairVersion', [string]$pair.Version)
+                $rs.SessionStateProxy.SetVariable('PairName', [string]$pair.Name)
+                $rs.SessionStateProxy.SetVariable('PairBat', [string]$pair.Bat)
                 $ps = [powershell]::Create(); $ps.Runspace = $rs
                 [void]$ps.AddScript({
                     try {
                         try { [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12 } catch { }
                         $sep = if ($PairVersion.Contains('?')) { '&' } else { '?' }
                         $busted = $PairVersion + $sep + 't=' + [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds() + [Guid]::NewGuid().ToString('N').Substring(0, 8)
+                        $sw = [Diagnostics.Stopwatch]::StartNew()
                         $txt = Invoke-WebRequest -Uri $busted -Headers @{ 'Cache-Control' = 'no-cache, no-store'; 'Pragma' = 'no-cache' } -UseBasicParsing -TimeoutSec 3 -ErrorAction Stop
-                        $v = 0
-                        if ([int]::TryParse(([string]$txt.Content).Trim().Trim([char]0xFEFF), [ref]$v) -and $v -gt 0) { [void]$UpdateState.Results.Add($v) }
+                        $lines = ([string]$txt.Content).Trim().Trim([char]0xFEFF) -split '\r?\n'
+                        $v = 0; $sha = ''
+                        if ($lines.Count -gt 1 -and $lines[1].Trim() -match '^[0-9a-fA-F]{64}$') { $sha = $lines[1].Trim().ToLower() }
+                        if ([int]::TryParse($lines[0].Trim(), [ref]$v) -and $v -gt 0) { [void]$UpdateState.Results.Add(@{ Version = $v; Source = $PairName; BatUrl = $PairBat; Sha256 = $sha; Ms = [int]$sw.ElapsedMilliseconds }) }
                     } catch { }
                 })
                 [void]$script:SilentJobs.Add(@{ PS = $ps; RS = $rs; Handle = $ps.BeginInvoke() })
@@ -7167,10 +7395,10 @@ function Start-SilentUpdateCheck {
                 $elapsed = ([DateTime]::UtcNow - $script:SilentStartedAt).TotalSeconds
                 $allDone = $true
                 foreach ($j in $script:SilentJobs) { if (-not $j.Handle.IsCompleted) { $allDone = $false; break } }
-                $remote = 0
+                $remote = 0; $bestInfo = $null
                 $snap = @()
                 try { [Threading.Monitor]::Enter($script:UpdateState.Results.SyncRoot); try { $snap = $script:UpdateState.Results.ToArray() } finally { [Threading.Monitor]::Exit($script:UpdateState.Results.SyncRoot) } } catch { }
-                foreach ($v in $snap) { if ([int]$v -gt $remote) { $remote = [int]$v } }
+                foreach ($r in $snap) { if (-not $bestInfo -or [int]$r.Version -gt $remote -or ([int]$r.Version -eq $remote -and [int]$r.Ms -lt [int]$bestInfo.Ms)) { $remote = [int]$r.Version; $bestInfo = $r } }
                 # 全完成/4秒截止/已发现新版且等满1.5秒给更高版本源机会, 任一即收工
                 if (-not $allDone -and $elapsed -lt 4 -and -not ($remote -gt $script:Version -and $elapsed -ge 1.5)) { return }
                 $script:UpdateTimer.Stop()
@@ -7179,9 +7407,14 @@ function Start-SilentUpdateCheck {
                 if ($script:UpdateBusy) { return }  # 手动更新中静默结果不覆盖按钮/状态
                 if ($remote -gt $script:Version) {
                     $script:KnownRemoteVersion = $remote
-                    Set-Status "发现新版 v$remote（当前 v$($script:Version)），点右上角「一键升级」自动下载并重启换新界面。"
-                    $btnUpdate.Text = "一键升级 v$remote"
-                    if ($script:BtnState[$btnUpdate]) { $script:BtnState[$btnUpdate].Alert = $true }; $btnUpdate.Invalidate()
+                    if ($script:Predownloaded -and $script:Predownloaded.Version -ge $remote) {
+                        Set-UpdateReadyButton $remote
+                    } else {
+                        Set-Status "发现新版 v$remote（当前 v$($script:Version)），正在后台预下载，下载好点「一键升级」秒装。"
+                        $btnUpdate.Text = "一键升级 v$remote"
+                        if ($script:BtnState[$btnUpdate]) { $script:BtnState[$btnUpdate].Alert = $true }; $btnUpdate.Invalidate()
+                        Start-Predownload $remote ([string]$bestInfo.BatUrl) ([string]$bestInfo.Sha256)
+                    }
                 }
             } catch { try { $script:UpdateTimer.Stop() } catch { } }
         })
