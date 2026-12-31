@@ -1,6 +1,6 @@
 ﻿@echo off
 chcp 65001 >nul
-title 小鱼电脑清理 v90
+title 小鱼电脑清理 v91
 if not defined XIAOYU_HIDDEN (set "XIAOYU_HIDDEN=1" & start "" /min "%~f0" & exit /b)
 set "XIAOYU_BAT=%~f0"
 echo 正在打开小鱼电脑清理，请稍等一下...
@@ -12,6 +12,7 @@ pause
 :done
 exit /b
 #__PS_START__
+# 小鱼电脑清理 v91（挖空为止全网穷尽: LegionZone/联想管家/Vantage/火绒/360/腾讯/微软管家/CCleaner/Wise/Dism++/BleachBit/Geek全功能清单对照,能挖全挖: 工具箱第五行软件更新清单winget/还原点管理/定时清理/开机记录/权限清单/网络诊断,第六行刷新率/U盘弹出/密码生成/活动时间线/磁盘修复/系统开关; 不能挖固件EC/杀毒引擎/云端会员/整盘擦除等报告逐项说明; 其余防线同v90不降级）
 # 小鱼电脑清理 v90（继续深挖Legion Zone/联想电脑管家/火绒/微软管家/360/腾讯管家: 工具箱第四行加DNS优选(360断网急救同类,测速选最快确认后才改并记旧值)/流量监控(火绒同类,网卡流量+联网进程排行只看不动)/无效快捷方式(火绒垃圾清理同类,目标不存在才列,删前备份隔离区)/桌面整理(腾讯管家同类,只统计分类不开删)/文件粉碎(火绒/360同类,主人选文件二次确认默认否,覆写后删,系统路径硬拦)/硬件报告(联想硬件体检/鲁大师同类,CPU显卡内存硬盘电池BIOS一页看全只读); 列表顶边随第四行下移; 其余功能防线同v89，不降级）
 # 小鱼电脑清理 v89（学联想/火绒/微软管家更新: 国内镜像排最前并行竞速直连垫底, 启动静默发现新版后台预下载到本地缓存并校验好, 按钮变「一键升级(已预下载)」点一下秒替换重启不再等下载; 预下载跨次启动保留, 校验不过自动删缓存重下; version.txt可带第二行SHA256有则强校验; 不学联想强制静默安装, 只预下载不自动装, 点按钮才装; 工具箱深挖加任务栏修复/默认应用/桌面悬浮球/风扇除尘入口/预下载状态/弹窗拦截清单; 其余功能防线同v88，不降级）
 # 小鱼电脑清理 v88（修最小化后点任务栏打不开: 启动后FreeConsole脱离隐藏控制台, 窗体独占任务栏按钮不再被隐藏黑窗抢走还原; 窗体显式ShowInTaskbar/MinimizeBox/WindowState; 最小化时响应式布局直接跳过不按小尺寸重排按钮卡片, 还原时重排+重绘+激活; 布局加防重入锁防DoEvents嵌套Resize; 其余功能防线同v87，不降级）
@@ -83,7 +84,7 @@ $ConfirmPreference = 'None'
 $script:QuarantineRoot = Join-Path $env:USERPROFILE 'XiaoyuCleanerQuarantine'
 $script:LogFile = Join-Path $env:USERPROFILE 'XiaoyuCleaner.log'
 # v54 版本号单一变量: 以后升级只改这一处, 标题/窗口/更新比对都引用它
-$script:Version = 90
+$script:Version = 91
 # v54 更新源(可配置): 主人 GitHub 仓 raw 地址, 仓里放 XiaoyuCleaner.bat + version.txt(纯数字版本号)
 $script:UpdateBatUrl = 'https://raw.githubusercontent.com/youjjmnb/xiaoyu-cleaner/main/XiaoyuCleaner.bat'
 $script:UpdateVersionUrl = 'https://raw.githubusercontent.com/youjjmnb/xiaoyu-cleaner/main/version.txt'
@@ -1494,6 +1495,20 @@ $btnBadLnk = New-Button '无效快捷方式' $tb 380 268 160 40
 $btnDesktopTidy = New-Button '桌面整理' $tb 556 268 160 40
 $btnShred = New-Button '文件粉碎' $tb 732 268 160 40
 $btnHwReport = New-Button '硬件报告' $tb 908 268 160 40
+# v91 挖空工具箱第五行
+$btnSoftUpdate = New-Button '软件更新' $tb 28 320 160 40
+$btnRestorePts = New-Button '还原点管理' $tb 204 320 160 40
+$btnSchedClean = New-Button '定时清理' $tb 380 320 160 40
+$btnBootLog = New-Button '开机记录' $tb 556 320 160 40
+$btnPermList = New-Button '权限清单' $tb 732 320 160 40
+$btnNetDiag = New-Button '网络诊断' $tb 908 320 160 40
+# v91 挖空工具箱第六行
+$btnRefreshRate = New-Button '刷新率' $tb 28 372 160 40
+$btnUsbEject = New-Button 'U盘弹出' $tb 204 372 160 40
+$btnPwdGen = New-Button '密码生成' $tb 380 372 160 40
+$btnTimeline = New-Button '活动时间线' $tb 556 372 160 40
+$btnDiskRepair = New-Button '磁盘修复' $tb 732 372 160 40
+$btnSysSwitches = New-Button '系统开关' $tb 908 372 160 40
 
 $btnCancel = New-Button '停止扫描' $pnlHeader 944 12 128 40 'headerGhost'
 $btnCancel.Anchor='Top,Right'; $btnCancel.Enabled=$false
@@ -1502,7 +1517,7 @@ $btnUpdate.Anchor='Top,Right'
 $script:CancelScan = $false
 $script:SeenRows = @{}
 function Set-ScanButtons([bool]$enabled) {
-    foreach ($b in @($btnOneClick,$btnScanAll,$btnClean,$btnClean2,$btnClean3,$btnClean4,$btnAll,$btnNone,$btnCache,$btnResidue,$btnDeep,$btnCleanMgr,$btnReport,$btnIgnore,$btnRestore,$btnEmptyQ,$btnQuarantine,$btnAdmin,$btnSystemCheck,$btnSystemCheck2,$btnUpdate,$btnRepair,$btnOneClickRepair,$btnRepair2,$btnRepair3,$btnRepair4,$btnRepair5,$btnStartup,$btnPrivacy,$btnBigFiles,$btnSoftware,$btnDup,$btnEmpty,$btnDiskMap,$btnMem,$btnBattery,$btnCtxMenu,$btnTasks,$btnPrivacyHard,$btnComponents,$btnDriverPkg,$btnAppx,$btnHosts,$btnPower,$btnDiskClean,$btnGameMove,$btnSoftMove,$btnCleanDisk,$btnFragment,$btnBigDup,$btnWeQq,$btnRepairDisk,$btnDiskAll,$btnHardware,$btnDriverBak,$btnGameBoost,$btnDefender,$btnNetwork,$btnBsod,$btnEye,$btnFirmware,$btnRepairMon,$btnHomeBoost,$btnHomeUpdates,$btnHomeBig,$btnHomeNet,$btnBigFilter,$btnUpdates,$btnNetFix,$btnTaskbarFix,$btnDefaultApps,$btnFloatBall,$btnFanClean,$btnUpdateCache,$btnPopupList,$btnDnsBest,$btnTraffic,$btnBadLnk,$btnDesktopTidy,$btnShred,$btnHwReport)) {
+    foreach ($b in @($btnOneClick,$btnScanAll,$btnClean,$btnClean2,$btnClean3,$btnClean4,$btnAll,$btnNone,$btnCache,$btnResidue,$btnDeep,$btnCleanMgr,$btnReport,$btnIgnore,$btnRestore,$btnEmptyQ,$btnQuarantine,$btnAdmin,$btnSystemCheck,$btnSystemCheck2,$btnUpdate,$btnRepair,$btnOneClickRepair,$btnRepair2,$btnRepair3,$btnRepair4,$btnRepair5,$btnStartup,$btnPrivacy,$btnBigFiles,$btnSoftware,$btnDup,$btnEmpty,$btnDiskMap,$btnMem,$btnBattery,$btnCtxMenu,$btnTasks,$btnPrivacyHard,$btnComponents,$btnDriverPkg,$btnAppx,$btnHosts,$btnPower,$btnDiskClean,$btnGameMove,$btnSoftMove,$btnCleanDisk,$btnFragment,$btnBigDup,$btnWeQq,$btnRepairDisk,$btnDiskAll,$btnHardware,$btnDriverBak,$btnGameBoost,$btnDefender,$btnNetwork,$btnBsod,$btnEye,$btnFirmware,$btnRepairMon,$btnHomeBoost,$btnHomeUpdates,$btnHomeBig,$btnHomeNet,$btnBigFilter,$btnUpdates,$btnNetFix,$btnTaskbarFix,$btnDefaultApps,$btnFloatBall,$btnFanClean,$btnUpdateCache,$btnPopupList,$btnDnsBest,$btnTraffic,$btnBadLnk,$btnDesktopTidy,$btnShred,$btnHwReport,$btnSoftUpdate,$btnRestorePts,$btnSchedClean,$btnBootLog,$btnPermList,$btnNetDiag,$btnRefreshRate,$btnUsbEject,$btnPwdGen,$btnTimeline,$btnDiskRepair,$btnSysSwitches)) {
         if ($b) { $b.Enabled = $enabled }
     }
     foreach ($tb3 in @($script:RepairTabButtons)) { if ($tb3) { $tb3.Enabled = $enabled } }
@@ -1574,7 +1589,7 @@ function Layout-ListCard {
         if ($script:CurrentPage -eq 'Home') { $script:ListCard.Visible = $false; if ($script:EmptyHint) { $script:EmptyHint.Visible = $false }; return }
         # 列表卡在窗体上(窗体坐标), 按钮在页面里(页面顶=64): 顶边=64+按钮区底边+12
         # v78 Cache/Big 两行底168; Disk/Monitor 三行底220; Repair 页签76+按钮128底168; Toolbox 底204; 其余单行底116
-        $btnBottom = switch ($script:CurrentPage) { 'Cache' { 168 } 'Big' { 168 } 'Disk' { 220 } 'Monitor' { 220 } 'Repair' { 168 } 'Toolbox' { 308 } default { 116 } }
+        $btnBottom = switch ($script:CurrentPage) { 'Cache' { 168 } 'Big' { 168 } 'Disk' { 220 } 'Monitor' { 220 } 'Repair' { 168 } 'Toolbox' { 412 } default { 116 } }
         $top = 64 + $btnBottom + 12
         $x = 204; $w = [Math]::Max(320, $form.ClientSize.Width - $x - 28)
         $h = [Math]::Max(140, $form.ClientSize.Height - $top - 84)  # v87 底部留84对齐Layout-BottomBar(进度+两行状态), 列表不压状态栏
@@ -7050,6 +7065,120 @@ $btnHwReport.Add_Click({
     try { foreach($bt in @(Get-CimInstance Win32_Battery)){ Add-Row '硬件报告' ([string]$bt.Name) '' 0 "电量 $($bt.EstimatedChargeRemaining)%，状态 $($bt.Status)" $false 'None' '' } } catch { }
     if ($list.Items.Count -eq 0) { Add-Row '硬件报告' '没查到硬件信息' '' 0 'WMI 可能异常，去系统修复查。' $false 'None' '' }
     Sort-Rows; Update-EmptyHint; Set-Status '硬件报告查完（只读）。'
+})
+
+
+# v91 挖空功能(只读优先, 改系统必确认默认否)
+$btnSoftUpdate.Add_Click({
+    Show-Page 'Toolbox'; $list.Items.Clear(); $script:SeenRows.Clear(); Set-Status '正在查软件更新（winget 官方源）……'; Pump-UI
+    try {
+        $out = & winget upgrade --source winget --accept-source-agreements 2>$null | Out-String
+        $n=0; foreach ($line in ($out -split "`r?`n")) { if ($line -match '\S' -and $line -notmatch '^(Name|名称|-+|The following|以下)') { Add-Row '软件更新' $line.Trim() '' 0 'winget 官方源可升级清单，只列不自动装；要升级去软件里或手动 winget upgrade 指定包' $false 'None' ''; $n++ } }
+        if ($n -eq 0) { Add-Row '软件更新' '没查到可升级软件' '' 0 'winget 没返回清单，或都已最新。' $false 'None' '' }
+    } catch { Add-Row '软件更新' 'winget 不可用' '' 0 '装「应用安装程序」后可用。' $false 'None' '' }
+    Sort-Rows; Update-EmptyHint; Set-Status '软件更新清单查完（没自动升级任何软件）。'
+})
+$btnRestorePts.Add_Click({
+    Show-Page 'Toolbox'; $list.Items.Clear(); $script:SeenRows.Clear()
+    try { foreach ($p in @(Get-ComputerRestorePoint -ErrorAction Stop)) { Add-Row '还原点' ([string]$p.Description) '' 0 "时间 $($p.CreationTime) 序号 $($p.SequenceNumber)" $false 'None' '' } } catch { }
+    if ($list.Items.Count -eq 0) { Add-Row '还原点' '没查到还原点' '' 0 '系统保护可能没开，去系统修复创建还原点。' $false 'None' '' }
+    Sort-Rows; Update-EmptyHint; Set-Status '还原点列完（只看，删旧还原点去系统保护设置，保留最新一个）。'
+})
+$btnSchedClean.Add_Click({
+    $exists = $null; try { $exists = Get-ScheduledTask -TaskName 'XiaoyuCleanerWeekly' -ErrorAction Stop } catch { }
+    if ($exists) {
+        $r=[System.Windows.Forms.MessageBox]::Show('每周定时清理已开启。关掉它吗？','定时清理',[System.Windows.Forms.MessageBoxButtons]::YesNo,[System.Windows.Forms.MessageBoxIcon]::Question,[System.Windows.Forms.MessageBoxDefaultButton]::Button2)
+        if ($r -eq 'Yes') { try { Unregister-ScheduledTask -TaskName 'XiaoyuCleanerWeekly' -Confirm:$false -ErrorAction Stop; Set-Status '定时清理已关。' } catch { Set-Status "关定时清理没成：$($_.Exception.Message)" } }
+        return
+    }
+    $r=[System.Windows.Forms.MessageBox]::Show('开启每周日凌晨3点自动打开小鱼清理吗？只打开不自动删，删什么仍由你勾选确认。','定时清理',[System.Windows.Forms.MessageBoxButtons]::YesNo,[System.Windows.Forms.MessageBoxIcon]::Question,[System.Windows.Forms.MessageBoxDefaultButton]::Button2)
+    if ($r -ne 'Yes') { return }
+    try {
+        $bat = $env:XIAOYU_BAT; if (-not $bat) { $bat = Join-Path $env:USERPROFILE 'Desktop\XiaoyuCleaner.bat' }
+        $act = New-ScheduledTaskAction -Execute $bat
+        $trg = New-ScheduledTaskTrigger -Weekly -DaysOfWeek Sunday -At '03:00'
+        Register-ScheduledTask -TaskName 'XiaoyuCleanerWeekly' -Action $act -Trigger $trg -Description '小鱼清理每周提醒打开（不自动删）' -Force -ErrorAction Stop | Out-Null
+        Write-Log '定时清理已开启(只打开不自动删)'; Set-Status '定时清理已开：每周日凌晨3点打开小鱼清理，不自动删任何东西。再点本按钮可关。'
+    } catch { Set-Status "开定时清理没成：$($_.Exception.Message)" }
+})
+$btnBootLog.Add_Click({
+    Show-Page 'Toolbox'; $list.Items.Clear(); $script:SeenRows.Clear()
+    try { $os=Get-CimInstance Win32_OperatingSystem; Add-Row '开机记录' "上次开机 $($os.LastBootUpTime)" '' 0 "已运行 $([Math]::Round(((Get-Date)-$os.LastBootUpTime).TotalHours,1)) 小时" $false 'None' '' } catch { }
+    try { foreach ($e in @(Get-WinEvent -FilterHashtable @{LogName='System';Id=6005,6006,6008} -MaxEvents 15 -ErrorAction Stop)) { Add-Row '开机记录' "$($e.TimeCreated)" '' 0 $(if($e.Id -eq 6005){'开机'}elseif($e.Id -eq 6006){'正常关机'}else{'异常关机'}) $false 'None' '' } } catch { }
+    if ($list.Items.Count -eq 0) { Add-Row '开机记录' '没查到开机记录' '' 0 '事件日志可能被清过。' $false 'None' '' }
+    Sort-Rows; Update-EmptyHint; Set-Status '开机记录查完（只读，不上传不排名）。'
+})
+$btnPermList.Add_Click({
+    Show-Page 'Toolbox'; $list.Items.Clear(); $script:SeenRows.Clear()
+    foreach ($cap in @('webcam','microphone','location')) {
+        $base = "HKCU:\Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\$cap"
+        try { foreach ($k in @(Get-ChildItem $base -ErrorAction Stop)) { $v=(Get-ItemProperty $k.PSPath -ErrorAction SilentlyContinue).Value; Add-Row '权限清单' "$cap : $($k.PSChildName)" '' 0 "状态 $v，去系统隐私设置可关" $false 'None' '' } } catch { }
+    }
+    try { $fw=Get-NetFirewallProfile -ErrorAction Stop; foreach($f in $fw){ Add-Row '安全状态' "防火墙 $($f.Name)" '' 0 "启用=$($f.Enabled)" $false 'None' '' } } catch { }
+    if ($list.Items.Count -eq 0) { Add-Row '权限清单' '没查到权限记录' '' 0 '去系统隐私设置看摄像头/麦克风。' $false 'None' '' }
+    Sort-Rows; Update-EmptyHint; Set-Status '权限清单查完（只读）。'
+})
+$btnNetDiag.Add_Click({
+    Show-Page 'Toolbox'; $list.Items.Clear(); $script:SeenRows.Clear(); Set-Status '正在网络诊断……'; Pump-UI
+    try { $cfg=Get-NetIPConfiguration -ErrorAction Stop | Where-Object {$_.IPv4DefaultGateway} | Select-Object -First 1
+        Add-Row '网络诊断' "网卡 $($cfg.InterfaceAlias)" '' 0 "IP $($cfg.IPv4Address.IPAddress) 网关 $($cfg.IPv4DefaultGateway.NextHop) DNS $($cfg.DNSServer.ServerAddresses -join ',')" $false 'None' ''
+        foreach ($t in @($cfg.IPv4DefaultGateway.NextHop,'223.5.5.5','1.1.1.1')) { $ms=-1; try{$p=Test-Connection $t -Count 2 -ErrorAction Stop; $ms=[int](($p|Measure-Object ResponseTime -Average).Average)}catch{}; Add-Row '网络诊断' "ping $t" '' 0 $(if($ms -ge 0){"平均 ${ms}ms"}else{'不通'}) $false 'None' '' }
+    } catch { Add-Row '网络诊断' '没查到上网网卡' '' 0 '先查网线/WiFi，再用断网修复。' $false 'None' '' }
+    try { $wifi = & netsh wlan show interfaces 2>$null | Out-String; if ($wifi -match 'SSID') { Add-Row 'WiFi' (($wifi -split "`n" | Where-Object {$_ -match 'SSID|Signal|信号|Authentication|身份验证'}) -join ' ') '' 0 '开放无密码WiFi别连重要账号' $false 'None' '' } } catch { }
+    Sort-Rows; Update-EmptyHint; Set-Status '网络诊断查完（只读）。'
+})
+$btnRefreshRate.Add_Click({
+    Show-Page 'Toolbox'; $list.Items.Clear(); $script:SeenRows.Clear()
+    try { foreach ($v in @(Get-CimInstance Win32_VideoController -ErrorAction Stop)) { Add-Row '刷新率' ([string]$v.Name) '' 0 "当前 $($v.CurrentHorizontalResolution)x$($v.CurrentVerticalResolution) @ $($v.CurrentRefreshRate)Hz，改刷新率去系统显示设置高级显示" $false 'None' '' } } catch { }
+    if ($list.Items.Count -eq 0) { Add-Row '刷新率' '没查到显示信息' '' 0 '去系统显示设置看。' $false 'None' '' }
+    Sort-Rows; Update-EmptyHint; Set-Status '刷新率查完（只读，切换去系统显示设置，防黑屏不硬改）。'
+})
+$btnUsbEject.Add_Click({
+    Show-Page 'Toolbox'; $list.Items.Clear(); $script:SeenRows.Clear()
+    $vols=@(); try { $vols=@(Get-CimInstance Win32_LogicalDisk -Filter 'DriveType=2' -ErrorAction Stop) } catch { }
+    foreach ($v in $vols) { Add-Row 'U盘' "$($v.DeviceID) $($v.VolumeName)" '' ([long]$v.Size) "可用 $(Format-Size ([long]$v.FreeSpace))" $false 'None' '' }
+    Sort-Rows; Update-EmptyHint
+    if ($vols.Count -eq 0) { Set-Status '没插U盘/移动盘。'; return }
+    $r=[System.Windows.Forms.MessageBox]::Show("安全弹出 $($vols[0].DeviceID) 吗？有文件正在拷贝会失败，先关掉占用它的窗口。",'U盘弹出',[System.Windows.Forms.MessageBoxButtons]::YesNo,[System.Windows.Forms.MessageBoxIcon]::Question,[System.Windows.Forms.MessageBoxDefaultButton]::Button2)
+    if ($r -ne 'Yes') { return }
+    try { $shell=New-Object -ComObject Shell.Application; $shell.Namespace(17).ParseName($vols[0].DeviceID).InvokeVerb('Eject'); Set-Status '已请求安全弹出，等系统提示再拔。' } catch { Set-Status "弹出没成：$($_.Exception.Message)" }
+})
+$btnPwdGen.Add_Click({
+    $chars='ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789!@#$%^&*'
+    $rng=[Security.Cryptography.RandomNumberGenerator]::Create(); $bytes=New-Object byte[] 20; $rng.GetBytes($bytes)
+    $pwd=-join ($bytes | ForEach-Object { $chars[$_ % $chars.Length] })
+    try { [System.Windows.Forms.Clipboard]::SetText($pwd) } catch { }
+    [void][System.Windows.Forms.MessageBox]::Show("生成的20位强密码已复制到剪贴板（不保存不联网）：`n`n$pwd`n`n粘贴到密码管理器后记得清剪贴板。",'密码生成')
+    Set-Status '强密码已生成并复制（本地生成，没保存）。'
+})
+$btnTimeline.Add_Click({
+    Show-Page 'Toolbox'; $list.Items.Clear(); $script:SeenRows.Clear()
+    try { foreach ($e in @(Get-WinEvent -FilterHashtable @{LogName='System';Id=6005,6006,6008,41,1074} -MaxEvents 30 -ErrorAction Stop)) { Add-Row '活动时间线' "$($e.TimeCreated)" '' 0 "事件$($e.Id)：$(($e.Message -split "`n")[0])" $false 'None' '' } } catch { }
+    if ($list.Items.Count -eq 0) { Add-Row '活动时间线' '没查到记录' '' 0 '事件日志可能被清。' $false 'None' '' }
+    Sort-Rows; Update-EmptyHint; Set-Status '活动时间线查完（只读，查异常关机看41/6008）。'
+})
+$btnDiskRepair.Add_Click({
+    Show-Page 'Toolbox'; $list.Items.Clear(); $script:SeenRows.Clear()
+    try { foreach ($d in @(Get-PhysicalDisk -ErrorAction Stop)) { Add-Row '磁盘健康' ([string]$d.FriendlyName) '' ([long]$d.Size) "健康 $($d.HealthStatus) 介质 $($d.MediaType)" $false 'None' '' } } catch { }
+    Sort-Rows; Update-EmptyHint
+    $r=[System.Windows.Forms.MessageBox]::Show('对C盘跑只读磁盘检查（chkdsk，不修复不重启，可能几分钟）吗？','磁盘修复',[System.Windows.Forms.MessageBoxButtons]::YesNo,[System.Windows.Forms.MessageBoxIcon]::Question,[System.Windows.Forms.MessageBoxDefaultButton]::Button2)
+    if ($r -ne 'Yes') { Set-Status '磁盘健康列完，没跑检查。'; return }
+    Set-Status '正在只读检查C盘……'; Pump-UI
+    try { $out=& chkdsk C: 2>&1 | Out-String; $tail=(($out -split "`n") | Select-Object -Last 6) -join ' '; Add-Row '磁盘修复' 'chkdsk C: 结果' '' 0 $tail $false 'None' ''; Write-Log "chkdsk只读: $tail" } catch { Add-Row '磁盘修复' '检查没成' '' 0 $_.Exception.Message $false 'None' '' }
+    Sort-Rows; Update-EmptyHint; Set-Status '磁盘只读检查完（没修复，要修复需管理员安排重启时修）。'
+})
+$btnSysSwitches.Add_Click({
+    Show-Page 'Toolbox'; $list.Items.Clear(); $script:SeenRows.Clear()
+    $adv='HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced'
+    try { $p=Get-ItemProperty $adv -ErrorAction Stop
+        Add-Row '系统开关' '显示文件扩展名' '' 0 "当前 HideFileExt=$($p.HideFileExt)（0=显示）" $false 'None' ''
+        Add-Row '系统开关' '显示隐藏文件' '' 0 "当前 Hidden=$($p.Hidden)（1=显示）" $false 'None' ''
+    } catch { }
+    Add-Row '系统开关' '存储感知/截图/录音/计算器' '' 0 '点确定打开系统设置存储页；截图Win+Shift+S、录音机和计算器在开始菜单' $false 'None' ''
+    Sort-Rows; Update-EmptyHint
+    $r=[System.Windows.Forms.MessageBox]::Show('把文件扩展名显示出来吗？（防把.exe看成图片，可逆，在资源管理器选项里能改回）','系统开关',[System.Windows.Forms.MessageBoxButtons]::YesNo,[System.Windows.Forms.MessageBoxIcon]::Question,[System.Windows.Forms.MessageBoxDefaultButton]::Button2)
+    if ($r -eq 'Yes') { try { Set-ItemProperty $adv -Name HideFileExt -Value 0 -ErrorAction Stop; Write-Log '系统开关: 显示扩展名'; Set-Status '已显示文件扩展名，重启资源管理器或重开文件夹生效。' } catch { Set-Status "改开关没成：$($_.Exception.Message)" } }
+    else { Set-Status '系统开关列完，没改。' }
 })
 
 $btnHomeBoost.Add_Click({ Show-Page 'Toolbox'; Start-BackgroundScan 'Scan-Memory' $null })
