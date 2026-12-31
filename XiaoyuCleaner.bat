@@ -1,6 +1,6 @@
 ﻿@echo off
 chcp 65001 >nul
-title 小鱼电脑清理 v0.07
+title 小鱼电脑清理 v0.08
 set "XIAOYU_BAT=%~f0"
 rem v0.04: 不再 start /min 重开第二个 cmd。旧写法第二个 cmd 一直挂着等 PowerShell 退出,
 rem 它的控制台窗(Win11 多半是 Windows Terminal 托管)留在任务栏和界面抢按钮/分组,
@@ -21,6 +21,7 @@ pause
 :done
 exit /b
 #__PS_START__
+# 小鱼电脑清理 v0.08（内部100: 尽量全部程序内自动更新——主人定能自动的都在程序里自动更新。首页/系统修复页新增「全部自动更新」按钮, 工具箱「软件更新」改「软件自动更新」同入口: 一次确认(默认否, 讲清会下载数GB/软件可能关闭重启/不自动重启电脑/先保存插电源)后程序内自动顺序跑:建还原点→Defender病毒库→winget全部软件升级(官方源, 尊重固定版本, 未知版本不强升)→已装运行库逐个核对升级(VC++2010-2022/.NET6-9运行时与桌面运行时/DirectX/OpenAL/XNA/PhysX/GameInput/WebView2, 没装的不乱装)→Microsoft Store应用升级→Windows系统更新(WUA官方接口搜/下/装, 含可选更新, 跳过预览版与需人工交互的)→Windows官方驱动更新(WUA Type=Driver, 含可选驱动); 全程状态栏百分比/已用时间/当前步骤, 每步失败隔离不中断整批, 汇总弹窗逐项报成功/部分/失败/需重启, 需重启只问不自动重启(默认否)。非管理员点它带确认管理员重启并自动续跑(环境标记), 不用再点第二次。漏洞清单/驱动新旧清单文案同步指向本按钮, 不再只列不装。不能自动的如实说明: 联想BIOS/EC固件与Legion Zone专有更新、NVIDIA/Realtek原厂完整包(WUA驱动之外的)、不在winget/商店里的软件与便携版/自带更新器/付费授权、预览版更新、需人工交互的更新、微软就地修复重装的最后一下(仍走一键系统修复更新亲手点)、火绒自家病毒库。本程序自身更新仍是后台预下载+点一键升级, 不强制静默装。取消随时可点: 停止按钮改红边常驻顶栏最前, 扫描/检测/清理/修复/全部自动更新/自更新下载期间都可点, 扫描排水限批不堵界面, 点停止后3秒没停自动强制停(异步不冻窗), 长进程(winget/DISM/SFC/下载)查取消标记立刻停自有进程树, Windows系统/驱动更新不强杀只停后续步骤。并行扫描不互锁: 多个不同扫描可同时跑(各自后台runspace, 状态带扫描名), 同一扫描重复点才拦, 扫描中清理/修复/更新按钮锁住防撞车但其它扫描按钮照常可点。删用不了的摆设入口: 风扇除尘(只能打开Legion Zone)/默认应用(只打开设置)/预下载状态(只报状态)/桌面整理(只统计不整理)/还原点管理(只列不能管)/刷新率(只看不能改)/文件恢复(只列不能恢复)共7个按钮及处理代码全删, 工具箱重排不留空洞列表变高; 定时清理改名定时打开(只打开不自动删, 名实相符)。其余功能防线同v0.07不降级。发布version.txt第一行写100第二行SHA256）
 # 小鱼电脑清理 v0.07（内部99: 一键系统修复更新——MMCSS的mmcss.dll等系统文件SFC/DISM修不回时,主人问能不能用本程序直接更新。系统修复页新增「一键系统修复更新」按钮(七按钮等宽重排小屏不截断):带确认弹窗(默认否)讲清保留文件/应用/设置、要联网下载数GB、会重启几次、先保存工作插电源、不是格式化、本程序不能替点微软的重新安装也不能静默装;确认后程序内一键打开Windows设置「系统-恢复」(ms-settings:recovery),主人点「使用Windows更新修复问题/立即重新安装」走微软就地修复升级,打开失败自动退到Windows更新页(ms-settings:windowsupdate)再失败如实报手动路径;修复批里MMCSS/摄像头/系统文件修不了时,结果弹窗后主动问要不要现在打开(默认否),失败文案同步指向该按钮,不再只丢终端命令让主人自己找。其余功能防线同v0.06不降级。发布version.txt第一行写99第二行SHA256）
 # 小鱼电脑清理 v0.06（内部98: DISM卡63%根治——主人真机每次修复DISM RestoreHealth卡63.2%不动,旧版无超时无停滞检测且SFC+DISM无条件全跑。改智能分流:先DISM CheckHealth快速检查组件状态,组件可修复才先RestoreHealth再SFC;组件未报损坏先只跑SFC,SFC干净/修好就跳过RestoreHealth,SFC明确修不了才按需RestoreHealth并在DISM后复查SFC,CheckHealth超时也不直接上长跑。进度停滞检测:真实百分比4分钟没涨/无输出到阈值判定卡死,状态栏提前报已停多久与自动跳过时限,只停自己启动的进程树并跳过这一步记失败不冒充成功,整批其它修复继续;SFC/RestoreHealth另有15分钟硬上限,CheckHealth 3分钟。同一修复批内FixSfc结果缓存,MMCSS/摄像头/完整性多行不再重复全跑。组件清理/启用功能DISM同样加停滞与硬超时。其余功能防线同v0.05不降级。发布version.txt第一行写98第二行SHA256）
 # 小鱼电脑清理 v0.05（内部97: 最小化无法点开终极根治——主人真机v0.04托盘方案仍不行, 托盘图标多半藏进右下角溢出区找不到入口, 换最稳思路彻底禁用最小化: MinimizeBox=false最小化按钮变灰点不了; WndProc继续吞SC_MINIMIZE(点任务栏/Win+M/Alt+Space N全无效不藏窗); 删除隐藏到托盘逻辑Hide-ToTray改成只还原绝不Hide/绝不关ShowInTaskbar, 任务栏按钮永远在; Win+D等绕过拦截真最小化时Resize立刻还原+500ms看门狗定时器兜底查到Minimized/不可见立刻拉回Normal并置前; 托盘图标保留只作打开/退出入口不再承担藏窗。窗口要么在桌面要么在任务栏, 不存在点不开状态。其余功能防线同v0.04不降级。发布version.txt第一行写97第二行SHA256）
@@ -104,7 +105,7 @@ $script:QuarantineRoot = Join-Path $env:USERPROFILE 'XiaoyuCleanerQuarantine'
 $script:LogFile = Join-Path $env:USERPROFILE 'XiaoyuCleaner.log'
 # 版本号双轨(主人定0.01开始): 显示版0.01起递增, 内部版93起单调递增只作更新比较与校验,
 # 这样旧v92读到内部版93能认新版升上来; 以后升级只改下面内部版+1, 显示版自动跟着变(93=0.01, 94=0.02, 192=1.00)
-$script:Version = 99
+$script:Version = 100
 function Format-DisplayVersion([int]$internal) {
     if ($internal -le 92) { return [string]$internal }  # 旧整数版原样显示, 不冒充0.xx
     return ((($internal - 92) / 100).ToString('0.00', [Globalization.CultureInfo]::InvariantCulture))
@@ -117,7 +118,7 @@ $script:LastProcessOutputTail = ''
 $script:LastProcessLastPct = $null
 $script:LastProcessStalled = $false
 $script:LastProcessTimedOut = $false
-# 更新源(可配置): 主人 GitHub 仓 raw 地址, 仓里放 XiaoyuCleaner.bat + version.txt(第一行内部整数版如99, 第二行SHA256; 写0.07旧版解析不了升不上来)
+# 更新源(可配置): 主人 GitHub 仓 raw 地址, 仓里放 XiaoyuCleaner.bat + version.txt(第一行内部整数版如100, 第二行SHA256; 写0.08旧版解析不了升不上来)
 $script:UpdateBatUrl = 'https://raw.githubusercontent.com/youjjmnb/xiaoyu-cleaner/main/XiaoyuCleaner.bat'
 $script:UpdateVersionUrl = 'https://raw.githubusercontent.com/youjjmnb/xiaoyu-cleaner/main/version.txt'
 # v80 国内镜像加速(不用VPN也能更新): 直连 raw 失败后按顺序把原地址拼在镜像前缀后依次试,
@@ -180,6 +181,10 @@ function Invoke-BackgroundWithPump([scriptblock]$work, [string]$label = '', [int
     try {
         while (-not $handle.IsCompleted) {
             Pump-UI
+            if ($script:CancelScan -or ($script:SharedState -and $script:SharedState.Cancel)) {
+                try { [void]$ps.BeginStop($null, $null) } catch { }
+                throw 'XIAOYU_USER_CANCEL'
+            }
             $elapsed = ([DateTime]::UtcNow - $startedAt).TotalSeconds
             if ($label -and (([DateTime]::UtcNow - $lastReport).TotalMilliseconds -ge 1000)) {
                 $lastReport = [DateTime]::UtcNow
@@ -447,6 +452,8 @@ function Get-ExpectedSeconds([string]$label) {
     if ($label -match 'DISM.*RestoreHealth|修复映像') { return 600 }
     if ($label -match '组件清理|WinSxS') { return 600 }
     if ($label -match 'DISM') { return 300 }
+    if ($label -match 'Windows 系统更新|Windows 驱动更新') { return 1800 }
+    if ($label -match '全部软件|商店应用|运行库自动|核对已装运行库') { return 1200 }
     if ($label -match 'winget') { return 240 }
     if ($label -match 'Defender 全盘') { return 1800 }
     if ($label -match 'Defender') { return 300 }
@@ -505,6 +512,7 @@ function Invoke-DownloadWithProgress([string]$url, [string]$outFile, [string]$la
         [long]$doneBytes = 0
         $lastUi = [DateTime]::MinValue
         while ($true) {
+            if ($script:CancelScan -or ($script:SharedState -and $script:SharedState.Cancel)) { throw 'XIAOYU_USER_CANCEL' }
             if ([DateTime]::UtcNow -gt $deadline) { throw "$label 下载超过 $timeoutSec 秒还没下完，已停止这次下载，换个网络或开代理重试。" }
             $n = $inStream.Read($buf, 0, $buf.Length)
             if ($n -le 0) { break }
@@ -600,6 +608,7 @@ function Invoke-ProcessWithProgress([string]$file, [string[]]$argList, [string]$
     $lastUi = [DateTime]::MinValue
     $timedOut = $false
     $stallTimedOut = $false
+    $userCancelled = $false
     $lastProgressAt = $startedAt
     $lastProgressPct = $null
     $lastOutputAt = $startedAt
@@ -690,10 +699,19 @@ function Invoke-ProcessWithProgress([string]$file, [string[]]$argList, [string]$
                     $stallForUi = if ($null -ne $lastProgressPct) { ([DateTime]::UtcNow - $lastProgressAt).TotalSeconds } else { ([DateTime]::UtcNow - $lastOutputAt).TotalSeconds }
                     if ($stallForUi -ge 60) { $stallText = " · 进度已 $([int][Math]::Floor($stallForUi / 60))分$([int]($stallForUi % 60))秒没动，满 $([int][Math]::Round($stallSec / 60)) 分钟自动跳过这一步" }
                 }
-                Set-Status "$repairText$stepLabel：$pctText$estNote$comboText · 已用 $elapsedText$stallText$(if ($lineText) { ' · ' + $lineText } elseif ($isEst) { ' · 等待输出' })（别关窗口）"
+                Set-Status "$repairText$stepLabel：$pctText$estNote$comboText · 已用 $elapsedText$stallText$(if ($lineText) { ' · ' + $lineText } elseif ($isEst) { ' · 等待输出' })$(if ($script:CancelScan) { ' · 已点停止，当前系统更新装完就停后续' } else { '（别关窗口，点右上角「停止」可取消）' })"
                 Set-ProgressPercent $stepPct $(if ($isEst) { "约$stepPct%" } else { "$stepPct%" })
             }
             Pump-UI
+            if (($script:CancelScan -or ($script:SharedState -and $script:SharedState.Cancel)) -and -not $proc.HasExited) {
+                if ($stepLabel -match 'Windows 系统更新|Windows 驱动更新') {
+                    # WUA安装在系统服务里跑, 杀自有子进程停不掉它还会误报已取消; 当前项装完, 后续步骤由调用方查取消标记跳过
+                } else {
+                    $userCancelled = $true
+                    Stop-OwnProcessTree $proc $ownPid ([IO.Path]::GetFileNameWithoutExtension($file))
+                    break
+                }
+            }
             if ($proc.HasExited) {
                 if (-not $exitedAt) { $exitedAt = [DateTime]::UtcNow }
                 if ($streams[0].Done -and $streams[1].Done) { break }
@@ -727,6 +745,7 @@ function Invoke-ProcessWithProgress([string]$file, [string[]]$argList, [string]$
             elseif ($progress) { $progress.Style = 'Marquee' }
         } catch { }
     }
+    if ($userCancelled) { throw 'XIAOYU_USER_CANCEL' }
     if ($stallTimedOut) {
         $pctNote = if ($null -ne $lastPct) { "进度停在 $('{0:0.0}' -f $lastPct)%" } else { '一直没报真实进度' }
         throw "已自动跳过：$stepLabel $pctNote，超过 $stallSec 秒没动，判定卡死，已只停自己启动的进程树（PID $ownPid），没算修复成功。日志在 $logFile。其它修复项会继续；先重启电脑、装齐 Windows 更新后再单独重试，不要连续反复跑这一步。"
@@ -1105,6 +1124,265 @@ function Open-SystemRepairUpdate {
     try { Set-Status '系统设置页没打开。手动路径：设置 → 系统 → 恢复 →「使用 Windows 更新修复问题」→「立即重新安装」。' } catch { }
     [void](Show-MsgBox @('系统设置页没能打开，没假装成功。手动走：打开设置 → 系统 → 恢复，点「使用 Windows 更新修复问题」下面的「立即重新安装」。', '一键系统修复更新'))
     return $false
+}
+
+# ---------- v0.08 全部自动更新: 能自动的都在程序内自动装, 不跳浏览器不让主人找入口 ----------
+function Get-LogTailText([string]$logFile, [int]$lines = 6) {
+    try {
+        if ($logFile -and (Test-Path -LiteralPath $logFile)) {
+            $t = ((Get-Content -LiteralPath $logFile -Tail $lines -ErrorAction SilentlyContinue) -join '；').Trim()
+            if ($t.Length -gt 300) { $t = $t.Substring($t.Length - 300) }
+            return $t
+        }
+    } catch { }
+    return ''
+}
+function Invoke-WingetAutoUpgrade([string[]]$wingetArgs, [string]$label, [int]$timeoutSec = 7200) {
+    # 返回 @{State='ok|none|reboot|fail'; Text=...; Log=...}; winget 无可升级包有专用退出码, 不算失败
+    $winget = Get-WingetExe
+    if (-not $winget) { return @{ State = 'fail'; Text = '没找到 winget（应用安装程序），这一类没法自动更新；去微软商店装/更新「应用安装程序」后重试'; Log = '' } }
+    $log = Join-Path $env:TEMP ('XiaoyuCleaner-autoupdate-' + (Get-Date -Format 'yyyyMMdd-HHmmss-fff') + '.log')
+    $code = Invoke-ProcessWithProgress $winget $wingetArgs $label $log ($log + '.err') $timeoutSec 'UTF8'
+    Write-Log "全部自动更新 $label winget退出码 $code 日志 $log"
+    $tail = Get-LogTailText $log
+    if ($code -eq 0) { return @{ State = 'ok'; Text = "$label 完成"; Log = $log } }
+    if ($code -eq 3010 -or $code -eq 1641) { return @{ State = 'reboot'; Text = "$label 完成，重启后完全生效"; Log = $log } }
+    if ($code -eq -1978335189 -or $code -eq -1978335188 -or $tail -match 'No applicable update|No installed package found|没有可用的升级|找不到已安装|已是最新') {
+        return @{ State = 'none'; Text = "$label：没有可升级的，已是最新"; Log = $log }
+    }
+    return @{ State = 'fail'; Text = "$label 没完全成功（winget 退出码 $code）。$tail 日志在 $log"; Log = $log }
+}
+function Invoke-RuntimeAutoUpgrade {
+    # 运行库: 先 winget list 核对装了哪些, 装了的才逐个 upgrade; 没装的不乱装(缺失走系统修复页勾选装)
+    $winget = Get-WingetExe
+    if (-not $winget) { return @{ State = 'fail'; Text = '运行库自动更新：没找到 winget，跳过'; Log = '' } }
+    $listLog = Join-Path $env:TEMP ('XiaoyuCleaner-runtimelist-' + (Get-Date -Format 'yyyyMMdd-HHmmss') + '.log')
+    [void](Invoke-ProcessWithProgress $winget @('list','--source','winget','--accept-source-agreements','--disable-interactivity') '正在核对已装运行库' $listLog ($listLog + '.err') 600 'UTF8')
+    $installedText = ''
+    try { $installedText = [IO.File]::ReadAllText($listLog) } catch { }
+    $runtimeIds = @(
+        'Microsoft.VCRedist.2015+.x64','Microsoft.VCRedist.2015+.x86',
+        'Microsoft.VCRedist.2013.x64','Microsoft.VCRedist.2013.x86',
+        'Microsoft.VCRedist.2012.x64','Microsoft.VCRedist.2012.x86',
+        'Microsoft.VCRedist.2010.x64','Microsoft.VCRedist.2010.x86',
+        'Microsoft.DotNet.Runtime.9','Microsoft.DotNet.DesktopRuntime.9',
+        'Microsoft.DotNet.Runtime.8','Microsoft.DotNet.DesktopRuntime.8',
+        'Microsoft.DotNet.Runtime.7','Microsoft.DotNet.DesktopRuntime.7',
+        'Microsoft.DotNet.Runtime.6','Microsoft.DotNet.DesktopRuntime.6',
+        'Microsoft.DirectX','OpenAL.OpenAL','Microsoft.XNARedist','Nvidia.PhysX',
+        'Microsoft.GameInput','Microsoft.EdgeWebView2Runtime'
+    )
+    $found = New-Object System.Collections.ArrayList
+    foreach ($id in $runtimeIds) { if ($installedText -match [regex]::Escape($id)) { [void]$found.Add($id) } }
+    if ($found.Count -eq 0) { return @{ State = 'none'; Text = '运行库自动更新：winget 没核对到已装运行库（可能不是 winget 装的），已由全部软件升级覆盖能覆盖的'; Log = $listLog } }
+    $okN = 0; $noneN = 0; $failList = New-Object System.Collections.ArrayList; $needReboot = $false
+    foreach ($id in $found) {
+        if ($script:CancelScan) { throw 'XIAOYU_USER_CANCEL' }
+        Set-Status "运行库自动更新：正在升级 $id（共 $($found.Count) 个已装运行库逐个核对）……"; Pump-UI
+        try {
+            $r = Invoke-WingetAutoUpgrade @('upgrade','--id',$id,'--exact','--source','winget','--silent','--accept-package-agreements','--accept-source-agreements','--disable-interactivity') "运行库自动更新 $id" 1800
+            if ($r.State -eq 'ok') { $okN++ } elseif ($r.State -eq 'reboot') { $okN++; $needReboot = $true } elseif ($r.State -eq 'none') { $noneN++ } else { [void]$failList.Add($id) }
+        } catch { if ($_.Exception.Message -eq 'XIAOYU_USER_CANCEL') { throw } ; [void]$failList.Add("$id（$($_.Exception.Message)）") }
+    }
+    $state = if ($failList.Count -gt 0) { 'fail' } elseif ($needReboot) { 'reboot' } elseif ($okN -gt 0) { 'ok' } else { 'none' }
+    $text = "运行库自动更新：核对到已装 $($found.Count) 个，升级了 $okN 个，已是最新 $noneN 个$(if ($failList.Count -gt 0) { '，没成 ' + $failList.Count + ' 个：' + ($failList -join '、') })$(if ($needReboot) { '，重启后完全生效' })"
+    return @{ State = $state; Text = $text; Log = $listLog }
+}
+function Invoke-WuaAutoUpdate([string]$type, [string]$label) {
+    # Windows 系统/驱动更新走微软官方 WUA 接口在子进程里搜/下/装, 界面只泵进度不假死;
+    # 含可选更新(BrowseOnly 两档都搜并去重), 跳过预览版与需人工交互的; 不自动重启。
+    if ($type -notin @('Software','Driver')) { throw "WUA 更新类型不合法: $type" }
+    $child = @'
+$ErrorActionPreference = 'Stop'
+[Console]::OutputEncoding = [Text.Encoding]::UTF8
+$type = '__TYPE__'
+try {
+    foreach ($svc in @('wuauserv','bits')) { try { Start-Service -Name $svc -ErrorAction SilentlyContinue } catch { } }
+    $session = New-Object -ComObject Microsoft.Update.Session
+    try { $session.ClientApplicationID = 'XiaoyuCleaner' } catch { }
+    $searcher = $session.CreateUpdateSearcher()
+    $seen = @{}
+    $updates = New-Object -ComObject Microsoft.Update.UpdateColl
+    $skipped = 0
+    foreach ($browse in @(0,1)) {
+        Write-Host "正在搜索更新（可选档 $browse）..."
+        $result = $searcher.Search("IsInstalled=0 and IsHidden=0 and Type='$type' and BrowseOnly=$browse")
+        foreach ($u in $result.Updates) {
+            $uid = ''
+            try { $uid = [string]$u.Identity.UpdateID } catch { }
+            if ($uid -and $seen.ContainsKey($uid)) { continue }
+            if ($uid) { $seen[$uid] = $true }
+            $title = [string]$u.Title
+            if ($title -match 'Preview|预览') { $skipped++; Write-Host "跳过预览版: $title"; continue }
+            try { if ($u.IsBeta) { $skipped++; Write-Host "跳过测试版: $title"; continue } } catch { }
+            try {
+                if ($u.InstallationBehavior.CanRequestUserInput) { $skipped++; Write-Host "跳过需人工交互: $title"; continue }
+            } catch { }
+            if (-not $u.EulaAccepted) {
+                try { $u.AcceptEula() } catch { $skipped++; Write-Host "跳过许可没接受: $title"; continue }
+            }
+            [void]$updates.Add($u)
+            Write-Host "待装: $title"
+        }
+    }
+    Write-Host "共 $($updates.Count) 个可自动安装，跳过 $skipped 个"
+    if ($updates.Count -eq 0) { exit 0 }
+    $downloader = $session.CreateUpdateDownloader()
+    $downloader.Updates = $updates
+    Write-Host '正在从微软服务器下载更新（可能很久，不要关机）...'
+    $dl = $downloader.Download()
+    Write-Host "下载结果代码 $($dl.ResultCode)"
+    if ($dl.ResultCode -eq 4 -or $dl.ResultCode -eq 5) { exit 1 }
+    $installer = $session.CreateUpdateInstaller()
+    $installer.Updates = $updates
+    try { $installer.ForceQuiet = $true } catch { }
+    Write-Host '正在安装更新（不要关机，不要断电）...'
+    $inst = $installer.Install()
+    Write-Host "安装结果代码 $($inst.ResultCode)，需要重启: $($inst.RebootRequired)"
+    for ($i = 0; $i -lt $updates.Count; $i++) {
+        try {
+            $r = $inst.GetUpdateResult($i)
+            Write-Host "$($updates.Item($i).Title) 结果 $($r.ResultCode)"
+        } catch { }
+    }
+    if ($inst.ResultCode -eq 2) { if ($inst.RebootRequired) { exit 10 } else { exit 0 } }
+    if ($inst.ResultCode -eq 3) { if ($inst.RebootRequired) { exit 13 } else { exit 3 } }
+    exit 1
+} catch {
+    Write-Host "失败: $($_.Exception.Message)"
+    exit 1
+}
+'@
+    $child = $child.Replace('__TYPE__', $type)
+    $enc = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($child))
+    $log = Join-Path $env:TEMP ('XiaoyuCleaner-wua-' + $type + '-' + (Get-Date -Format 'yyyyMMdd-HHmmss') + '.log')
+    $psExe = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
+    # 硬上限3小时只停自己子进程(WUA服务本身不受影响); 不设停滞跳过, 下载/安装长时间无输出是常态, 不能误杀
+    $code = Invoke-ProcessWithProgress $psExe @('-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-EncodedCommand',$enc) $label $log ($log + '.err') 10800 'UTF8'
+    Write-Log "全部自动更新 $label WUA退出码 $code 日志 $log"
+    $tail = Get-LogTailText $log 8
+    if ($code -eq 0) { return @{ State = 'ok'; Text = "$label 完成。$tail"; Log = $log } }
+    if ($code -eq 10) { return @{ State = 'reboot'; Text = "$label 完成，需要重启一次才完全生效。$tail"; Log = $log } }
+    if ($code -eq 3) { return @{ State = 'partial'; Text = "$label 部分成功（有的没装上）。$tail 日志在 $log"; Log = $log } }
+    if ($code -eq 13) { return @{ State = 'partialreboot'; Text = "$label 部分成功，需要重启一次。$tail 日志在 $log"; Log = $log } }
+    return @{ State = 'fail'; Text = "$label 没成功（退出码 $code）。$tail 日志在 $log"; Log = $log }
+}
+function Invoke-AllAutoUpdate([switch]$AlreadyConfirmed) {
+    # v0.08 主人定: 尽量全部程序内自动更新。一次确认后自动跑完能自动的, 每步失败隔离, 不自动重启。管理员重启续跑时已确认过, 不再重复问。
+    if (Test-AnyScan) { Set-Status '正在扫描，等扫描跑完或点右上角「停止」全停后再点全部自动更新。'; return }
+    if ($script:BusyDestructive) { Set-Status '正在清理/修复/更新，先等它跑完再点全部自动更新。'; return }
+    if ($script:UpdateBusy) { Set-Status '本程序正在升级自己，等它重启完再点全部自动更新。'; return }
+    $ask = if ($AlreadyConfirmed) { [System.Windows.Forms.DialogResult]::Yes } else { Show-MsgBox @("全部自动更新吗？`n`n点「是」后本程序会在程序内自动依次更新，不用你再找入口：`n1. 先建系统还原点`n2. Defender 病毒库`n3. winget 全部软件（官方源，固定版本的不动）`n4. 已装运行库逐个核对升级（VC++/.NET/DirectX 等）`n5. Microsoft Store 应用`n6. Windows 系统更新（含可选更新，跳过预览版）`n7. Windows 官方驱动更新（含可选驱动）`n`n先保存好正在写的东西、插上电源：要联网下载，可能数 GB、几十分钟甚至更久；软件更新时正在用的软件可能被关闭或要求重启。不会自动重启电脑，装完需要重启会问你。`n`n自动不了的不会硬装：联想 BIOS/固件、NVIDIA/Realtek 原厂完整包、不在 winget/商店里的软件、预览版更新。没准备好点「否」。", '全部自动更新', [System.Windows.Forms.MessageBoxButtons]::YesNo, [System.Windows.Forms.MessageBoxIcon]::Warning, [System.Windows.Forms.MessageBoxDefaultButton]::Button2) }
+    if ($ask -ne [System.Windows.Forms.DialogResult]::Yes) { Set-Status '已取消全部自动更新。准备好保存工作、插上电源后再点。'; return }
+    if (-not (Test-IsAdmin)) {
+        $askAdmin = Show-MsgBox @("全部自动更新需要管理员权限（系统更新和驱动更新都要）。`n`n点「是」以管理员身份重新打开本程序，打开后会自动接着跑全部自动更新，不用再点第二次；点「否」取消。", '全部自动更新', [System.Windows.Forms.MessageBoxButtons]::YesNo, [System.Windows.Forms.MessageBoxIcon]::Warning, [System.Windows.Forms.MessageBoxDefaultButton]::Button2)
+        if ($askAdmin -ne [System.Windows.Forms.DialogResult]::Yes) { Set-Status '已取消全部自动更新（需要管理员权限）。'; return }
+        try {
+            $env:XIAOYU_AUTO_ALL_UPDATE = '1'
+            if ($env:XIAOYU_BAT -and (Test-Path -LiteralPath $env:XIAOYU_BAT)) {
+                Start-Process -FilePath $env:XIAOYU_BAT -Verb RunAs -ErrorAction Stop
+            } else {
+                Start-Process powershell.exe -Verb RunAs -ErrorAction Stop -ArgumentList @('-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-STA','-File',"`"$PSCommandPath`"")
+            }
+            $form.Close()
+        } catch {
+            $env:XIAOYU_AUTO_ALL_UPDATE = ''
+            Set-Status '管理员重启已取消，全部自动更新没开始。'
+        }
+        return
+    }
+    Show-Page 'Repair'
+    $results = New-Object System.Collections.ArrayList
+    $needReboot = $false
+    $partial = $false
+    $restartNow = $false
+    $cancelledAll = $false
+    $script:CancelScan = $false; $script:SharedState.Cancel = $false; $script:BusyDestructive = $true
+    $script:RepairTotal = 0; $script:RepairDone = 0
+    Set-ScanButtons $false
+    try {
+        Write-Log '全部自动更新开始'
+        # 1 还原点(失败不拦: 24小时内建过会被系统拒绝, 属正常)
+        try {
+            Set-Status '全部自动更新 1/7：正在创建系统还原点……'; Pump-UI
+            Enable-ComputerRestore -Drive $env:SystemDrive -Confirm:$false -ErrorAction SilentlyContinue
+            Invoke-CheckpointWithPump 'XiaoyuCleaner 全部自动更新前'
+            [void]$results.Add('还原点：已创建')
+        } catch { if ($_.Exception.Message -eq 'XIAOYU_USER_CANCEL') { $cancelledAll = $true; [void]$results.Add('还原点：已按停止要求中断') } else { [void]$results.Add("还原点：没建上（$($_.Exception.Message)；24 小时内建过会被系统拒绝，继续更新）") } }
+        # 2 Defender 病毒库
+        if ($script:CancelScan) { $cancelledAll = $true }
+        try {
+            if ($cancelledAll) { throw 'XIAOYU_USER_CANCEL' }
+            Set-Status '全部自动更新 2/7：正在更新 Defender 病毒库……'; Pump-UI
+            [void](Invoke-BackgroundWithPump { Update-MpSignature -ErrorAction Stop } '正在更新 Defender 病毒库' 600)
+            [void]$results.Add('Defender 病毒库：已更新')
+        } catch { if ($_.Exception.Message -eq 'XIAOYU_USER_CANCEL') { $cancelledAll = $true; [void]$results.Add("Defender 病毒库：已按停止要求中断") } else { $partial = $true; [void]$results.Add("Defender 病毒库：没更新成（$($_.Exception.Message)；可能被火绒接管，火绒自家病毒库在火绒里更新）") } }
+        # 3 winget 全部软件
+        if ($script:CancelScan) { $cancelledAll = $true }
+        try {
+            if ($cancelledAll) { throw 'XIAOYU_USER_CANCEL' }
+            Set-Status '全部自动更新 3/7：正在升级全部软件（winget 官方源）……'; Pump-UI
+            $r = Invoke-WingetAutoUpgrade @('upgrade','--all','--source','winget','--silent','--accept-package-agreements','--accept-source-agreements','--disable-interactivity') 'winget 全部软件升级' 7200
+            [void]$results.Add("全部软件：$($r.Text)")
+            if ($r.State -eq 'reboot') { $needReboot = $true } elseif ($r.State -eq 'fail') { $partial = $true }
+        } catch { if ($_.Exception.Message -eq 'XIAOYU_USER_CANCEL') { $cancelledAll = $true; [void]$results.Add("全部软件：已按停止要求中断") } else { $partial = $true; [void]$results.Add("全部软件：没跑完（$($_.Exception.Message)）") } }
+        # 4 运行库逐个核对
+        if ($script:CancelScan) { $cancelledAll = $true }
+        try {
+            if ($cancelledAll) { throw 'XIAOYU_USER_CANCEL' }
+            Set-Status '全部自动更新 4/7：正在核对升级已装运行库……'; Pump-UI
+            $r = Invoke-RuntimeAutoUpgrade
+            [void]$results.Add($r.Text)
+            if ($r.State -eq 'reboot') { $needReboot = $true } elseif ($r.State -eq 'fail') { $partial = $true }
+        } catch { if ($_.Exception.Message -eq 'XIAOYU_USER_CANCEL') { $cancelledAll = $true; [void]$results.Add("运行库自动更新：已按停止要求中断") } else { $partial = $true; [void]$results.Add("运行库自动更新：没跑完（$($_.Exception.Message)）") } }
+        # 5 Microsoft Store 应用
+        if ($script:CancelScan) { $cancelledAll = $true }
+        try {
+            if ($cancelledAll) { throw 'XIAOYU_USER_CANCEL' }
+            Set-Status '全部自动更新 5/7：正在升级 Microsoft Store 应用……'; Pump-UI
+            $r = Invoke-WingetAutoUpgrade @('upgrade','--all','--source','msstore','--silent','--accept-package-agreements','--accept-source-agreements','--disable-interactivity') 'Microsoft Store 应用升级' 3600
+            [void]$results.Add("商店应用：$($r.Text)")
+            if ($r.State -eq 'reboot') { $needReboot = $true } elseif ($r.State -eq 'fail') { $partial = $true }
+        } catch { if ($_.Exception.Message -eq 'XIAOYU_USER_CANCEL') { $cancelledAll = $true; [void]$results.Add("商店应用：已按停止要求中断") } else { $partial = $true; [void]$results.Add("商店应用：没跑完（$($_.Exception.Message)；商店应用也可在 Microsoft Store 里更新）") } }
+        # 6 Windows 系统更新
+        if ($script:CancelScan) { $cancelledAll = $true }
+        try {
+            if ($cancelledAll) { throw 'XIAOYU_USER_CANCEL' }
+            Set-Status '全部自动更新 6/7：正在搜索安装 Windows 系统更新……'; Pump-UI
+            $r = Invoke-WuaAutoUpdate 'Software' 'Windows 系统更新'
+            [void]$results.Add($r.Text)
+            if ($r.State -match 'reboot') { $needReboot = $true }
+            if ($r.State -match 'partial|fail') { $partial = $true }
+        } catch { if ($_.Exception.Message -eq 'XIAOYU_USER_CANCEL') { $cancelledAll = $true; [void]$results.Add("Windows 系统更新：已按停止要求中断") } else { $partial = $true; [void]$results.Add("Windows 系统更新：没跑完（$($_.Exception.Message)）") } }
+        # 7 Windows 官方驱动更新
+        if ($script:CancelScan) { $cancelledAll = $true }
+        try {
+            if ($cancelledAll) { throw 'XIAOYU_USER_CANCEL' }
+            Set-Status '全部自动更新 7/7：正在搜索安装 Windows 官方驱动更新……'; Pump-UI
+            $r = Invoke-WuaAutoUpdate 'Driver' 'Windows 驱动更新'
+            [void]$results.Add($r.Text)
+            if ($r.State -match 'reboot') { $needReboot = $true }
+            if ($r.State -match 'partial|fail') { $partial = $true }
+        } catch { if ($_.Exception.Message -eq 'XIAOYU_USER_CANCEL') { $cancelledAll = $true; [void]$results.Add("Windows 驱动更新：已按停止要求中断") } else { $partial = $true; [void]$results.Add("Windows 驱动更新：没跑完（$($_.Exception.Message)）") } }
+        Write-Log ("全部自动更新结束 partial=$partial needReboot=$needReboot: " + ($results -join ' | '))
+        if ($cancelledAll) { [void]$results.Add('已按停止要求中断，后面的步骤没跑。已装好的更新保留，需要重启的重启后生效。') }
+        $summary = ($results -join "`n")
+        $summary += "`n`n自动不了的没硬装：联想 BIOS/固件与 Legion Zone 专有更新、NVIDIA/Realtek 原厂完整包、不在 winget/商店里的软件、预览版更新；系统文件修不回仍点「一键系统修复更新」。"
+        if ($needReboot) {
+            $askReboot = Show-MsgBox @(("全部自动更新$(if ($cancelledAll) { '已停止' } else { '跑完了' })$(if ($partial) { '（有几项没完全成功，看下面）' })，需要重启一次才完全生效。`n`n$summary`n`n现在重启吗？先保存好正在写的东西。点「否」稍后自己重启也行。"), '全部自动更新完成', [System.Windows.Forms.MessageBoxButtons]::YesNo, [System.Windows.Forms.MessageBoxIcon]::Warning, [System.Windows.Forms.MessageBoxDefaultButton]::Button2)
+            if ($askReboot -eq [System.Windows.Forms.DialogResult]::Yes) { $restartNow = $true }
+        } else {
+            [void](Show-MsgBox @(("全部自动更新$(if ($cancelledAll) { '已停止' } else { '跑完了' })$(if ($partial) { '（有几项没完全成功，看下面）' })。`n`n$summary"), '全部自动更新完成'))
+        }
+        Set-Status "全部自动更新$(if ($cancelledAll) { '已停止' } else { '完成' })$(if ($partial) { '（部分没成功，详情看弹窗和日志）' })$(if ($needReboot -and -not $restartNow) { '，记得重启一次' })。"
+    } finally {
+        $script:RepairTotal = 0; $script:RepairDone = 0
+        Set-ScanButtons $true; $script:BusyDestructive = $false; $script:CancelScan = $false; $script:SharedState.Cancel = $false
+    }
+    if ($restartNow) {
+        Write-Log '全部自动更新后用户确认立即重启'
+        Restart-Computer -Confirm:$false
+    }
 }
 # v0.05 托盘只保留打开/退出入口, 不再承担藏窗; 最小化已禁用, 窗口永远在任务栏。
 function Hide-ToTray {
@@ -1509,7 +1787,7 @@ function Show-Page([string]$name) {
     if ($lblStatus) {
         $lblStatus.BringToFront()
         # v75 状态栏随页更新; 扫描/清理修复中不覆盖进度文案
-        if (-not $script:BusyDestructive -and -not $script:ScanPowerShell) {
+        if (-not $script:BusyDestructive -and -not ($script:ScanJobs -and $script:ScanJobs.Count -gt 0)) {
             $pageHints = @{
                 Home=''; Cache='扫描后勾选，再删除。'
                 Disk='选择一项扫描，勾选后应用。'; Monitor='选择一项，结果在下面。'
@@ -1621,6 +1899,7 @@ $btnHomeBoost = New-Button '智能加速' $pgHome 28 408 200 40
 $btnHomeUpdates = New-Button '已装更新' $pgHome 240 408 200 40
 $btnHomeBig = New-Button '大文件筛选' $pgHome 452 408 200 40
 $btnHomeNet = New-Button '断网修复' $pgHome 664 408 200 40
+$btnHomeAllUpdate = New-Button '全部自动更新' $pgHome 876 408 200 40 'repair'  # v0.08 程序内自动更新全部
 
 # ---- 各功能页(每页大按钮<=6) ----
 New-PageTitle $script:Pages['Cache'] '垃圾清理' ''
@@ -1661,14 +1940,15 @@ $btnQuarantine = New-Button '打开隔离区' $script:Pages['Residue'] 452 76 20
 $btnIgnore = New-Button '忽略已勾选' $script:Pages['Residue'] 664 76 200 40 'ghost'
 
 New-PageTitle $script:Pages['Repair'] '系统修复' ''
-# v0.07 七按钮等宽(140宽/11间距, 总宽1046不超设计宽1048, 响应式等比收窄小屏不截断)
-$btnSystemCheck2 = New-Button '全面检测' $script:Pages['Repair'] 28 128 140 40 'primary'
-$btnRepair = New-Button '修复已勾选异常' $script:Pages['Repair'] 179 128 140 40 'repair'
-$btnRestore = New-Button '创建还原点' $script:Pages['Repair'] 330 128 140 40
-$btnReport = New-Button '导出报告' $script:Pages['Repair'] 481 128 140 40 'ghost'
-$btnOneClickRepair = New-Button '一键勾选修复' $script:Pages['Repair'] 632 128 140 40 'repair'
-$btnSysRepairUpdate = New-Button '一键系统修复更新' $script:Pages['Repair'] 783 128 140 40 'repair'  # v0.07 MMCSS等修不了时一键打开微软就地修复升级入口(带确认)
-$btnExportLog = New-Button '导出日志' $script:Pages['Repair'] 934 128 140 40 'ghost'  # v82 导出日志到桌面
+# v0.08 八按钮等宽(122宽/10间距, 总宽1046不超设计宽1048, 响应式等比收窄+量宽缩字小屏不截断)
+$btnSystemCheck2 = New-Button '全面检测' $script:Pages['Repair'] 28 128 122 40 'primary'
+$btnRepair = New-Button '修复已勾选异常' $script:Pages['Repair'] 160 128 122 40 'repair'
+$btnOneClickRepair = New-Button '一键勾选修复' $script:Pages['Repair'] 292 128 122 40 'repair'
+$btnAllUpdate = New-Button '全部自动更新' $script:Pages['Repair'] 424 128 122 40 'repair'  # v0.08 软件/运行库/系统/驱动程序内自动更新
+$btnSysRepairUpdate = New-Button '一键系统修复更新' $script:Pages['Repair'] 556 128 122 40 'repair'  # v0.07 MMCSS等修不了时一键打开微软就地修复升级入口(带确认)
+$btnRestore = New-Button '创建还原点' $script:Pages['Repair'] 688 128 122 40
+$btnReport = New-Button '导出报告' $script:Pages['Repair'] 820 128 122 40 'ghost'
+$btnExportLog = New-Button '导出日志' $script:Pages['Repair'] 952 128 122 40 'ghost'  # v82 导出日志到桌面
 # v72 Legion Zone 式分类页签: 全部+游戏异常/DLL/运行库/系统优化/卡慢优化/电脑声音
 $script:SysScanCat = 'All'
 $script:RepairTabButtons = @()
@@ -1737,54 +2017,52 @@ $btnAdmin = New-Button '管理员重启' $tb 732 108 160 36
 $btnEmptyQ = New-Button '彻底删除隔离区' $tb 732 152 160 36 'danger'
 $btnUpdates = New-Button '已装更新' $tb 908 108 160 36
 $btnNetFix = New-Button '断网修复' $tb 908 152 160 36
-# v89 深挖联想/微软管家工具箱第三行: 任务栏修复/默认应用/桌面悬浮球/风扇除尘入口/更新预下载状态
+# v0.08 删用不了的摆设入口(风扇除尘/默认应用/预下载状态/桌面整理/还原点管理/刷新率/文件恢复)后重排, 不留空洞
 $btnTaskbarFix = New-Button '任务栏修复' $tb 28 196 160 36
-$btnDefaultApps = New-Button '默认应用' $tb 204 196 160 36
-$btnFloatBall = New-Button '桌面悬浮球' $tb 380 196 160 36
-$btnFanClean = New-Button '风扇除尘' $tb 556 196 160 36
-$btnUpdateCache = New-Button '预下载状态' $tb 732 196 160 36
-$btnPopupList = New-Button '弹窗拦截清单' $tb 908 196 160 36
-# v90 深挖360/腾讯/火绒/联想工具箱第四行
-$btnDnsBest = New-Button 'DNS优选' $tb 28 240 160 36
-$btnTraffic = New-Button '流量监控' $tb 204 240 160 36
-$btnBadLnk = New-Button '无效快捷方式' $tb 380 240 160 36
-$btnDesktopTidy = New-Button '桌面整理' $tb 556 240 160 36
-$btnShred = New-Button '文件粉碎' $tb 732 240 160 36
-$btnHwReport = New-Button '硬件报告' $tb 908 240 160 36
-# v91 挖空工具箱第五行
-$btnSoftUpdate = New-Button '软件更新' $tb 28 284 160 36
-$btnRestorePts = New-Button '还原点管理' $tb 204 284 160 36
-$btnSchedClean = New-Button '定时清理' $tb 380 284 160 36
-$btnBootLog = New-Button '开机记录' $tb 556 284 160 36
-$btnPermList = New-Button '权限清单' $tb 732 284 160 36
-$btnNetDiag = New-Button '网络诊断' $tb 908 284 160 36
-# v91 挖空工具箱第六行
-$btnRefreshRate = New-Button '刷新率' $tb 28 328 160 36
-$btnUsbEject = New-Button 'U盘弹出' $tb 204 328 160 36
-$btnPwdGen = New-Button '密码生成' $tb 380 328 160 36
-$btnTimeline = New-Button '活动时间线' $tb 556 328 160 36
-$btnDiskRepair = New-Button '磁盘修复' $tb 732 328 160 36
-$btnSysSwitches = New-Button '系统开关' $tb 908 328 160 36
-# v92 复核补漏工具箱第七行
-$btnArpDhcp = New-Button 'ARP/DHCP检测' $tb 28 372 160 36
-$btnVulnList = New-Button '漏洞更新清单' $tb 204 372 160 36
-$btnFileRecover = New-Button '文件恢复' $tb 380 372 160 36
-$btnDriverAge = New-Button '驱动新旧清单' $tb 556 372 160 36
-$btnServiceList = New-Button '服务项清单' $tb 732 372 160 36
-$btnGlobalSearch = New-Button '全局文件搜索' $tb 908 372 160 36
+$btnFloatBall = New-Button '桌面悬浮球' $tb 204 196 160 36
+$btnPopupList = New-Button '弹窗拦截清单' $tb 380 196 160 36
+$btnDnsBest = New-Button 'DNS优选' $tb 556 196 160 36
+$btnTraffic = New-Button '流量监控' $tb 732 196 160 36
+$btnBadLnk = New-Button '无效快捷方式' $tb 908 196 160 36
+$btnShred = New-Button '文件粉碎' $tb 28 240 160 36
+$btnHwReport = New-Button '硬件报告' $tb 204 240 160 36
+$btnSoftUpdate = New-Button '软件自动更新' $tb 380 240 160 36  # v0.08 程序内自动更新入口
+$btnSchedClean = New-Button '定时打开' $tb 556 240 160 36
+$btnBootLog = New-Button '开机记录' $tb 732 240 160 36
+$btnPermList = New-Button '权限清单' $tb 908 240 160 36
+$btnNetDiag = New-Button '网络诊断' $tb 28 284 160 36
+$btnUsbEject = New-Button 'U盘弹出' $tb 204 284 160 36
+$btnPwdGen = New-Button '密码生成' $tb 380 284 160 36
+$btnTimeline = New-Button '活动时间线' $tb 556 284 160 36
+$btnDiskRepair = New-Button '磁盘修复' $tb 732 284 160 36
+$btnSysSwitches = New-Button '系统开关' $tb 908 284 160 36
+$btnArpDhcp = New-Button 'ARP/DHCP检测' $tb 28 328 160 36
+$btnVulnList = New-Button '漏洞更新清单' $tb 204 328 160 36
+$btnDriverAge = New-Button '驱动新旧清单' $tb 380 328 160 36
+$btnServiceList = New-Button '服务项清单' $tb 556 328 160 36
+$btnGlobalSearch = New-Button '全局文件搜索' $tb 732 328 160 36
 
-$btnCancel = New-Button '停止扫描' $pnlHeader 944 12 128 40 'headerGhost'
+$btnCancel = New-Button '停止' $pnlHeader 944 12 128 40 'danger'  # v0.08 红边醒目, 不再淡色幽灵样式看着像禁用点不了
 $btnCancel.Anchor='Top,Right'; $btnCancel.Enabled=$false
 $btnUpdate = New-Button "检查更新 v$script:DisplayVersion" $pnlHeader 1084 12 176 40 'header'
 $btnUpdate.Anchor='Top,Right'
 $script:CancelScan = $false
 $script:SeenRows = @{}
 function Set-ScanButtons([bool]$enabled) {
-    foreach ($b in @($btnOneClick,$btnScanAll,$btnClean,$btnClean2,$btnClean3,$btnClean4,$btnAll,$btnNone,$btnCache,$btnResidue,$btnDeep,$btnCleanMgr,$btnReport,$btnIgnore,$btnRestore,$btnEmptyQ,$btnQuarantine,$btnAdmin,$btnSystemCheck,$btnSystemCheck2,$btnUpdate,$btnRepair,$btnOneClickRepair,$btnSysRepairUpdate,$btnExportLog,$btnRepair2,$btnRepair3,$btnRepair4,$btnRepair5,$btnStartup,$btnPrivacy,$btnBigFiles,$btnSoftware,$btnDup,$btnEmpty,$btnDiskMap,$btnMem,$btnBattery,$btnCtxMenu,$btnTasks,$btnPrivacyHard,$btnComponents,$btnDriverPkg,$btnAppx,$btnHosts,$btnPower,$btnDiskClean,$btnGameMove,$btnSoftMove,$btnCleanDisk,$btnFragment,$btnBigDup,$btnWeQq,$btnRepairDisk,$btnDiskAll,$btnHardware,$btnDriverBak,$btnGameBoost,$btnDefender,$btnNetwork,$btnBsod,$btnEye,$btnFirmware,$btnRepairMon,$btnHomeBoost,$btnHomeUpdates,$btnHomeBig,$btnHomeNet,$btnBigFilter,$btnUpdates,$btnNetFix,$btnTaskbarFix,$btnDefaultApps,$btnFloatBall,$btnFanClean,$btnUpdateCache,$btnPopupList,$btnDnsBest,$btnTraffic,$btnBadLnk,$btnDesktopTidy,$btnShred,$btnHwReport,$btnSoftUpdate,$btnRestorePts,$btnSchedClean,$btnBootLog,$btnPermList,$btnNetDiag,$btnRefreshRate,$btnUsbEject,$btnPwdGen,$btnTimeline,$btnDiskRepair,$btnSysSwitches,$btnArpDhcp,$btnVulnList,$btnFileRecover,$btnDriverAge,$btnServiceList,$btnGlobalSearch)) {
+    # v0.08 并行扫描不互锁: 扫描中其它扫描按钮照常可点(可同时扫别的), 只锁清理/修复/更新等会撞车的;
+    # 破坏性忙碌(清理/修复/全部自动更新)或自更新中才全锁。停止按钮只要有活在跑就可点, 且永远在顶栏最前。
+    $scanning = ($script:ScanJobs -and $script:ScanJobs.Count -gt 0)
+    $hardBusy = (-not $enabled) -and ($script:BusyDestructive -or $script:UpdateBusy)
+    foreach ($b in @($btnOneClick,$btnScanAll,$btnClean,$btnClean2,$btnClean3,$btnClean4,$btnAll,$btnNone,$btnCache,$btnResidue,$btnDeep,$btnCleanMgr,$btnReport,$btnIgnore,$btnRestore,$btnEmptyQ,$btnQuarantine,$btnAdmin,$btnSystemCheck,$btnSystemCheck2,$btnUpdate,$btnRepair,$btnOneClickRepair,$btnAllUpdate,$btnHomeAllUpdate,$btnSysRepairUpdate,$btnExportLog,$btnRepair2,$btnRepair3,$btnRepair4,$btnRepair5,$btnStartup,$btnPrivacy,$btnBigFiles,$btnSoftware,$btnDup,$btnEmpty,$btnDiskMap,$btnMem,$btnBattery,$btnCtxMenu,$btnTasks,$btnPrivacyHard,$btnComponents,$btnDriverPkg,$btnAppx,$btnHosts,$btnPower,$btnDiskClean,$btnGameMove,$btnSoftMove,$btnCleanDisk,$btnFragment,$btnBigDup,$btnWeQq,$btnRepairDisk,$btnDiskAll,$btnHardware,$btnDriverBak,$btnGameBoost,$btnDefender,$btnNetwork,$btnBsod,$btnEye,$btnFirmware,$btnRepairMon,$btnHomeBoost,$btnHomeUpdates,$btnHomeBig,$btnHomeNet,$btnBigFilter,$btnUpdates,$btnNetFix,$btnTaskbarFix,$btnFloatBall,$btnPopupList,$btnDnsBest,$btnTraffic,$btnBadLnk,$btnShred,$btnHwReport,$btnSoftUpdate,$btnSchedClean,$btnBootLog,$btnPermList,$btnNetDiag,$btnUsbEject,$btnPwdGen,$btnTimeline,$btnDiskRepair,$btnSysSwitches,$btnArpDhcp,$btnVulnList,$btnDriverAge,$btnServiceList,$btnGlobalSearch)) {
         if ($b) { $b.Enabled = $enabled }
     }
-    foreach ($tb3 in @($script:RepairTabButtons)) { if ($tb3) { $tb3.Enabled = $enabled } }
-    $btnCancel.Enabled = -not $enabled
+    if (-not $enabled -and $scanning -and -not $hardBusy) {
+        foreach ($b in @($btnScanAll,$btnCache,$btnResidue,$btnDeep,$btnSystemCheck,$btnSystemCheck2,$btnStartup,$btnPrivacy,$btnBigFiles,$btnSoftware,$btnDup,$btnEmpty,$btnDiskMap,$btnMem,$btnBattery,$btnCtxMenu,$btnTasks,$btnPrivacyHard,$btnDriverPkg,$btnAppx,$btnHosts,$btnPower,$btnDiskClean,$btnGameMove,$btnSoftMove,$btnFragment,$btnBigDup,$btnWeQq,$btnHardware,$btnDriverBak,$btnGameBoost,$btnDefender,$btnNetwork,$btnBsod,$btnEye,$btnFirmware,$btnBigFilter,$btnUpdates,$btnNetFix,$btnHomeBoost,$btnHomeUpdates,$btnHomeBig,$btnHomeNet)) { if ($b) { $b.Enabled = $true } }
+    }
+    foreach ($tb3 in @($script:RepairTabButtons)) { if ($tb3) { $tb3.Enabled = ($enabled -or ($scanning -and -not $hardBusy)) } }
+    $btnCancel.Enabled = (-not $enabled)
+    if ($enabled) { $btnCancel.Text = '停止' }
+    try { $pnlHeader.BringToFront(); $btnCancel.BringToFront(); $btnUpdate.BringToFront() } catch { }
     # v87 恢复时无条件启用导航+列表: 旧版先把BusyDestructive清零再Set-ScanButtons $true,
     # 恢复分支永远进不去, 清理/修复后导航列表锁死。禁用时只在破坏性忙碌才锁导航。
     if ($enabled -or $script:BusyDestructive) {
@@ -1852,7 +2130,7 @@ function Layout-ListCard {
         if ($script:CurrentPage -eq 'Home') { $script:ListCard.Visible = $false; if ($script:EmptyHint) { $script:EmptyHint.Visible = $false }; return }
         # 列表卡在窗体上(窗体坐标), 按钮在页面里(页面顶=64): 顶边=64+按钮区底边+12
         # v78 Cache/Big 两行底168; Disk/Monitor 三行底220; Repair 页签76+按钮128底168; Toolbox 底204; 其余单行底116
-        $btnBottom = switch ($script:CurrentPage) { 'Cache' { 168 } 'Big' { 168 } 'Disk' { 220 } 'Monitor' { 220 } 'Repair' { 168 } 'Toolbox' { 412 } default { 116 } }
+        $btnBottom = switch ($script:CurrentPage) { 'Cache' { 168 } 'Big' { 168 } 'Disk' { 220 } 'Monitor' { 220 } 'Repair' { 168 } 'Toolbox' { 368 } default { 116 } }
         $top = 64 + $btnBottom + 12
         $x = 204; $w = [Math]::Max(320, $form.ClientSize.Width - $x - 28)
         $h = [Math]::Max(140, $form.ClientSize.Height - $top - 84)  # v87 底部留84对齐Layout-BottomBar(进度+两行状态), 列表不压状态栏
@@ -3475,6 +3753,7 @@ function Scan-System([string]$cat = 'All') {
     $script:SysTotal = 0; $script:SysBad = 0; $script:SysWarn = 0; $script:SysOk = 0
     function Set-SysCat([string]$k, [string]$n) { $script:SysCatKey = $k; $script:SysCatName = $n }
     function Add-Sys([string]$name, [string]$mark, [string]$note, [string]$fix = '') {
+        Pump-UI; if ($script:CancelScan) { throw 'XIAOYU_USER_CANCEL' }  # v0.08 每一行都查取消, 点停止立刻停检测
         if ($cat -ne 'All' -and $script:SysCatKey -ne $cat) { return }  # v72 分类扫描只出本类
         $name = "【$($script:SysCatName)】$name"
         $script:SysTotal++
@@ -4278,6 +4557,7 @@ function Remove-CacheContents([string]$path) {
 
 # ---------- 清理 ----------
 function Clean-Selected {
+    if (Test-AnyScan) { Set-Status '正在扫描，等扫描跑完或点右上角「停止」全停后再清理，防边扫边删撞车。'; return }
     if ($script:UpdateBusy) { Set-Status '正在检查/下载更新，等更新跑完再清理，防替换文件时撞车。'; return }
     $sysChecked = New-Object System.Collections.ArrayList  # v84 ArrayList 逐项 Add, 禁 @($list.CheckedItems|Where) 混类型转换
     for ($cn = 0; $cn -lt $list.CheckedItems.Count; $cn++) { $cit = $list.CheckedItems[$cn]; if ($cit.Tag -and $cit.Tag.Action -eq 'SysFix') { [void]$sysChecked.Add($cit) } }
@@ -4747,52 +5027,80 @@ function Clean-Selected {
 }
 
 
-# ---------- 后台扫描: 不卡窗口 ----------
+# ---------- 后台扫描: 不卡窗口, v0.08 多个不同扫描并行不互锁 ----------
 $script:RowQueue = New-Object 'System.Collections.Concurrent.ConcurrentQueue[object]'
 $script:SharedState = [hashtable]::Synchronized(@{ Cancel = $false })
 $script:ScanTimer = New-Object System.Windows.Forms.Timer
-$script:ScanTimer.Interval = 60  # v68 排水提速: 120ms -> 60ms, 每批最多2000条
+$script:ScanTimer.Interval = 60
 $script:LastSortAt = [DateTime]::MinValue
 $script:SortPending = $false
-$script:AfterScan = $null
-$script:ScanRunspace = $null
-$script:ScanPowerShell = $null
+$script:ScanJobs = @{}   # JobId -> @{ Call; Label; PS; Runspace; After; StartedAt }
+$script:PendingAfterScan = $null
+$script:LastScanActivity = $null
+function Get-ScanLabel([string]$call) {
+    if ($call -match "Scan-System 'All'") { return '全面检测' }
+    if ($call -match 'Scan-System') { return '分类检测' }
+    if ($call -match 'Scan-Cache; Scan-Residue; Scan-Deep') { return '全面扫描' }
+    $map = @{ 'Scan-Cache'='缓存扫描'; 'Scan-Residue'='残留扫描'; 'Scan-Deep'='深度扫描'; 'Scan-Startup'='开机加速检测'; 'Scan-Privacy'='隐私扫描'; 'Scan-BigFilesByType'='大文件筛选'; 'Scan-BigFiles'='大文件扫描'; 'Scan-Software'='已装软件检测'; 'Scan-Duplicates'='重复文件扫描'; 'Scan-Empty'='空文件扫描'; 'Scan-DiskMap'='磁盘分析'; 'Scan-Memory'='内存进程检测'; 'Scan-Battery'='电池健康检测'; 'Scan-ContextMenu'='右键菜单检测'; 'Scan-Tasks'='计划任务检测'; 'Scan-PrivacyHardening'='隐私加固检测'; 'Scan-DriverPackages'='旧驱动包检测'; 'Scan-Appx'='预装应用检测'; 'Scan-Hosts'='Hosts检测'; 'Scan-PowerPlans'='电源计划检测'; 'Scan-DiskClean'='磁盘瘦身检测'; 'Scan-GameMove'='游戏搬家检测'; 'Scan-SoftwareMove'='软件搬家检测'; 'Scan-Fragment'='碎片检测'; 'Scan-BigDupSpecial'='大重复文件扫描'; 'Scan-WeChatQq'='微信QQ扫描'; 'Scan-Hardware'='硬件检测'; 'Scan-DriverBackup'='驱动备份检测'; 'Scan-GameBoost'='游戏加速检测'; 'Scan-Defender'='病毒扫描检测'; 'Scan-Network'='网络检测'; 'Scan-Bsod'='蓝屏解析'; 'Scan-EyeCare'='护眼检测'; 'Scan-Firmware'='固件检测'; 'Scan-InstalledUpdates'='已装更新检测'; 'Scan-NetworkFix'='断网修复检测' }
+    foreach ($k in $map.Keys) { if ($call -match [regex]::Escape($k)) { return $map[$k] } }
+    return '扫描'
+}
+function Test-AnyScan { return ($script:ScanJobs -and $script:ScanJobs.Count -gt 0) }
+function Stop-AllScansForce {
+    # 异步强制停: BeginStop 不冻界面(旧版同步Stop卡在系统查询上窗口假死, 取消按钮更点不动)
+    foreach ($jobId in @($script:ScanJobs.Keys)) {
+        $job = $script:ScanJobs[$jobId]
+        try { if ($job.PS) { [void]$job.PS.BeginStop($null, $null) } } catch { }
+    }
+    $script:ScanJobs.Clear()
+    $script:PendingAfterScan = $null
+    $stale = $null
+    while ($script:RowQueue.TryDequeue([ref]$stale)) { }
+    $script:ScanTimer.Stop()
+    $script:CancelScan = $false; $script:SharedState.Cancel = $false; $script:BusyDestructive = $false
+    Set-ScanButtons $true
+    Set-Status '扫描已强制停止。已扫出的结果还在列表里，红色不建议删的别勾。'
+}
 $script:ScanTimer.Add_Tick({
   try {
     $msgs = New-Object System.Collections.Generic.List[object]
     $msg = $null
-    while ($msgs.Count -lt 2000 -and $script:RowQueue.TryDequeue([ref]$msg)) {
+    # v0.08 每批最多250条就让出界面: 旧版一批2000条+全量排序堵住消息泵, 检测时取消按钮点不动
+    while ($msgs.Count -lt 250 -and $script:RowQueue.TryDequeue([ref]$msg)) {
         $msgs.Add($msg)
     }
     if ($msgs.Count -eq 0) {
-        if ($script:ScanPowerShell -and $script:LastScanActivity -and ((Get-Date) - $script:LastScanActivity).TotalSeconds -gt 120) {
-            $lblStatus.Text = '扫描超过 2 分钟没新进展，可能卡在系统查询。再点一次「停止扫描」可强制停止。'
+        if ((Test-AnyScan) -and $script:LastScanActivity -and ((Get-Date) - $script:LastScanActivity).TotalSeconds -gt 120) {
+            $lblStatus.Text = '扫描超过 2 分钟没新进展，可能卡在系统查询。点右上角「停止」可停全部扫描。'
             $script:LastScanActivity = Get-Date
         }
-        # v68 Sort节流的收尾: 没有新行但攒着没排的, 到800ms就排一次, 不等下一批
-        if ($script:SortPending -and $script:LastScanCall -like 'Scan-System*' -and (([DateTime]::UtcNow - $script:LastSortAt).TotalMilliseconds -ge 800)) {
+        if ($script:SortPending -and (([DateTime]::UtcNow - $script:LastSortAt).TotalMilliseconds -ge 800)) {
+            $script:SortPending = $false
             Sort-Rows
             try { if ($list.Items.Count -gt 0) { $list.TopItem = $list.Items[0] } } catch { }
         }
+        if (-not (Test-AnyScan)) { $script:ScanTimer.Stop() }
         return
     }
     $script:LastScanActivity = Get-Date
     $latestStatus = $null
     $rowMsgs = New-Object System.Collections.Generic.List[object]
-    $doneMsg = $false
+    $doneJobs = New-Object System.Collections.Generic.List[object]
     $hasBadRow = $false
     foreach ($m in $msgs) {
         switch ($m.Kind) {
             'Status' { $latestStatus = $m.Text }
             'Row' { $rowMsgs.Add($m); if ($m.Note -match '【异常】') { $hasBadRow = $true } }
             'RemoveTypes' { $rowMsgs.Add($m) }
-            'Done' { $doneMsg = $true; $script:DoneState = [string]$m.State }
+            'Done' { $doneJobs.Add($m) }
         }
     }
     if ($latestStatus) { $lblStatus.Text = $latestStatus }
+    $systemRunning = $false
+    foreach ($job in $script:ScanJobs.Values) { if ($job.Call -like 'Scan-System*') { $systemRunning = $true; break } }
     if ($rowMsgs.Count -gt 0) {
         $topIndex = -1
-        try { if ($list.TopItem) { $topIndex = $list.TopItem.Index } } catch { if ($_.Exception.Message -eq 'XIAOYU_USER_CANCEL') { throw } }
+        try { if ($list.TopItem) { $topIndex = $list.TopItem.Index } } catch { }
         $list.BeginUpdate()
         try {
             foreach ($m in $rowMsgs) {
@@ -4803,11 +5111,10 @@ $script:ScanTimer.Add_Tick({
                 }
             }
         } finally { $list.EndUpdate() }
-        if ($script:LastScanCall -like 'Scan-System*') {
-            # v68 Sort节流: 不再每批(60ms)全量重建排序; 有异常行到达立即排(异常实时到最前),
-            # 否则距上次排序满800ms才排, 其余先记 SortPending 由空转 Tick 或 Done 收尾排序
+        if ($systemRunning) {
             $sinceSort = ([DateTime]::UtcNow - $script:LastSortAt).TotalMilliseconds
-            if ($hasBadRow -or $sinceSort -ge 800) {
+            $sortGap = if ($list.Items.Count -gt 1000) { 1500 } else { 800 }
+            if ($hasBadRow -or $sinceSort -ge $sortGap) {
                 Sort-Rows
                 try { if ($list.Items.Count -gt 0) { $list.TopItem = $list.Items[0] } } catch { }
             } else {
@@ -4815,53 +5122,100 @@ $script:ScanTimer.Add_Tick({
             }
         }
         Update-EmptyHint
-        if ($script:LastScanCall -notlike 'Scan-System*' -and $topIndex -ge 0 -and $topIndex -lt $list.Items.Count) {
-            try { $list.TopItem = $list.Items[$topIndex] } catch { if ($_.Exception.Message -eq 'XIAOYU_USER_CANCEL') { throw } }
+        if (-not $systemRunning -and $topIndex -ge 0 -and $topIndex -lt $list.Items.Count) {
+            try { $list.TopItem = $list.Items[$topIndex] } catch { }
         }
     }
-    if ($doneMsg) {
-        Sort-Rows
-        if ($script:LastScanCall -notlike 'Scan-System*' -or -not $script:SysScanCat -or $script:SysScanCat -eq 'All') { Update-StatCards }  # v72 分类检测不冒充全面体检健康分
-        Update-EmptyHint
-        if ($script:LastScanCall -like 'Scan-System*') {
-            Show-Page 'Repair'
-            try { if ($list.Items.Count -gt 0) { $list.TopItem = $list.Items[0]; $list.EnsureVisible(0) } } catch { }
-        } elseif ($script:ListCard -and $script:ListCard.Visible) {
-            Layout-ListCard; $script:ListCard.BringToFront()
-            try { if ($list.Items.Count -gt 0) { $list.TopItem = $list.Items[0] } } catch { }
+    foreach ($done in $doneJobs) {
+        $job = $null
+        if ($done.JobId -and $script:ScanJobs.ContainsKey([string]$done.JobId)) {
+            $job = $script:ScanJobs[[string]$done.JobId]
+            $script:ScanJobs.Remove([string]$done.JobId)
         }
-        $script:ScanTimer.Stop()
-        Set-ScanButtons $true
-        if ($script:ScanPowerShell) { $script:ScanPowerShell.Dispose(); $script:ScanPowerShell = $null }
-        if ($script:ScanRunspace) { $script:ScanRunspace.Close(); $script:ScanRunspace.Dispose(); $script:ScanRunspace = $null }
-        $script:CancelScan = $false; $script:SharedState.Cancel = $false
-        if ($script:AfterScan) {
-            $cb = $script:AfterScan
-            $script:AfterScan = $null
-            if ($script:DoneState -eq 'Completed') { & $cb } else { Set-Status '扫描已停止或出错，不自动清理已扫出的部分结果。' }
+        if ($job) {
+            try { if ($job.PS) { $job.PS.Dispose() } } catch { }
+            try { if ($job.Runspace) { $job.Runspace.Close(); $job.Runspace.Dispose() } } catch { }
+            if ($job.After) {
+                if ([string]$done.State -eq 'Completed') { $script:PendingAfterScan = $job.After }
+                else { Set-Status '扫描已停止或出错，不自动清理已扫出的部分结果。' }
+            }
+            if ($job.Call -like 'Scan-System*') {
+                Sort-Rows
+                if (-not $script:SysScanCat -or $script:SysScanCat -eq 'All') { Update-StatCards }
+                Update-EmptyHint
+                Show-Page 'Repair'
+                try { if ($list.Items.Count -gt 0) { $list.TopItem = $list.Items[0]; $list.EnsureVisible(0) } } catch { }
+            } else {
+                Update-StatCards
+                Update-EmptyHint
+                if ($script:ListCard -and $script:ListCard.Visible) {
+                    Layout-ListCard; $script:ListCard.BringToFront()
+                    try { if ($list.Items.Count -gt 0) { $list.TopItem = $list.Items[0] } } catch { }
+                }
+            }
         }
-        $script:DoneState = $null
+    }
+    if ($doneJobs.Count -gt 0) {
+        if (Test-AnyScan) {
+            Set-ScanButtons $false
+            $names = @($script:ScanJobs.Values | ForEach-Object { $_.Label }) -join '、'
+            Set-Status "一个扫描已完成，还有 $($script:ScanJobs.Count) 个在并行跑：$names。可以继续点别的扫描，也可以点右上角「停止」全停。"
+        } else {
+            $script:ScanTimer.Stop()
+            $script:CancelScan = $false; $script:SharedState.Cancel = $false
+            Set-ScanButtons $true
+            if ($script:PendingAfterScan) {
+                $cb = $script:PendingAfterScan
+                $script:PendingAfterScan = $null
+                & $cb
+            }
+        }
     }
   } catch {
     if ($_.Exception.Message -ne 'XIAOYU_USER_CANCEL') {
         try { Write-Log ("ScanTimer 异常已兜底: " + $_.Exception.ToString()) } catch { }
         try { $lblStatus.Text = '扫描收尾时有个小错误，已记日志，列表结果还在。' } catch { }
     }
-    try { $script:ScanTimer.Stop() } catch { }
-    try { Set-ScanButtons $true } catch { }
+    if (-not (Test-AnyScan)) {
+        try { $script:ScanTimer.Stop() } catch { }
+        try { Set-ScanButtons $true } catch { }
+    }
   }
 })
 
 function Start-BackgroundScan([string]$call, [scriptblock]$after) {
     if ($script:UpdateBusy) { Set-Status '正在检查/下载更新，等更新跑完再扫描，防替换文件时撞车。'; return }
-    if ($script:ScanPowerShell) { Set-Status '已经有扫描在跑了，等它跑完或点停止。'; return }
-    $script:SharedState.Cancel = $false; $script:CancelScan = $false; $script:DoneState = $null; $script:LastScanActivity = Get-Date
-    $script:AfterScan = $after; $script:LastScanCall = $call
-    Set-ScanButtons $false
-    Set-Status '扫描在后台跑，窗口可以随便拖动……'
-    # v68: 函数文本只拼一次缓存复用(每次扫描不再遍历全部函数拼300KB字符串); 轻修复并行只在界面线程用, 不进后台
+    if ($script:BusyDestructive) { Set-Status '正在清理/修复/更新，等它跑完再扫描。'; return }
+    if ((Test-AnyScan) -and $script:SharedState.Cancel) { Set-Status '正在停止全部扫描，等停完再点扫描。'; return }
+    # v0.08 并行不互锁: 不同扫描可同时跑; 只有同一种扫描重复点、或行类型重叠会互相清行时才拦
+    $newTokens = @([regex]::Matches($call, 'Scan-[A-Za-z]+') | ForEach-Object { $_.Value })
+    $overlap = @{
+        'Scan-Cache' = @('Scan-Privacy'); 'Scan-Privacy' = @('Scan-Cache')
+        'Scan-Residue' = @('Scan-Empty','Scan-DriverPackages'); 'Scan-Empty' = @('Scan-Residue')
+        'Scan-DriverPackages' = @('Scan-Residue')
+        'Scan-Deep' = @('Scan-BigFiles'); 'Scan-BigFiles' = @('Scan-Deep')
+    }
+    foreach ($job in $script:ScanJobs.Values) {
+        $runTokens = @([regex]::Matches([string]$job.Call, 'Scan-[A-Za-z]+') | ForEach-Object { $_.Value })
+        foreach ($nt in $newTokens) {
+            if ($runTokens -contains $nt -or ($overlap.ContainsKey($nt) -and @($overlap[$nt] | Where-Object { $runTokens -contains $_ }).Count -gt 0)) {
+                Set-Status "「$($job.Label)」已经在跑了，不重复扫同一种；可以点别的扫描并行跑，或点右上角「停止」全停。"
+                return
+            }
+        }
+    }
+    if (-not (Test-AnyScan)) {
+        $stale = $null
+        while ($script:RowQueue.TryDequeue([ref]$stale)) { }
+        $script:SharedState.Cancel = $false; $script:CancelScan = $false
+    }
+    $script:LastScanActivity = Get-Date
+    $jobId = [Guid]::NewGuid().ToString('N')
+    $label = Get-ScanLabel $call
+    # v68: 函数文本只拼一次缓存复用; 轻修复并行只在界面线程用, 不进后台
     if (-not $script:BgFuncText) {
-        $exclude = @('Pump-UI','New-Button','Set-ScanButtons','Set-Status','Add-Row','Remove-RowsByType','Run-CleanMgr','Clean-Selected','Start-BackgroundScan','Sort-Rows','Get-Recommendation','Get-Consequence','Test-HighRiskRow','Remove-CacheContents','Invoke-LightFixesParallel')
+        Set-Status '正在准备扫描引擎（第一次稍等几秒）……'; Pump-UI
+        $exclude = @('Pump-UI','New-Button','Set-ScanButtons','Set-Status','Add-Row','Remove-RowsByType','Run-CleanMgr','Clean-Selected','Start-BackgroundScan','Sort-Rows','Get-Recommendation','Get-Consequence','Test-HighRiskRow','Remove-CacheContents','Invoke-LightFixesParallel','Get-ScanLabel','Test-AnyScan','Stop-AllScansForce')
         $funcText = New-Object System.Text.StringBuilder
         foreach ($fn in (Get-ChildItem function:)) {
             if ($exclude -contains $fn.Name) { continue }
@@ -4892,13 +5246,14 @@ function Set-Status([string]`$msg) {
     `$now = [DateTime]::UtcNow
     if ((`$now - `$script:LastBgStatus).TotalMilliseconds -ge 300 -or `$msg -match '完成|失败|停止|出错|读完|找完|列完|扫完|体检完') {
         `$script:LastBgStatus = `$now
-        `$script:RowQueue.Enqueue(@{ Kind = 'Status'; Text = ('[' + (Get-Date -Format 'HH:mm:ss') + '] ' + `$msg) })
+        `$script:RowQueue.Enqueue(@{ Kind = 'Status'; Text = ('[' + (Get-Date -Format 'HH:mm:ss') + '] 【' + `$ScanLabel + '】' + `$msg) })
     }
     Pump-UI
     if (`$script:CancelScan) { throw 'XIAOYU_USER_CANCEL' }
 }
 function Add-Row([string]`$type, [string]`$name, [string]`$path, [long]`$size,
                  [string]`$note, [bool]`$checked, [string]`$action, [string]`$extra) {
+    Pump-UI; if (`$script:CancelScan) { throw 'XIAOYU_USER_CANCEL' }
     if (`$path -and `$script:IgnorePaths.ContainsKey(`$path.ToLowerInvariant())) { return }
     if (`$path) {
         `$rowKey = (`$path + '|' + `$action + '|' + `$extra).ToLowerInvariant()
@@ -4912,7 +5267,7 @@ function Remove-RowsByType([string[]]`$types) {
     `$script:RowQueue.Enqueue(@{ Kind = 'RemoveTypes'; Types = `$types })
 }
 function Set-ScanButtons([bool]`$enabled) {}
-function Sort-Rows {}  # v87 后台四扫描(磁盘瘦身/游戏搬家/软件搬家/微信QQ)会调Sort-Rows, 后台无列表给空桩, 界面Done收尾真排序
+function Sort-Rows {}  # 后台扫描调Sort-Rows给空桩, 界面收尾真排序
 $($script:BgFuncText)
 `$script:ScanState = 'Completed'
 try {
@@ -4920,30 +5275,40 @@ try {
 } catch {
     if (`$_.Exception.Message -eq 'XIAOYU_USER_CANCEL') {
         `$script:ScanState = 'Cancelled'
-        `$script:RowQueue.Enqueue(@{ Kind = 'Status'; Text = '已停止扫描。已扫出的结果还在列表里，红色不建议删的别勾。' })
+        `$script:RowQueue.Enqueue(@{ Kind = 'Status'; Text = ('【' + `$ScanLabel + '】已停止。已扫出的结果还在列表里，红色不建议删的别勾。') })
     } else {
         `$script:ScanState = 'Error'
-        `$script:RowQueue.Enqueue(@{ Kind = 'Status'; Text = "扫描出错：`$(`$_.Exception.Message)（第 `$(`$_.InvocationInfo.ScriptLineNumber) 行）" })
+        `$script:RowQueue.Enqueue(@{ Kind = 'Status'; Text = ('【' + `$ScanLabel + '】扫描出错：' + `$_.Exception.Message + '（第 ' + `$_.InvocationInfo.ScriptLineNumber + ' 行）') })
     }
 } finally {
-    `$script:RowQueue.Enqueue(@{ Kind = 'Done'; State = `$script:ScanState })
+    `$script:RowQueue.Enqueue(@{ Kind = 'Done'; State = `$script:ScanState; JobId = `$ScanJobId })
 }
 "@
-    $script:ScanRunspace = [runspacefactory]::CreateRunspace()
-    $script:ScanRunspace.ApartmentState = 'STA'
-    $script:ScanRunspace.ThreadOptions = 'ReuseThread'
-    $script:ScanRunspace.Open()
-    $script:ScanRunspace.SessionStateProxy.SetVariable('RowQueue', $script:RowQueue)
-    $script:ScanRunspace.SessionStateProxy.SetVariable('SharedState', $script:SharedState)
-    $script:ScanRunspace.SessionStateProxy.SetVariable('IgnorePathsCopy', $script:IgnorePaths)
-    $script:ScanRunspace.SessionStateProxy.SetVariable('CachedTokensCopy', $script:CachedTokens)
-    $script:ScanRunspace.SessionStateProxy.SetVariable('WeakTokensCopy', $script:CachedWeakTokens)
-    $script:ScanRunspace.SessionStateProxy.SetVariable('SharedCacheCopy', $script:SharedCache)
-    $script:ScanPowerShell = [powershell]::Create()
-    $script:ScanPowerShell.Runspace = $script:ScanRunspace
-    [void]$script:ScanPowerShell.AddScript($bgScript)
-    [void]$script:ScanPowerShell.BeginInvoke()
+    $rs = [runspacefactory]::CreateRunspace()
+    $rs.ApartmentState = 'STA'
+    $rs.ThreadOptions = 'ReuseThread'
+    $rs.Open()
+    $rs.SessionStateProxy.SetVariable('RowQueue', $script:RowQueue)
+    $rs.SessionStateProxy.SetVariable('SharedState', $script:SharedState)
+    $rs.SessionStateProxy.SetVariable('IgnorePathsCopy', $script:IgnorePaths)
+    $rs.SessionStateProxy.SetVariable('CachedTokensCopy', $script:CachedTokens)
+    $rs.SessionStateProxy.SetVariable('WeakTokensCopy', $script:CachedWeakTokens)
+    $rs.SessionStateProxy.SetVariable('SharedCacheCopy', $script:SharedCache)
+    $rs.SessionStateProxy.SetVariable('ScanJobId', $jobId)
+    $rs.SessionStateProxy.SetVariable('ScanLabel', $label)
+    $ps = [powershell]::Create()
+    $ps.Runspace = $rs
+    [void]$ps.AddScript($bgScript)
+    $script:ScanJobs[$jobId] = @{ Call = $call; Label = $label; PS = $ps; Runspace = $rs; After = $after; StartedAt = Get-Date }
+    [void]$ps.BeginInvoke()
+    Set-ScanButtons $false
     $script:ScanTimer.Start()
+    if ($script:ScanJobs.Count -gt 1) {
+        Set-Status "「$label」已加入并行扫描，现在共 $($script:ScanJobs.Count) 个同时跑。可以继续点别的扫描，点右上角「停止」全停。"
+    } else {
+        Set-Status "「$label」在后台跑，窗口可以随便拖动；想同时扫别的直接点别的扫描按钮，点右上角「停止」取消。"
+    }
+    Pump-UI
 }
 
 # ---------- v55 同类功能: 开机加速/隐私/大文件/软件卸载/重复/空文件/磁盘分析/内存/电池/右键菜单/计划任务 ----------
@@ -5381,6 +5746,7 @@ function Scan-NetworkFix {
 }
 
 function Invoke-ComponentCleanup {
+    if (Test-AnyScan) { Set-Status '正在扫描，等扫描跑完或点右上角「停止」全停后再做组件清理。'; return @{ Ok = $false; Msg = '正在扫描，没跑组件清理' } }
     $r = Show-MsgBox @(
         'WinSxS 组件清理会删除被新补丁替代的旧组件，释放 C 盘空间，但之后不能卸载已装的更新。可能跑十几分钟。确定继续吗？',
         '组件清理', [System.Windows.Forms.MessageBoxButtons]::YesNo, [System.Windows.Forms.MessageBoxIcon]::Warning, [System.Windows.Forms.MessageBoxDefaultButton]::Button2)
@@ -5835,7 +6201,7 @@ function Scan-DriverBackup {
             Add-Row '驱动备份' "异常设备：$($dev.FriendlyName)" '' 0 "状态 $($dev.Status)，类别 $($dev.Class)。勾选打开设备管理器看，或先备份驱动再去联想官网按机型下原厂驱动。" $false 'SysFix' 'OpenDeviceMgr'
         }
     } catch { }
-    Add-Row '驱动备份' 'Windows 可选更新（驱动）' '' 0 '勾选打开 Windows 更新，可选更新里常有官方驱动。原厂匹配驱动去联想官网按机型下，别用驱动精灵。' $false 'SysFix' 'OpenUrl:ms-settings:windowsupdate'
+    Add-Row '驱动备份' 'Windows 可选更新（驱动）' '' 0 '勾选打开 Windows 更新看可选驱动；或点系统修复页「全部自动更新」程序内自动装官方驱动。原厂匹配驱动去联想官网按机型下，别用驱动精灵。' $false 'SysFix' 'OpenUrl:ms-settings:windowsupdate'
     Set-ScanButtons $true; Set-Status '驱动备份看完：先备份再换驱动，出事能回滚。'
 }
 function Scan-GameBoost {
@@ -6853,6 +7219,7 @@ function Invoke-OneClickRepair {
 }
 
 function Invoke-SysRepair {
+  if (Test-AnyScan) { Set-Status '正在扫描，等扫描跑完或点右上角「停止」全停后再修复，防边扫边修撞车。'; return }
   if ($script:UpdateBusy) { Set-Status '正在检查/下载更新，等更新跑完再修复，防替换文件时撞车。'; return }
   # v81 逐项隔离: 先快照成纯数据再修; 单项任何环节出错只记该项, 整批继续;
   # 汇总弹窗/自动复检各自兜底, 不再因批后环节误报"修复时有个小错误"把整批吞掉。
@@ -6894,6 +7261,8 @@ function Invoke-SysRepair {
     $mutatingCount = 0
     foreach ($cent in $checked) { if ($cent.Code -notmatch '^(OpenUrl:|OpenDeviceMgr|OpenCleanMgr|OpenTaskMgr|FixEventLog)') { $mutatingCount++ } }
     if ($mutatingCount -gt 0) {
+        $script:CancelScan = $false; $script:SharedState.Cancel = $false; $script:BusyDestructive = $true
+        try { Set-ScanButtons $false } catch { }
         if (Test-IsAdmin) {
             try { Set-ProgressPercent 2 '约2%'; Set-Status '修复总进度约2%（估算）· 修复前正在创建系统还原点……'; Pump-UI } catch { }
             try {
@@ -6901,16 +7270,22 @@ function Invoke-SysRepair {
                 Invoke-CheckpointWithPump 'XiaoyuCleaner 修复前'
                 try { Write-Log '修复前还原点创建完成' } catch { }
             } catch {
+                if ($_.Exception.Message -eq 'XIAOYU_USER_CANCEL') {
+                    $script:BusyDestructive = $false; $script:CancelScan = $false; $script:SharedState.Cancel = $false
+                    try { Set-ScanButtons $true } catch { }
+                    Set-Status '已停止修复，还没开始改任何东西。'
+                    return
+                }
                 $r2 = Show-MsgBox @(
                     "还原点创建失败：$($_.Exception.Message)`n`n没有还原点兜底，还继续修复吗？",
                     '还原点失败', [System.Windows.Forms.MessageBoxButtons]::YesNo, [System.Windows.Forms.MessageBoxIcon]::Warning, [System.Windows.Forms.MessageBoxDefaultButton]::Button2)
-                if ($r2 -ne 'Yes') { try { Set-Status '已取消修复。' } catch { }; return }
+                if ($r2 -ne 'Yes') { $script:BusyDestructive = $false; try { Set-ScanButtons $true } catch { }; try { Set-Status '已取消修复。' } catch { }; return }
             }
         } else {
             $r3 = Show-MsgBox @(
                 '当前不是管理员模式，建不了还原点，部分修复（服务/系统开关）也会失败。建议先管理员重启。`n`n点「是」照样修，点「否」取消。',
                 '不是管理员模式', [System.Windows.Forms.MessageBoxButtons]::YesNo, [System.Windows.Forms.MessageBoxIcon]::Warning, [System.Windows.Forms.MessageBoxDefaultButton]::Button2)
-            if ($r3 -ne 'Yes') { try { Set-Status '已取消修复。' } catch { }; return }
+            if ($r3 -ne 'Yes') { $script:BusyDestructive = $false; try { Set-ScanButtons $true } catch { }; try { Set-Status '已取消修复。' } catch { }; return }
         }
     }
     $stage = '逐项修复'
@@ -6972,8 +7347,9 @@ function Invoke-SysRepair {
                 $msg = Invoke-OneFix $entry.Code
                 $resultByIndex[$si] = @{ Ok = $true; Msg = [string]$msg }
             } catch {
-                # v81 单项失败只记这一项, 后面的继续修
-                $resultByIndex[$si] = @{ Ok = $false; Msg = [string]$_.Exception.Message }
+                # v81 单项失败只记这一项, 后面的继续修; 取消单独写人话
+                $failText = if ($_.Exception.Message -eq 'XIAOYU_USER_CANCEL') { '已按停止要求中断这一步，剩余修复未执行' } else { [string]$_.Exception.Message }
+                $resultByIndex[$si] = @{ Ok = $false; Msg = $failText }
                 try { Write-Log ("修复单项失败 $($entry.Name) [$($entry.Code)]: " + $_.Exception.ToString()) } catch { }
             }
             try {
@@ -7091,18 +7467,27 @@ $btnAll.Add_Click({
 $btnNone.Add_Click({ foreach ($i in $list.Items) { $i.Checked = $false } })
 $btnDeep.Add_Click({ Start-BackgroundScan 'Scan-Deep' $null })
 $btnCancel.Add_Click({
-    if ($script:SharedState.Cancel -and $script:ScanPowerShell) {
-        Set-Status '强制停止扫描……'
-        try { $script:ScanPowerShell.Stop() } catch { }
-        try { $script:ScanPowerShell.Dispose() } catch { }
-        $script:ScanPowerShell = $null
-        try { $script:ScanRunspace.Close(); $script:ScanRunspace.Dispose() } catch { }
-        $script:ScanRunspace = $null; $script:ScanTimer.Stop(); $script:AfterScan = $null
-        $script:CancelScan = $false; $script:SharedState.Cancel = $false; $script:BusyDestructive = $false
-        Set-ScanButtons $true; Set-Status '扫描已强制停止。已扫出的结果还在列表里。'
+    # v0.08 取消随时可点: 扫描/检测/清理/修复/全部自动更新/自更新下载都走这里
+    if ((Test-AnyScan) -and $script:SharedState.Cancel) {
+        Stop-AllScansForce
         return
     }
-    $script:CancelScan = $true; $script:SharedState.Cancel = $true; Set-Status '正在停止……（再点一次强制停止扫描）'
+    $script:CancelScan = $true; $script:SharedState.Cancel = $true
+    $btnCancel.Text = '正在停止…'
+    if (Test-AnyScan) {
+        Set-Status "正在停止全部 $($script:ScanJobs.Count) 个扫描……3 秒没停会自动强制停止，也可以再点一次立刻强制停止。"
+        $script:CancelForceTimer = New-Object System.Windows.Forms.Timer
+        $script:CancelForceTimer.Interval = 3000
+        $script:CancelForceTimer.Add_Tick({
+            try { $script:CancelForceTimer.Stop(); $script:CancelForceTimer.Dispose() } catch { }
+            if ((Test-AnyScan) -and $script:SharedState.Cancel) { Stop-AllScansForce }
+        })
+        $script:CancelForceTimer.Start()
+    } elseif ($script:UpdateBusy) {
+        Set-Status '正在停止升级下载……已下载的部分不会替换，旧版不动。'
+    } else {
+        Set-Status '正在停止……当前这一步会尽快停，剩余不再执行（Windows 系统/驱动更新装完当前项停后续，不强杀）。'
+    }
 })
 $btnCleanMgr.Add_Click({ Run-CleanMgr })
 $btnReport.Add_Click({
@@ -7173,6 +7558,8 @@ $btnClean.Add_Click({ Clean-Selected })
 $btnRepair.Add_Click({ Invoke-SysRepair })
 $btnOneClickRepair.Add_Click({ Invoke-OneClickRepair })
 $btnSysRepairUpdate.Add_Click({ [void](Open-SystemRepairUpdate) })  # v0.07 带确认打开恢复页, 默认否
+$btnAllUpdate.Add_Click({ Invoke-AllAutoUpdate })  # v0.08 全部程序内自动更新
+$btnHomeAllUpdate.Add_Click({ Invoke-AllAutoUpdate })  # v0.08 首页同入口
 foreach ($rb2 in @($btnRepair2,$btnRepair3,$btnRepair4,$btnRepair5)) { $rb2.Add_Click({ Invoke-SysRepair }) }
 foreach ($cb2 in @($btnClean2,$btnClean3,$btnClean4)) { $cb2.Add_Click({ Clean-Selected }) }
 $btnSystemCheck2.Add_Click({ Set-RepairTab 'All'; Start-BackgroundScan "Scan-System 'All'" $null })
@@ -7235,10 +7622,6 @@ $btnTaskbarFix.Add_Click({
         Write-Log '任务栏修复: 重启explorer'
     } catch { Set-Status "任务栏修复没成：$($_.Exception.Message)" }
 })
-$btnDefaultApps.Add_Click({
-    try { Start-Process 'ms-settings:defaultapps'; Set-Status '已打开系统「默认应用」设置，浏览器/播放器被改了在这里改回来。' }
-    catch { Set-Status "打开默认应用设置失败：$($_.Exception.Message)" }
-})
 $script:FloatBallForm = $null
 $btnFloatBall.Add_Click({
     try {
@@ -7268,26 +7651,6 @@ $btnFloatBall.Add_Click({
         $fb.Show(); $timer.Start()
         Set-Status '桌面悬浮球已开（右下角显示内存占用，双击关，再点按钮也关）。'
     } catch { Set-Status "悬浮球打开失败：$($_.Exception.Message)" }
-})
-$btnFanClean.Add_Click({
-    # 风扇除尘是联想固件功能, 本工具不直接控风扇(防冲突), 找到Legion Zone就打开它引导
-    $candidates = @(
-        (Join-Path $env:ProgramFiles 'Lenovo\LegionZone\LegionZone.exe'),
-        (Join-Path ${env:ProgramFiles(x86)} 'Lenovo\LegionZone\LegionZone.exe'),
-        (Join-Path $env:ProgramFiles 'Lenovo\Legion Zone\LegionZone.exe')
-    )
-    $found = $null
-    foreach ($c in $candidates) { if ($c -and (Test-Path -LiteralPath $c)) { $found = $c; break } }
-    if ($found) { try { Start-Process -FilePath $found; Set-Status '已打开 Legion Zone，风扇除尘在硬件诊断/风扇里（固件功能，本工具不直接控风扇防冲突）。' } catch { Set-Status "打开 Legion Zone 失败：$($_.Exception.Message)" } }
-    else { Set-Status '没找到 Legion Zone 程序。风扇除尘在 Legion Zone/联想电脑管家的硬件诊断里，手动打开它点风扇除尘。' }
-})
-$btnUpdateCache.Add_Click({
-    try {
-        $cached = Find-CachedUpdate
-        if ($cached) { Set-Status "更新预下载：v$(Format-DisplayVersion ([int]$cached.Version)) 已下好校验好（当前 v$script:DisplayVersion），点右上角一键升级秒装。缓存目录 $script:UpdateCacheDir" }
-        elseif ($script:PredownloadBusy) { Set-Status '更新预下载：正在后台下载新版，下好按钮会变「一键升级（已预下载）」。' }
-        else { Set-Status "更新预下载：暂无预下载包（当前 v$script:DisplayVersion，已是最新或还没发现新版）。启动时会自动静默检查+后台预下载。" }
-    } catch { Set-Status "查预下载状态失败：$($_.Exception.Message)" }
 })
 $btnPopupList.Add_Click({
     # 火绒/微软管家弹窗拦截同类弱版: 列常见弹窗推广进程, 只提示不自动杀, 主人勾选走进程管理
@@ -7383,19 +7746,6 @@ $btnBadLnk.Add_Click({
     Write-Log "无效快捷方式删除 $done/$($bad.Count) 备份=$bak"
     Set-Status "已删 $done 个无效快捷方式，备份在隔离区。"
 })
-$btnDesktopTidy.Add_Click({
-    Show-Page 'Toolbox'; $list.Items.Clear(); $script:SeenRows.Clear()
-    $desk = [Environment]::GetFolderPath('Desktop')
-    $groups = @{}
-    foreach ($f in @(Get-ChildItem -LiteralPath $desk -Force -ErrorAction SilentlyContinue)) {
-        $k = if ($f.PSIsContainer) { '文件夹' } elseif ($f.Extension -eq '.lnk') { '快捷方式' } elseif ($f.Extension -match '^\.(png|jpg|jpeg|gif|bmp|webp)$') { '图片' } elseif ($f.Extension -match '^\.(doc|docx|xls|xlsx|ppt|pptx|pdf|txt)$') { '文档' } elseif ($f.Extension -match '^\.(zip|rar|7z|exe|msi)$') { '压缩包/安装包' } else { '其他文件' }
-        if (-not $groups.ContainsKey($k)) { $groups[$k]=@{N=0;S=[long]0} }
-        $groups[$k].N++; if (-not $f.PSIsContainer) { $groups[$k].S += [long]$f.Length }
-    }
-    foreach ($k in $groups.Keys) { Add-Row '桌面整理' "$k $($groups[$k].N) 个" '' ([long]$groups[$k].S) '只统计不移动；要整理自己拖进文件夹，桌面文件别乱删' $false 'None' '' }
-    if ($list.Items.Count -eq 0) { Add-Row '桌面整理' '桌面是空的' '' 0 '很干净。' $false 'None' '' }
-    Sort-Rows; Update-EmptyHint; Set-Status '桌面统计完了（没移动没删除任何东西）。'
-})
 $btnShred.Add_Click({
     $dlg = New-Object System.Windows.Forms.OpenFileDialog
     $dlg.Title = '选要粉碎的文件（覆写后删除，不可恢复）'
@@ -7434,37 +7784,23 @@ $btnHwReport.Add_Click({
 
 
 # v91 挖空功能(只读优先, 改系统必确认默认否)
-$btnSoftUpdate.Add_Click({
-    Show-Page 'Toolbox'; $list.Items.Clear(); $script:SeenRows.Clear(); Set-Status '正在查软件更新（winget 官方源）……'; Pump-UI
-    try {
-        $out = & winget upgrade --source winget --accept-source-agreements 2>$null | Out-String
-        $n=0; foreach ($line in ($out -split "`r?`n")) { if ($line -match '\S' -and $line -notmatch '^(Name|名称|-+|The following|以下)') { Add-Row '软件更新' $line.Trim() '' 0 'winget 官方源可升级清单，只列不自动装；要升级去软件里或手动 winget upgrade 指定包' $false 'None' ''; $n++ } }
-        if ($n -eq 0) { Add-Row '软件更新' '没查到可升级软件' '' 0 'winget 没返回清单，或都已最新。' $false 'None' '' }
-    } catch { Add-Row '软件更新' 'winget 不可用' '' 0 '装「应用安装程序」后可用。' $false 'None' '' }
-    Sort-Rows; Update-EmptyHint; Set-Status '软件更新清单查完（没自动升级任何软件）。'
-})
-$btnRestorePts.Add_Click({
-    Show-Page 'Toolbox'; $list.Items.Clear(); $script:SeenRows.Clear()
-    try { foreach ($p in @(Get-ComputerRestorePoint -ErrorAction Stop)) { Add-Row '还原点' ([string]$p.Description) '' 0 "时间 $($p.CreationTime) 序号 $($p.SequenceNumber)" $false 'None' '' } } catch { }
-    if ($list.Items.Count -eq 0) { Add-Row '还原点' '没查到还原点' '' 0 '系统保护可能没开，去系统修复创建还原点。' $false 'None' '' }
-    Sort-Rows; Update-EmptyHint; Set-Status '还原点列完（只看，删旧还原点去系统保护设置，保留最新一个）。'
-})
+$btnSoftUpdate.Add_Click({ Invoke-AllAutoUpdate })  # v0.08 不再只列清单, 程序内自动更新
 $btnSchedClean.Add_Click({
     $exists = $null; try { $exists = Get-ScheduledTask -TaskName 'XiaoyuCleanerWeekly' -ErrorAction Stop } catch { }
     if ($exists) {
-        $r=Show-MsgBox @('每周定时清理已开启。关掉它吗？','定时清理',[System.Windows.Forms.MessageBoxButtons]::YesNo,[System.Windows.Forms.MessageBoxIcon]::Question,[System.Windows.Forms.MessageBoxDefaultButton]::Button2)
-        if ($r -eq 'Yes') { try { Unregister-ScheduledTask -TaskName 'XiaoyuCleanerWeekly' -Confirm:$false -ErrorAction Stop; Set-Status '定时清理已关。' } catch { Set-Status "关定时清理没成：$($_.Exception.Message)" } }
+        $r=Show-MsgBox @('每周定时打开已开启。关掉它吗？','定时打开',[System.Windows.Forms.MessageBoxButtons]::YesNo,[System.Windows.Forms.MessageBoxIcon]::Question,[System.Windows.Forms.MessageBoxDefaultButton]::Button2)
+        if ($r -eq 'Yes') { try { Unregister-ScheduledTask -TaskName 'XiaoyuCleanerWeekly' -Confirm:$false -ErrorAction Stop; Set-Status '定时打开已关。' } catch { Set-Status "关定时打开没成：$($_.Exception.Message)" } }
         return
     }
-    $r=Show-MsgBox @('开启每周日凌晨3点自动打开小鱼清理吗？只打开不自动删，删什么仍由你勾选确认。','定时清理',[System.Windows.Forms.MessageBoxButtons]::YesNo,[System.Windows.Forms.MessageBoxIcon]::Question,[System.Windows.Forms.MessageBoxDefaultButton]::Button2)
+    $r=Show-MsgBox @('开启每周日凌晨3点自动打开小鱼清理吗？只打开不自动删，删什么仍由你勾选确认。','定时打开',[System.Windows.Forms.MessageBoxButtons]::YesNo,[System.Windows.Forms.MessageBoxIcon]::Question,[System.Windows.Forms.MessageBoxDefaultButton]::Button2)
     if ($r -ne 'Yes') { return }
     try {
         $bat = $env:XIAOYU_BAT; if (-not $bat) { $bat = Join-Path $env:USERPROFILE 'Desktop\XiaoyuCleaner.bat' }
         $act = New-ScheduledTaskAction -Execute $bat
         $trg = New-ScheduledTaskTrigger -Weekly -DaysOfWeek Sunday -At '03:00'
         Register-ScheduledTask -TaskName 'XiaoyuCleanerWeekly' -Action $act -Trigger $trg -Description '小鱼清理每周提醒打开（不自动删）' -Force -ErrorAction Stop | Out-Null
-        Write-Log '定时清理已开启(只打开不自动删)'; Set-Status '定时清理已开：每周日凌晨3点打开小鱼清理，不自动删任何东西。再点本按钮可关。'
-    } catch { Set-Status "开定时清理没成：$($_.Exception.Message)" }
+        Write-Log '定时打开已开启(只打开不自动删)'; Set-Status '定时打开已开：每周日凌晨3点打开小鱼清理，不自动删任何东西。再点本按钮可关。'
+    } catch { Set-Status "开定时打开没成：$($_.Exception.Message)" }
 })
 $btnBootLog.Add_Click({
     Show-Page 'Toolbox'; $list.Items.Clear(); $script:SeenRows.Clear()
@@ -7491,12 +7827,6 @@ $btnNetDiag.Add_Click({
     } catch { Add-Row '网络诊断' '没查到上网网卡' '' 0 '先查网线/WiFi，再用断网修复。' $false 'None' '' }
     try { $wifi = & netsh wlan show interfaces 2>$null | Out-String; if ($wifi -match 'SSID') { Add-Row 'WiFi' (($wifi -split "`n" | Where-Object {$_ -match 'SSID|Signal|信号|Authentication|身份验证'}) -join ' ') '' 0 '开放无密码WiFi别连重要账号' $false 'None' '' } } catch { }
     Sort-Rows; Update-EmptyHint; Set-Status '网络诊断查完（只读）。'
-})
-$btnRefreshRate.Add_Click({
-    Show-Page 'Toolbox'; $list.Items.Clear(); $script:SeenRows.Clear()
-    try { foreach ($v in @(Get-CimInstance Win32_VideoController -ErrorAction Stop)) { Add-Row '刷新率' ([string]$v.Name) '' 0 "当前 $($v.CurrentHorizontalResolution)x$($v.CurrentVerticalResolution) @ $($v.CurrentRefreshRate)Hz，改刷新率去系统显示设置高级显示" $false 'None' '' } } catch { }
-    if ($list.Items.Count -eq 0) { Add-Row '刷新率' '没查到显示信息' '' 0 '去系统显示设置看。' $false 'None' '' }
-    Sort-Rows; Update-EmptyHint; Set-Status '刷新率查完（只读，切换去系统显示设置，防黑屏不硬改）。'
 })
 $btnUsbEject.Add_Click({
     Show-Page 'Toolbox'; $list.Items.Clear(); $script:SeenRows.Clear()
@@ -7830,9 +8160,10 @@ function Start-Predownload([int]$remote, [string]$batUrl, [string]$sha256) {
 function Invoke-SelfUpdate {
     if ($script:UpdateBusy) { Set-Status '正在升级中，等它跑完，别重复点。'; return }
     if ($script:BusyDestructive) { Set-Status '正在清理/修复，先等它跑完再点更新。'; return }
-    if ($script:ScanPowerShell) { Set-Status '正在扫描，先点「停止扫描」或等它扫完再点更新。'; return }
+    if (Test-AnyScan) { Set-Status '正在扫描，先点右上角「停止」全停或等它扫完再点更新。'; return }
     $script:UpdateBusy = $true
-    try { Set-ScanButtons $false; $btnCancel.Enabled = $false } catch { }  # v87 更新期间锁扫描/清理/修复按钮, 防Pump-UI重入撞车; 停止按钮不给点(下载自带换源/超时)
+    $script:CancelScan = $false; $script:SharedState.Cancel = $false
+    try { Set-ScanButtons $false } catch { }  # 更新期间锁扫描/清理/修复按钮防撞车; v0.08 停止按钮可点, 下载中取消不替换旧版
     $oldBtnText = $btnUpdate.Text
     $tmpFile = $null; $launchPath = $null; $upgradedTo = 0
     try {
@@ -7889,6 +8220,12 @@ function Invoke-SelfUpdate {
                     $tmpFile = $null
                 }
             } catch {
+                if ($_.Exception.Message -eq 'XIAOYU_USER_CANCEL') {
+                    if ($tmpFile) { Remove-Item -LiteralPath $tmpFile -Force -Confirm:$false -ErrorAction SilentlyContinue; $tmpFile = $null }
+                    Set-Status '已停止升级下载，旧版没动。想升再点一次「一键升级」。'
+                    $btnUpdate.Text = "一键升级 v$(Format-DisplayVersion $remote)"
+                    return
+                }
                 Write-Log "下载更新失败(源 $($src.Name)): $($_.Exception.Message), 换下一个源"
                 if ($tmpFile) { Remove-Item -LiteralPath $tmpFile -Force -Confirm:$false -ErrorAction SilentlyContinue; $tmpFile = $null }
             }
@@ -7900,6 +8237,7 @@ function Invoke-SelfUpdate {
             $btnUpdate.Text = "一键升级 v$(Format-DisplayVersion $remote)"
             return
         }
+        if ($script:CancelScan) { Set-Status '已停止升级，下载好的包没替换，旧版没动。'; $btnUpdate.Text = "一键升级 v$(Format-DisplayVersion $remote)"; return }
         Set-Status "校验通过，正在替换为 v$(Format-DisplayVersion $remote)（旧版自动备份）……"
         $selfPath = $env:XIAOYU_BAT
         $replaced = $false
@@ -7960,7 +8298,7 @@ function Invoke-SelfUpdate {
         if ($tmpFile -and $tmpFile -notlike ($script:UpdateCacheDir + '*')) { Remove-Item -LiteralPath $tmpFile -Force -Confirm:$false -ErrorAction SilentlyContinue }  # v89 预下载缓存保留
         if ($progress -and -not $script:BusyDestructive) { $progress.Visible = $false }
         if ($lblProgress -and -not $script:BusyDestructive) { $lblProgress.Visible = $false }
-        $script:UpdateBusy = $false
+        $script:UpdateBusy = $false; $script:CancelScan = $false; $script:SharedState.Cancel = $false
         try { if (-not $form.IsDisposed) { Set-ScanButtons $true } } catch { }  # v87 解更新锁(导航/列表一并恢复)
         if (-not $form.IsDisposed) {
             $btnUpdate.Enabled = $true
@@ -8051,6 +8389,20 @@ function Start-SilentUpdateCheck {
 
 $form.Add_Shown({
     $script:MainShown = $true
+    # v0.08 非管理员点全部自动更新后管理员重启续跑: 标记还在且已是管理员就自动接着跑, 不用再点第二次
+    if ($env:XIAOYU_AUTO_ALL_UPDATE -eq '1') {
+        $env:XIAOYU_AUTO_ALL_UPDATE = ''
+        if (Test-IsAdmin) {
+            $script:AutoAllUpdateTimer = New-Object System.Windows.Forms.Timer
+            $script:AutoAllUpdateTimer.Interval = 800
+            $script:AutoAllUpdateTimer.Add_Tick({
+                $script:AutoAllUpdateTimer.Stop(); $script:AutoAllUpdateTimer.Dispose()
+                Invoke-AllAutoUpdate -AlreadyConfirmed
+            })
+            $script:AutoAllUpdateTimer.Start()
+            return
+        }
+    }
     $script:DeferUpdateTimer = New-Object System.Windows.Forms.Timer
     $script:DeferUpdateTimer.Interval = 1200
     $script:DeferUpdateTimer.Add_Tick({
@@ -8083,9 +8435,9 @@ $form.Add_FormClosing({
     if ($script:BusyDestructive) {
         $cr = Show-MsgBox @('正在清理/修复，中途关窗可能留下半成品。确定要关吗？', '正在忙', [System.Windows.Forms.MessageBoxButtons]::YesNo, [System.Windows.Forms.MessageBoxIcon]::Warning, [System.Windows.Forms.MessageBoxDefaultButton]::Button2)
         if ($cr -ne 'Yes') { $e.Cancel = $true; $script:FormClosing = $false }
-    } elseif ($script:ScanPowerShell) {
+    } elseif (Test-AnyScan) {
         $script:SharedState.Cancel = $true
-        try { $script:ScanPowerShell.Stop() } catch { }
+        foreach ($job in @($script:ScanJobs.Values)) { try { if ($job.PS) { [void]$job.PS.BeginStop($null, $null) } } catch { } }
     }
 })
 try {
@@ -8127,26 +8479,11 @@ $btnVulnList.Add_Click({
             foreach ($u in $res.Updates) { [string]$u.Title }
         } '正在查待装系统更新' 600)
         $n = $titles.Count
-        foreach ($t in ($titles | Select-Object -First 30)) { Add-Row '漏洞更新' ([string]$t) '' 0 "待装更新。去设置-Windows更新安装，本工具不替装补丁防装一半。" $false 'None' '' }
+        foreach ($t in ($titles | Select-Object -First 30)) { Add-Row '漏洞更新' ([string]$t) '' 0 "待装更新。点系统修复页「全部自动更新」程序内自动装，或去设置-Windows更新安装。" $false 'None' '' }
         if ($n -eq 0) { Add-Row '漏洞更新' '没查到待装的系统更新' '' 0 '已是最新或更新服务被管家接管。已装更新在工具箱「已装更新」看。' $false 'None' '' }
-        Set-Status "漏洞更新清单查完：待装 $n 个（只列不装，去Windows更新装）。"
+        Set-Status "漏洞更新清单查完：待装 $n 个（点「全部自动更新」程序内自动装）。"
     } catch { Add-Row '漏洞更新' '查询失败' '' 0 "$($_.Exception.Message)。可去设置-Windows更新手动检查。" $false 'None' ''; Set-Status '漏洞更新查询失败，已记原因。' }
     Sort-Rows; Update-EmptyHint
-})
-$btnFileRecover.Add_Click({
-    Show-Page 'Toolbox'; $list.Items.Clear(); $script:SeenRows.Clear()
-    try {
-        $shell = New-Object -ComObject Shell.Application
-        $bin = $shell.Namespace(10)
-        $items = @($bin.Items())
-        Add-Row '文件恢复' "回收站里有 $($items.Count) 项" '' 0 '误删先来回收站右键还原，这是最稳的恢复。清空后别再往该盘写东西，越写越找不回。' $false 'None' ''
-        foreach ($it in ($items | Select-Object -First 30)) { Add-Row '文件恢复' ([string]$it.Name) '' 0 "原位置 $($it.ExtendedProperty('System.Recycle.DeletedFrom'))。在回收站里右键还原，本工具不直接动它。" $false 'None' '' }
-        $winfr = Get-Command winfr.exe -ErrorAction SilentlyContinue
-        Add-Row '文件恢复' '回收站也清空了怎么办' '' 0 "$(if($winfr){'已装微软官方 Windows File Recovery (winfr)，管理员终端运行 winfr 源盘: 目标盘: /regular 恢复，目标别选原盘。'}else{'可装微软官方 Windows File Recovery（应用商店搜 Windows File Recovery），装好管理员终端运行 winfr。'})别装来路不明恢复软件防捆绑收费。" $false 'None' ''
-        $shadows = @(Get-CimInstance Win32_ShadowCopy -ErrorAction SilentlyContinue)
-        Add-Row '文件恢复' "系统还原影子副本 $($shadows.Count) 份" '' 0 '有影子副本可右键文件-属性-以前的版本找回旧版。' $false 'None' ''
-    } catch { Add-Row '文件恢复' '查询失败' '' 0 $_.Exception.Message $false 'None' '' }
-    Sort-Rows; Update-EmptyHint; Set-Status '文件恢复清单列完（只看，恢复在回收站/官方工具里做）。'
 })
 $btnDriverAge.Add_Click({
     Show-Page 'Toolbox'; $list.Items.Clear(); $script:SeenRows.Clear(); Set-Status '正在列驱动新旧（只读，可能十几秒）……'; Pump-UI
@@ -8155,7 +8492,7 @@ $btnDriverAge.Add_Click({
         $old = @($drivers | Sort-Object DriverDate | Select-Object -First 30)
         foreach ($d in $old) {
             $dateText = ''; try { $dateText = ([DateTime]$d.DriverDate).ToString('yyyy-MM-dd') } catch { $dateText = [string]$d.DriverDate }
-            Add-Row '驱动新旧' ([string]$d.DeviceName) '' 0 "版本 $($d.DriverVersion)，日期 $dateText，厂商 $($d.Manufacturer)。老不等于坏，没毛病别乱更；要更新去Windows可选更新或联想官网按机型下，别用驱动精灵类工具。" $false 'None' ''
+            Add-Row '驱动新旧' ([string]$d.DeviceName) '' 0 "版本 $($d.DriverVersion)，日期 $dateText，厂商 $($d.Manufacturer)。老不等于坏，没毛病别乱更；要更新点「全部自动更新」装 Windows 官方驱动，原厂完整包去联想官网按机型下，别用驱动精灵类工具。" $false 'None' ''
         }
         if ($old.Count -eq 0) { Add-Row '驱动新旧' '没查到驱动日期' '' 0 '可去设备管理器逐个看驱动日期。' $false 'None' '' }
         Set-Status "驱动新旧列完：共 $($drivers.Count) 个带日期驱动，列最老30个（只读，没装没卸）。"
