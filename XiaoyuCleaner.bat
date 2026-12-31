@@ -1,6 +1,6 @@
 ﻿@echo off
 chcp 65001 >nul
-title 小鱼电脑清理 v0.05
+title 小鱼电脑清理 v0.06
 set "XIAOYU_BAT=%~f0"
 rem v0.04: 不再 start /min 重开第二个 cmd。旧写法第二个 cmd 一直挂着等 PowerShell 退出,
 rem 它的控制台窗(Win11 多半是 Windows Terminal 托管)留在任务栏和界面抢按钮/分组,
@@ -21,6 +21,7 @@ pause
 :done
 exit /b
 #__PS_START__
+# 小鱼电脑清理 v0.06（内部98: DISM卡63%根治——主人真机每次修复DISM RestoreHealth卡63.2%不动,旧版无超时无停滞检测且SFC+DISM无条件全跑。改智能分流:先DISM CheckHealth快速检查组件状态,组件可修复才先RestoreHealth再SFC;组件未报损坏先只跑SFC,SFC干净/修好就跳过RestoreHealth,SFC明确修不了才按需RestoreHealth并在DISM后复查SFC,CheckHealth超时也不直接上长跑。进度停滞检测:真实百分比4分钟没涨/无输出到阈值判定卡死,状态栏提前报已停多久与自动跳过时限,只停自己启动的进程树并跳过这一步记失败不冒充成功,整批其它修复继续;SFC/RestoreHealth另有15分钟硬上限,CheckHealth 3分钟。同一修复批内FixSfc结果缓存,MMCSS/摄像头/完整性多行不再重复全跑。组件清理/启用功能DISM同样加停滞与硬超时。其余功能防线同v0.05不降级。发布version.txt第一行写98第二行SHA256）
 # 小鱼电脑清理 v0.05（内部97: 最小化无法点开终极根治——主人真机v0.04托盘方案仍不行, 托盘图标多半藏进右下角溢出区找不到入口, 换最稳思路彻底禁用最小化: MinimizeBox=false最小化按钮变灰点不了; WndProc继续吞SC_MINIMIZE(点任务栏/Win+M/Alt+Space N全无效不藏窗); 删除隐藏到托盘逻辑Hide-ToTray改成只还原绝不Hide/绝不关ShowInTaskbar, 任务栏按钮永远在; Win+D等绕过拦截真最小化时Resize立刻还原+500ms看门狗定时器兜底查到Minimized/不可见立刻拉回Normal并置前; 托盘图标保留只作打开/退出入口不再承担藏窗。窗口要么在桌面要么在任务栏, 不存在点不开状态。其余功能防线同v0.04不降级。发布version.txt第一行写97第二行SHA256）
 # 小鱼电脑清理 v0.04（内部96: 根治最小化打不开——真机v0.03仍复现, 深查三处: ①bat头旧写法start /min重开第二个cmd挂着等PowerShell, 其控制台窗留在任务栏抢按钮, ShowWindow隐藏+FreeConsole只脱离PowerShell赶不走cmd, 改直接拉起隐藏PowerShell本cmd立刻退出, 黑窗无人挂载自动消失; ②不再让窗口真进最小化状态: 自定义窗体WndProc拦截SC_MINIMIZE(最小化按钮/点任务栏/Win+M/Alt+Space N都走它)改隐藏到系统托盘, 点托盘图标/双击/右键打开必还原并置前, 托盘常驻带打开/退出菜单; ③兜底Resize发现已最小化(Win+D等绕过SC_MINIMIZE的路)立刻还原状态并转托盘, 弹窗前Restore-MainWindow同时取消托盘隐藏恢复任务栏按钮。自定义窗体建不出来时退回普通窗体+Resize兜底转托盘, 仍不进死最小化。其余功能防线同v0.03不降级。发布version.txt第一行写96第二行SHA256）
 # 小鱼电脑清理 v0.03（内部95: 修v0.02打不开语法错——18处void转换后直接跟Show-MsgBox命令名是非法写法,全部改成void转换包住括号调用; 全文件同类转换后跟命令名写法扫净只此18处,其余26处赋值调用合法未动; 其余功能防线同v0.02不降级。发布version.txt第一行写95第二行SHA256）
@@ -102,13 +103,20 @@ $script:QuarantineRoot = Join-Path $env:USERPROFILE 'XiaoyuCleanerQuarantine'
 $script:LogFile = Join-Path $env:USERPROFILE 'XiaoyuCleaner.log'
 # 版本号双轨(主人定0.01开始): 显示版0.01起递增, 内部版93起单调递增只作更新比较与校验,
 # 这样旧v92读到内部版93能认新版升上来; 以后升级只改下面内部版+1, 显示版自动跟着变(93=0.01, 94=0.02, 192=1.00)
-$script:Version = 97
+$script:Version = 98
 function Format-DisplayVersion([int]$internal) {
     if ($internal -le 92) { return [string]$internal }  # 旧整数版原样显示, 不冒充0.xx
     return ((($internal - 92) / 100).ToString('0.00', [Globalization.CultureInfo]::InvariantCulture))
 }
 $script:DisplayVersion = Format-DisplayVersion $script:Version
-# 更新源(可配置): 主人 GitHub 仓 raw 地址, 仓里放 XiaoyuCleaner.bat + version.txt(第一行内部整数版如97, 第二行SHA256; 写0.05旧版解析不了升不上来)
+$script:RepairBatchSeq = 0
+$script:CurrentRepairBatch = 0
+$script:SfcFixCache = $null
+$script:LastProcessOutputTail = ''
+$script:LastProcessLastPct = $null
+$script:LastProcessStalled = $false
+$script:LastProcessTimedOut = $false
+# 更新源(可配置): 主人 GitHub 仓 raw 地址, 仓里放 XiaoyuCleaner.bat + version.txt(第一行内部整数版如98, 第二行SHA256; 写0.06旧版解析不了升不上来)
 $script:UpdateBatUrl = 'https://raw.githubusercontent.com/youjjmnb/xiaoyu-cleaner/main/XiaoyuCleaner.bat'
 $script:UpdateVersionUrl = 'https://raw.githubusercontent.com/youjjmnb/xiaoyu-cleaner/main/version.txt'
 # v80 国内镜像加速(不用VPN也能更新): 直连 raw 失败后按顺序把原地址拼在镜像前缀后依次试,
@@ -433,6 +441,7 @@ function Get-EstimatedPercent([double]$elapsedSec, [int]$expectedSec) {
     return [int][Math]::Max(1, [Math]::Min(95, [Math]::Round($pct)))
 }
 function Get-ExpectedSeconds([string]$label) {
+    if ($label -match 'CheckHealth|快速检查组件') { return 60 }
     if ($label -match 'SFC') { return 300 }
     if ($label -match 'DISM.*RestoreHealth|修复映像') { return 600 }
     if ($label -match '组件清理|WinSxS') { return 600 }
@@ -535,8 +544,19 @@ function Invoke-DownloadWithProgress([string]$url, [string]$outFile, [string]$la
 # ---------- v68 长修复实时进度: 异步按块读 stdout/stderr, 解析百分比/已用时间/当前步骤 ----------
 # DISM/SFC 进度行用回车(\r)刷新不换行, 逐行读会卡住不更新, 所以按字节块 ReadAsync + 正则提取最后百分比。
 # 编码自适应: BOM/空字节判 UTF-16(SFC 重定向常见), 否则系统 ANSI(中文 Windows 为 GBK); winget/官方包传 UTF8。
-# 超时只 Kill 自己启动的这一个进程对象, 绝不按进程名杀; timeoutSec=0 表示不设超时(SFC/DISM 不中途杀)。
-function Invoke-ProcessWithProgress([string]$file, [string[]]$argList, [string]$stepLabel, [string]$logFile, [string]$errLogFile = '', [int]$timeoutSec = 0, [string]$encodingName = 'Auto') {
+# v0.06 超时/停滞只停自己启动的进程树(按自有PID+进程名核对, 绝不按进程名乱杀):
+# timeoutSec=硬上限秒数(0=不设); stallSec=真实百分比没涨/无输出的停滞上限秒数(0=不检测)。
+# DISM卡63%这类假死到阈值自动跳过这一步并抛错记失败, 不冒充成功, 整批其它修复继续。
+function Stop-OwnProcessTree($proc, [int]$ownPid, [string]$expectedName) {
+    try {
+        if (-not $proc -or $proc.HasExited -or $proc.Id -ne $ownPid) { return }
+        if ($expectedName -and $proc.ProcessName -ne $expectedName) { try { $proc.Kill() } catch { }; return }
+        try { & taskkill.exe /PID $ownPid /T /F 2>$null | Out-Null } catch { }
+        try { if (-not $proc.HasExited) { [void]$proc.WaitForExit(5000) } } catch { }
+        try { if (-not $proc.HasExited -and $proc.Id -eq $ownPid) { $proc.Kill(); [void]$proc.WaitForExit(3000) } } catch { }
+    } catch { }
+}
+function Invoke-ProcessWithProgress([string]$file, [string[]]$argList, [string]$stepLabel, [string]$logFile, [string]$errLogFile = '', [int]$timeoutSec = 0, [string]$encodingName = 'Auto', [int]$stallSec = 0) {
     $psi = New-Object System.Diagnostics.ProcessStartInfo
     $psi.FileName = $file
     $quoted = foreach ($a in $argList) {
@@ -578,6 +598,14 @@ function Invoke-ProcessWithProgress([string]$file, [string[]]$argList, [string]$
     $lastLine = ''
     $lastUi = [DateTime]::MinValue
     $timedOut = $false
+    $stallTimedOut = $false
+    $lastProgressAt = $startedAt
+    $lastProgressPct = $null
+    $lastOutputAt = $startedAt
+    $script:LastProcessOutputTail = ''
+    $script:LastProcessLastPct = $null
+    $script:LastProcessStalled = $false
+    $script:LastProcessTimedOut = $false
     $exitedAt = $null
     try {
         while ($true) {
@@ -589,6 +617,7 @@ function Invoke-ProcessWithProgress([string]$file, [string[]]$argList, [string]$
                 try { $count = [int]$st.Task.Result } catch { $count = 0 }
                 if ($count -le 0) { $st.Done = $true; $st.Task = $null; continue }
                 $anyData = $true
+                $lastOutputAt = [DateTime]::UtcNow
                 if (-not $st.Decoder) {
                     $enc = $null
                     if ($st.EncName -eq 'UTF8') { $enc = [Text.Encoding]::UTF8 }
@@ -616,7 +645,10 @@ function Invoke-ProcessWithProgress([string]$file, [string[]]$argList, [string]$
                     if ($pctMatches.Count -gt 0) {
                         $v = 0.0
                         if ([double]::TryParse($pctMatches[$pctMatches.Count - 1].Groups[1].Value, [Globalization.NumberStyles]::Float, [Globalization.CultureInfo]::InvariantCulture, [ref]$v)) {
-                            if ($v -ge 0 -and $v -le 100) { $lastPct = $v }
+                            if ($v -ge 0 -and $v -le 100) {
+                                $lastPct = $v
+                                if ($null -eq $lastProgressPct -or $v -gt ($lastProgressPct + 0.05)) { $lastProgressPct = $v; $lastProgressAt = [DateTime]::UtcNow }
+                            }
                         }
                     }
                     foreach ($seg in ($chunk -split "[`r`n]+")) {
@@ -652,7 +684,12 @@ function Invoke-ProcessWithProgress([string]$file, [string[]]$argList, [string]$
                         $repairText = "修复总进度约$overall%（$([int]$script:RepairDone)/$([int]$script:RepairTotal)项已完成）· "
                     }
                 } catch { }
-                Set-Status "$repairText$stepLabel：$pctText$estNote$comboText · 已用 $elapsedText$(if ($lineText) { ' · ' + $lineText } elseif ($isEst) { ' · 等待输出' })（别关窗口）"
+                $stallText = ''
+                if ($stallSec -gt 0) {
+                    $stallForUi = if ($null -ne $lastProgressPct) { ([DateTime]::UtcNow - $lastProgressAt).TotalSeconds } else { ([DateTime]::UtcNow - $lastOutputAt).TotalSeconds }
+                    if ($stallForUi -ge 60) { $stallText = " · 进度已 $([int][Math]::Floor($stallForUi / 60))分$([int]($stallForUi % 60))秒没动，满 $([int][Math]::Round($stallSec / 60)) 分钟自动跳过这一步" }
+                }
+                Set-Status "$repairText$stepLabel：$pctText$estNote$comboText · 已用 $elapsedText$stallText$(if ($lineText) { ' · ' + $lineText } elseif ($isEst) { ' · 等待输出' })（别关窗口）"
                 Set-ProgressPercent $stepPct $(if ($isEst) { "约$stepPct%" } else { "$stepPct%" })
             }
             Pump-UI
@@ -662,15 +699,25 @@ function Invoke-ProcessWithProgress([string]$file, [string[]]$argList, [string]$
                 # 子进程占着管道时读任务可能迟迟不完成: 退出后最多再收 3 秒尾, 不卡死
                 if (([DateTime]::UtcNow - $exitedAt).TotalSeconds -ge 3) { break }
             }
+            $stallForSec = if ($null -ne $lastProgressPct) { ([DateTime]::UtcNow - $lastProgressAt).TotalSeconds } else { ([DateTime]::UtcNow - $lastOutputAt).TotalSeconds }
+            if ($stallSec -gt 0 -and $stallForSec -ge $stallSec -and -not $proc.HasExited) {
+                $stallTimedOut = $true
+                $timedOut = $true
+                Stop-OwnProcessTree $proc $ownPid ([IO.Path]::GetFileNameWithoutExtension($file))
+                break
+            }
             if ($timeoutSec -gt 0 -and $elapsed.TotalSeconds -ge $timeoutSec -and -not $proc.HasExited) {
                 $timedOut = $true
-                try { if (-not $proc.HasExited -and $proc.Id -eq $ownPid) { $proc.Kill() } } catch { }
-                try { [void]$proc.WaitForExit(5000) } catch { }
+                Stop-OwnProcessTree $proc $ownPid ([IO.Path]::GetFileNameWithoutExtension($file))
                 break
             }
             Start-Sleep -Milliseconds 50
         }
     } finally {
+        $script:LastProcessOutputTail = $textTail
+        $script:LastProcessLastPct = $lastPct
+        $script:LastProcessStalled = $stallTimedOut
+        $script:LastProcessTimedOut = $timedOut
         try { if (-not $proc.HasExited) { [void]$proc.WaitForExit(3000) } } catch { }
         if ($logWriter) { try { $logWriter.Dispose() } catch { } }
         if ($errWriter) { try { $errWriter.Dispose() } catch { } }
@@ -679,7 +726,11 @@ function Invoke-ProcessWithProgress([string]$file, [string[]]$argList, [string]$
             elseif ($progress) { $progress.Style = 'Marquee' }
         } catch { }
     }
-    if ($timedOut) { throw "$stepLabel 超过 $timeoutSec 秒还没完成，已停止这一个进程（PID $ownPid），没动其它进程。日志在 $logFile，换个网络或重启后再试。" }
+    if ($stallTimedOut) {
+        $pctNote = if ($null -ne $lastPct) { "进度停在 $('{0:0.0}' -f $lastPct)%" } else { '一直没报真实进度' }
+        throw "已自动跳过：$stepLabel $pctNote，超过 $stallSec 秒没动，判定卡死，已只停自己启动的进程树（PID $ownPid），没算修复成功。日志在 $logFile。其它修复项会继续；先重启电脑、装齐 Windows 更新后再单独重试，不要连续反复跑这一步。"
+    }
+    if ($timedOut) { throw "已自动跳过：$stepLabel 超过 $timeoutSec 秒还没完成，已只停自己启动的进程树（PID $ownPid），没算修复成功。日志在 $logFile。其它修复项会继续；重启后再单独重试。" }
     $exitCode = 0
     try { $exitCode = $proc.ExitCode } catch { $exitCode = -1 }
     try { $proc.Dispose() } catch { }
@@ -731,10 +782,8 @@ function Wait-ProcTimeout($proc, [int]$timeoutSec, [string]$label) {
     $deadline = (Get-Date).AddSeconds($timeoutSec)
     while (-not $proc.HasExited) {
         Pump-UI
-        if ($label -match 'sfc|DISM') {
-            # v70 系统修复绝不中途杀(防组件存储半成品): 取消/超时都等它自己跑完
-            if ((Get-Date) -gt $deadline) { $deadline = (Get-Date).AddSeconds(600) }
-        } elseif ($script:CancelScan -or ($script:SharedState -and $script:SharedState.Cancel)) {
+        # v0.06 不再无限续命等卡死的系统修复; 超时/取消只停自有进程并跳过记失败
+        if ($script:CancelScan -or ($script:SharedState -and $script:SharedState.Cancel)) {
             try { $proc.Kill() } catch { }
             throw 'XIAOYU_USER_CANCEL'
         } elseif ((Get-Date) -gt $deadline) {
@@ -3991,7 +4040,7 @@ $list.ToArray()
         elseif ($evCount -ge 50) { Add-Sys '系统事件日志（近7天错误）' '注意' "近 7 天系统错误至少 $evCount 条（最多数前 200）。勾选修复可导出最近错误到桌面，发给小鱼看。" 'FixEventLog' }
         else { Add-Sys '系统事件日志（近7天错误）' '正常' "近 7 天系统错误 $evCount 条，少量错误很常见，电脑用着没事就不用管。" }
         # v66 去掉签名驱动全量枚举(纯信息正常行, CIM最慢一档); 驱动状态已由显卡/声卡/异常设备覆盖
-        Add-Sys '系统文件完整性' '正常' '怀疑系统文件损坏（老报错/功能缺失）时，勾选本行点修复，会依次跑 sfc 和 DISM（可能十几分钟），输出存日志。' 'FixSfc'
+        Add-Sys '系统文件完整性' '正常' '怀疑系统文件损坏（老报错/功能缺失）时，勾选本行点修复，会先快速检查组件状态、按需跑 SFC/DISM（不再每次全跑），卡住自动跳过，输出存日志。' 'FixSfc'
     } catch { Add-Sys '系统异常检测' '注意' "这一类没查完：$($_.Exception.Message)。" }
 
     # ---- 9. 常用软件抽查 ----
@@ -5313,9 +5362,14 @@ function Invoke-ComponentCleanup {
     $wasBusy = [bool]$script:BusyDestructive  # v87 在修复批里被调用时不抢忙锁/不提前恢复按钮
     $script:CancelScan = $false; $script:SharedState.Cancel = $false; $script:BusyDestructive = $true; Set-ScanButtons $false
     Set-Status '正在跑 WinSxS 组件清理（可能十几分钟，别关机）……'
-    # v68 实时进度: 异步按块读 DISM 输出, 状态栏+进度条显示百分比/已用时间; 不设超时不中途杀 DISM
+    # v0.06 实时进度+停滞检测: 百分比5分钟没涨自动跳过, 硬上限20分钟, 不再无限卡
     try {
-        $compCode = Invoke-ProcessWithProgress (Join-Path $env:SystemRoot 'System32\DISM.exe') @('/Online','/Cleanup-Image','/StartComponentCleanup') 'WinSxS 组件清理（DISM）' $log '' 0 'Auto'
+        $compCode = Invoke-ProcessWithProgress (Join-Path $env:SystemRoot 'System32\DISM.exe') @('/Online','/Cleanup-Image','/StartComponentCleanup') 'WinSxS 组件清理（DISM）' $log '' 1200 'Auto' 300
+    } catch {
+        $skipMsg = [string]$_.Exception.Message
+        Set-Status $skipMsg
+        [void](Show-MsgBox @($skipMsg, '组件清理'))
+        return @{ Ok = $false; Msg = $skipMsg }
     } finally {
         if (-not $wasBusy) { Set-ScanButtons $true; $script:BusyDestructive = $false; $script:CancelScan = $false; $script:SharedState.Cancel = $false }
     }
@@ -5925,9 +5979,9 @@ function Get-FixDescription([string]$code) {
         '^FixGameDvr$' { return '关闭后台游戏录制 GameDVR（可在设置-游戏里开回）' }
         '^FixIconCache$' { return '重建图标/缩略图缓存（桌面闪一下）' }
         '^FixEventLog$' { return '导出近7天系统错误到桌面文本（只导出不改系统）' }
-        '^FixSfc$' { return '运行系统文件检查 sfc + DISM（可能十几分钟，输出存日志，不要关机）' }
-        '^FixMmcss$' { return '备份 MMCSS 注册表；缺 mmcss.dll 先跑官方 sfc+DISM 补回，再恢复服务注册并启动（修不了给官方步骤）' }
-        '^FixCameraDcom$' { return '备份摄像头/DCOM 相关注册表；缺文件跑官方 sfc+DISM，恢复手动启动并重启 FrameServer/Monitor；DCOM 权限只读核对不硬改' }
+        '^FixSfc$' { return '智能系统文件修复：先 DISM 快速检查，按需跑 SFC/RestoreHealth（不再每次全跑；进度停滞自动跳过记失败，输出存日志，不要关机）' }
+        '^FixMmcss$' { return '备份 MMCSS 注册表；缺 mmcss.dll 先跑智能系统文件修复补回，再恢复服务注册并启动（修不了给官方步骤）' }
+        '^FixCameraDcom$' { return '备份摄像头/DCOM 相关注册表；缺文件跑智能系统文件修复，恢复手动启动并重启 FrameServer/Monitor；DCOM 权限只读核对不硬改' }
         '^RestartAdapter:(.+)$' { return "重启网卡 $($Matches[1])（断网几秒）" }
         '^StartupDisable' { return '禁用这个开机启动项（先备份记录，可恢复）' }
         '^StartupEnable' { return '恢复启用这个开机启动项' }
@@ -6029,8 +6083,8 @@ function Invoke-OneFix([string]$code) {
             if (-not (Test-IsAdmin)) { throw '启用 .NET Framework 3.5 需要管理员权限，请先点「管理员重启」' }
             Set-Status '正在软件内启用 .NET Framework 3.5（DISM，可能联网下组件）……'; Pump-UI
             $log = Join-Path $env:TEMP ('XiaoyuCleaner-net35-' + (Get-Date -Format 'yyyyMMdd-HHmmss') + '.log')
-            # v68 DISM 实时进度(百分比/已用时间/步骤), 不设超时不中途杀 DISM
-            $net35Code = Invoke-ProcessWithProgress (Join-Path $env:SystemRoot 'System32\DISM.exe') @('/Online','/Enable-Feature','/FeatureName:NetFx3','/All','/NoRestart') 'DISM 启用 .NET Framework 3.5' $log '' 0 'Auto'
+            # v0.06 DISM 停滞5分钟自动跳过, 硬上限15分钟
+            $net35Code = Invoke-ProcessWithProgress (Join-Path $env:SystemRoot 'System32\DISM.exe') @('/Online','/Enable-Feature','/FeatureName:NetFx3','/All','/NoRestart') 'DISM 启用 .NET Framework 3.5' $log '' 900 'Auto' 300
             if ($net35Code -eq 0 -or $net35Code -eq 3010) { return ".NET Framework 3.5 已启用$(if ($net35Code -eq 3010) { '（重启后完全生效）' })" }
             throw "启用 .NET Framework 3.5 失败（退出码 $net35Code），多半是 Windows 更新源被代理/策略挡了。日志在 $log。"
         }
@@ -6119,16 +6173,70 @@ function Invoke-OneFix([string]$code) {
         }
         '^FixSfc$' {
             if (-not (Test-IsAdmin)) { throw '系统文件检查需要管理员权限，请先点「管理员重启」' }
+            # v0.06 同一修复批只跑一次: MMCSS/摄像头/完整性多行共用结果, 不重复全跑卡死的 DISM
+            if ($script:SfcFixCache -and $script:CurrentRepairBatch -gt 0 -and [int]$script:SfcFixCache.Batch -eq [int]$script:CurrentRepairBatch) {
+                if ($script:SfcFixCache.Ok) { return ([string]$script:SfcFixCache.Msg + '（本轮已跑过，没重复跑）') }
+                throw ([string]$script:SfcFixCache.Msg + '（本轮已试过并跳过，没重复跑卡死的这一步；重启后新一轮可再试）')
+            }
             $log = Join-Path $env:USERPROFILE ('XiaoyuCleaner-sfc-' + (Get-Date -Format 'yyyyMMdd-HHmmss') + '.log')
-            Set-Status '正在跑 sfc 系统文件检查（可能十几分钟，别关机）……'
-            # v68 实时进度: SFC/DISM 都异步按块读输出(回车刷新行也解析), 状态栏+进度条显示
-            # 当前步骤(1/2、2/2)/百分比/已用时间 mm:ss/最新一行; 不设超时, 绝不中途杀系统修复进程
-            $sfcCode = Invoke-ProcessWithProgress (Join-Path $env:SystemRoot 'System32\sfc.exe') @('/scannow') '系统文件检查 SFC（1/2）' $log '' 0 'Auto'
-            Set-Status 'sfc 跑完，正在跑 DISM 修复（可能十几分钟）……'
+            $checkLog = $log + '.check'
             $dismLog = $log + '.dism'
-            $dismCode = Invoke-ProcessWithProgress (Join-Path $env:SystemRoot 'System32\DISM.exe') @('/Online','/Cleanup-Image','/RestoreHealth') 'DISM 修复映像（2/2）' $dismLog '' 0 'Auto'
-            if ($sfcCode -ne 0 -or $dismCode -ne 0) { throw "系统文件检查没完全成功（sfc 退出码 $sfcCode，DISM 退出码 $dismCode），日志在 $log 和 $dismLog" }
-            return "系统文件检查完成，日志在 $log 和 $dismLog"
+            $notes = New-Object System.Collections.Generic.List[string]
+            try {
+                # 第一步只快速检查组件状态(3分钟硬上限/2分钟无输出跳过), 不一上来 RestoreHealth 长跑
+                $checkState = 'unknown'
+                Set-Status '正在快速检查系统组件状态（DISM CheckHealth，通常很快）……'; Pump-UI
+                try {
+                    $checkCode = Invoke-ProcessWithProgress (Join-Path $env:SystemRoot 'System32\DISM.exe') @('/Online','/Cleanup-Image','/CheckHealth') 'DISM 快速检查组件状态' $checkLog '' 180 'Auto' 120
+                    $checkText = [string]$script:LastProcessOutputTail
+                    if ($checkText -match 'No component store corruption detected|未检测到组件存储损坏|没有检测到[^。]*损坏|组件存储[^。]*未损坏') { $checkState = 'healthy' }
+                    elseif ($checkText -match 'component store is repairable|组件存储可修复|可以修复组件存储') { $checkState = 'repairable' }
+                    elseif ($checkText -match 'not repairable|不可修复|无法修复组件存储') { $checkState = 'notrepairable' }
+                    else { $notes.Add("DISM 快速检查没给出明确结论（退出码 $checkCode），先只跑 SFC，不直接上 RestoreHealth 长跑") }
+                } catch {
+                    $notes.Add('DISM 快速检查超时/失败已跳过，先只跑 SFC，不直接上 RestoreHealth 长跑：' + [string]$_.Exception.Message)
+                }
+                $dismExe = Join-Path $env:SystemRoot 'System32\DISM.exe'
+                $sfcExe = Join-Path $env:SystemRoot 'System32\sfc.exe'
+                if ($checkState -eq 'repairable') {
+                    Set-Status '组件存储可修复，正在跑 DISM RestoreHealth（进度4分钟没动自动跳过）……'; Pump-UI
+                    $dismCode = Invoke-ProcessWithProgress $dismExe @('/Online','/Cleanup-Image','/RestoreHealth') 'DISM 修复映像 RestoreHealth' $dismLog '' 900 'Auto' 240
+                    if ($dismCode -ne 0) { throw "DISM RestoreHealth 没成功（退出码 $dismCode），日志在 $dismLog。先装齐 Windows 更新并重启，仍失败用微软官方镜像修复安装。" }
+                    $notes.Add('DISM RestoreHealth 已完成')
+                } elseif ($checkState -eq 'healthy') {
+                    $notes.Add('组件存储未报损坏，跳过 DISM RestoreHealth 长跑')
+                } elseif ($checkState -eq 'notrepairable') {
+                    $notes.Add('组件存储报告不可修复，不硬跑 RestoreHealth')
+                }
+                Set-Status '正在跑 SFC 系统文件检查（进度4分钟没动自动跳过）……'; Pump-UI
+                $sfcCode = Invoke-ProcessWithProgress $sfcExe @('/scannow') '系统文件检查 SFC' $log '' 900 'Auto' 240
+                $sfcText = [string]$script:LastProcessOutputTail
+                $sfcUnable = ($sfcText -match 'unable to fix some|无法修复其中某些|未能修复某些|有些文件无法修复')
+                if ($sfcUnable -and $checkState -ne 'repairable' -and $checkState -ne 'notrepairable') {
+                    # 只有 SFC 明确修不了才按需上 RestoreHealth, 且带停滞跳过; DISM 后只复查一次 SFC
+                    $notes.Add('SFC 明确有文件修不了，按需补跑 DISM RestoreHealth')
+                    Set-Status 'SFC 有文件修不了，正在按需跑 DISM RestoreHealth（进度4分钟没动自动跳过）……'; Pump-UI
+                    $dismCode2 = Invoke-ProcessWithProgress $dismExe @('/Online','/Cleanup-Image','/RestoreHealth') 'DISM 修复映像 RestoreHealth' $dismLog '' 900 'Auto' 240
+                    if ($dismCode2 -ne 0) { throw "SFC 修不了且 DISM RestoreHealth 没成功（退出码 $dismCode2），日志在 $log 和 $dismLog。先装齐 Windows 更新并重启，仍失败用微软官方镜像修复安装。" }
+                    $notes.Add('DISM RestoreHealth 已完成，正在复查 SFC')
+                    $sfcCode = Invoke-ProcessWithProgress $sfcExe @('/scannow') '系统文件检查 SFC（DISM后复查）' $log '' 900 'Auto' 240
+                    $sfcText = [string]$script:LastProcessOutputTail
+                    $sfcUnable = ($sfcText -match 'unable to fix some|无法修复其中某些|未能修复某些|有些文件无法修复')
+                }
+                if ($sfcCode -ne 0 -or $sfcUnable) {
+                    throw "系统文件检查没完全成功（SFC 退出码 $sfcCode$(if ($sfcUnable) { '，仍有文件修不了' })）。$($notes -join '；')。日志在 $log、$checkLog$(if (Test-Path -LiteralPath $dismLog) { ' 和 ' + $dismLog })。先装齐 Windows 更新并重启，仍失败用微软官方镜像修复安装，不要连续反复跑。"
+                }
+                if ($sfcText -match 'did not find any integrity violations|未找到任何完整性冲突|没有发现完整性') { $notes.Add('SFC 未发现完整性问题') }
+                elseif ($sfcText -match 'successfully repaired|成功修复了损坏|已成功修复') { $notes.Add('SFC 已修复损坏文件') }
+                else { $notes.Add('SFC 已跑完') }
+                $msg = "智能系统文件修复完成：$($notes -join '；')。日志在 $log 和 $checkLog$(if (Test-Path -LiteralPath $dismLog) { ' 和 ' + $dismLog })"
+                $script:SfcFixCache = @{ Batch = [int]$script:CurrentRepairBatch; Ok = $true; Msg = $msg }
+                return $msg
+            } catch {
+                $failMsg = [string]$_.Exception.Message
+                $script:SfcFixCache = @{ Batch = [int]$script:CurrentRepairBatch; Ok = $false; Msg = $failMsg }
+                throw $failMsg
+            }
         }
         '^FixMmcss$' {
             if (-not (Test-IsAdmin)) { throw '修复 MMCSS 需要管理员权限，请先点「管理员重启」' }
@@ -6142,9 +6250,9 @@ function Invoke-OneFix([string]$code) {
             & reg.exe export 'HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Svchost' $svchostBak /y 2>$null | Out-Null
             $mmDll = Join-Path $env:SystemRoot 'System32\mmcss.dll'
             if (-not (Test-Path -LiteralPath $mmDll)) {
-                Set-Status 'mmcss.dll 缺失，先跑官方 sfc+DISM 补回系统文件（可能十几分钟）……'; Pump-UI
+                Set-Status 'mmcss.dll 缺失，先跑智能系统文件修复补回（按需跑、卡住自动跳过）……'; Pump-UI
                 [void](Invoke-OneFix 'FixSfc')
-                if (-not (Test-Path -LiteralPath $mmDll)) { throw "sfc+DISM 后 mmcss.dll 仍缺失，没硬改。官方步骤：管理员终端依次跑 DISM /Online /Cleanup-Image /RestoreHealth 和 sfc /scannow，装齐 Windows 更新后重启；仍缺就用微软官方镜像做修复安装。注册表备份在 $regBak，不要网上下载单个 DLL。" }
+                if (-not (Test-Path -LiteralPath $mmDll)) { throw "智能系统文件修复后 mmcss.dll 仍缺失，没硬改。官方步骤：管理员终端依次跑 DISM /Online /Cleanup-Image /RestoreHealth 和 sfc /scannow，装齐 Windows 更新后重启；仍缺就用微软官方镜像做修复安装。注册表备份在 $regBak，不要网上下载单个 DLL。" }
             }
             $svcKey = 'HKLM:\SYSTEM\CurrentControlSet\Services\MMCSS'
             if (-not (Test-Path -LiteralPath $svcKey)) {
@@ -6184,9 +6292,9 @@ function Invoke-OneFix([string]$code) {
             try { $null = Get-Acl -LiteralPath 'HKLM:\SOFTWARE\Classes\CLSID\{B41DB860-64E4-11D2-9906-E49FADC173CA}' -ErrorAction Stop; $aclNote = 'DCOM 权限只读核对：可读，未改动' } catch { $aclNote = "DCOM 权限只读核对：读不到（$($_.Exception.Message)），未硬改权限" }
             $camDll = Join-Path $env:SystemRoot 'System32\FrameServer.dll'
             if (-not (Test-Path -LiteralPath $camDll)) {
-                Set-Status 'FrameServer.dll 缺失，先跑官方 sfc+DISM 补回系统文件（可能十几分钟）……'; Pump-UI
+                Set-Status 'FrameServer.dll 缺失，先跑智能系统文件修复补回（按需跑、卡住自动跳过）……'; Pump-UI
                 [void](Invoke-OneFix 'FixSfc')
-                if (-not (Test-Path -LiteralPath $camDll)) { throw "sfc+DISM 后 FrameServer.dll 仍缺失，没硬改 DCOM。官方步骤：装齐 Windows 更新、重装摄像头驱动（联想官网按机型），管理员终端跑 DISM /Online /Cleanup-Image /RestoreHealth 与 sfc /scannow 后重启。备份在 $backupDir，不要下载单个 DLL。" }
+                if (-not (Test-Path -LiteralPath $camDll)) { throw "智能系统文件修复后 FrameServer.dll 仍缺失，没硬改 DCOM。官方步骤：装齐 Windows 更新、重装摄像头驱动（联想官网按机型），管理员终端跑 DISM /Online /Cleanup-Image /RestoreHealth 与 sfc /scannow 后重启。备份在 $backupDir，不要下载单个 DLL。" }
             }
             foreach ($sn in @('FrameServerMonitor','FrameServer')) {
                 $sv = Get-Service -Name $sn -ErrorAction SilentlyContinue
@@ -6217,7 +6325,7 @@ function Invoke-OneFix([string]$code) {
             if (-not (Test-IsAdmin)) { throw '启用媒体播放功能需要管理员权限，请先点「管理员重启」' }
             Set-Status '正在软件内启用媒体播放功能（DISM 补 mfplat 等 DLL，可能联网下组件）……'; Pump-UI
             $mfLog = Join-Path $env:TEMP ('XiaoyuCleaner-media-' + (Get-Date -Format 'yyyyMMdd-HHmmss') + '.log')
-            $mfCode = Invoke-ProcessWithProgress (Join-Path $env:SystemRoot 'System32\DISM.exe') @('/Online','/Enable-Feature','/FeatureName:MediaPlayback','/All','/NoRestart') 'DISM 启用媒体播放功能' $mfLog '' 0 'Auto'
+            $mfCode = Invoke-ProcessWithProgress (Join-Path $env:SystemRoot 'System32\DISM.exe') @('/Online','/Enable-Feature','/FeatureName:MediaPlayback','/All','/NoRestart') 'DISM 启用媒体播放功能' $mfLog '' 900 'Auto' 300
             if ($mfCode -eq 0 -or $mfCode -eq 3010) { return "媒体播放功能已启用，媒体基础 DLL 已补齐$(if ($mfCode -eq 3010) { '（重启后完全生效）' })" }
             throw "启用媒体播放功能失败（退出码 $mfCode），多半是 Windows 更新源被代理/策略挡了。日志在 $mfLog。"
         }
@@ -6774,6 +6882,8 @@ function Invoke-SysRepair {
         }
     }
     $stage = '逐项修复'
+    $script:RepairBatchSeq = [int]$script:RepairBatchSeq + 1
+    $script:CurrentRepairBatch = [int]$script:RepairBatchSeq
     $script:RepairTotal = $checked.Count; $script:RepairDone = 0
     $script:CancelScan = $false; $script:SharedState.Cancel = $false; $script:BusyDestructive = $true
     try { Set-ScanButtons $false } catch { }
