@@ -1,6 +1,6 @@
 ﻿@echo off
 chcp 65001 >nul
-title 小鱼电脑清理 v86
+title 小鱼电脑清理 v87
 if not defined XIAOYU_HIDDEN (set "XIAOYU_HIDDEN=1" & start "" /min "%~f0" & exit /b)
 set "XIAOYU_BAT=%~f0"
 echo 正在打开小鱼电脑清理，请稍等一下...
@@ -12,6 +12,7 @@ pause
 :done
 exit /b
 #__PS_START__
+# 小鱼电脑清理 v87（P0: 一键勾选只勾异常+注意不勾正常且跳过只打开页面的引导项; 清理/修复后导航与列表必恢复; 彻底删除隔离区走专用放行不再被受保护路径自拦; 结束进程补启动时间尾巴; 四个后台扫描补Sort-Rows空桩由界面收尾排序; .NET4.8 fwlink补.exe扩展名; 磁盘瘦身推荐清理安全项真勾; System32日志/打印/系统账户临时缓存窄放行并写明需管理员。P1: 进度条/状态栏底部显式布局不遮首页按钮不裁切; 卡片Region随缩放重建; 小屏按钮量宽缩字; 静默检查9源并行竞速; 下载大小上限+截断校验; 更新重入锁+期间禁扫描清理修复; 残留/大文件搬家祖先链接拦截; 注册表等备份文件名唯一不覆盖; 组件清理取消/失败不再假成功、打开页面单列引导不算修复成功、DNS/Winsock查退出码; 其余功能防线同v86，不降级）
 # 小鱼电脑清理 v86（更新提速: 9个更新源并行竞速3秒选最高版本最快源, 不再直连6秒+镜像逐个8秒串行等; 上次成功源缓存优先; 更新包下载单源20秒上限+5秒无数据判卡死立刻换源+最快源自动重试一次; 进度百分比/速度/预计剩余; 校验备份替换不变; 其余功能防线同v85）
 # 小鱼电脑清理 v85（全网学最新版优化: 火绒克制分类/谨慎清理+忽略记住(已有)/高分屏, 微软电脑管家首页总览+智能加速入口+启动项建议开启/可禁用+进程管理, Wise大文件按类型筛选+AI客户端缓存规则+注册表不默认清(已有), CCleaner健康总览, Dism++已装更新只读清单+WinSxS官方清理(已有), LegionZone分类修复(已有); 新增首页总览卡(C盘可用/内存占用/已运行/待重启)+快捷入口(智能加速/已装更新/大文件筛选/断网修复), 工具箱已装更新/断网修复(DNS刷新+Winsock重置默认不勾需重启), 大文件按视频/安装包/压缩包/图片筛选, 启动项给建议, 软件列表标安装日期久未更新提示, 缓存规则补AI客户端等; 其余功能防线同v84, 不降级）
 # 小鱼电脑清理 v84（真修 Argument types do not match/PSEnumerableBinder: 日志证实 v82 前修复在读取勾选项整批抛错, v82 只改了 entries.ToArray 一处, 同类 @() 数组子表达式包混类型集合还剩十余处——@($list.CheckedItems|Where/ForEach) 元素是 ListViewItem 且 Tag 是哈希表、@($list.Items|...)、@($checked|Where/ForEach) 元素是含 Item 的哈希表、Sort-Rows 的 @($list.Items|...)/SubItems 文本颜色字体/@($rows|Sort-Object)、清理/一键清理/忽略按钮同款, PowerShell 5.1 把这类集合转 object[] 时在 PSToObjectArrayBinder 抛错; 本版全路径改 System.Collections.ArrayList + 索引循环逐项 Add, 禁止 @(...|Where/ForEach) 包 ListViewItem/Tag/修复条目混类型集合, entries 直接用 ArrayList 不再 ToArray, Sort-Rows 恢复原行改逐项建 List[ListViewItem] 不再强转数组; 其余功能防线同v83）
@@ -71,7 +72,7 @@ $ConfirmPreference = 'None'
 $script:QuarantineRoot = Join-Path $env:USERPROFILE 'XiaoyuCleanerQuarantine'
 $script:LogFile = Join-Path $env:USERPROFILE 'XiaoyuCleaner.log'
 # v54 版本号单一变量: 以后升级只改这一处, 标题/窗口/更新比对都引用它
-$script:Version = 86
+$script:Version = 87
 # v54 更新源(可配置): 主人 GitHub 仓 raw 地址, 仓里放 XiaoyuCleaner.bat + version.txt(纯数字版本号)
 $script:UpdateBatUrl = 'https://raw.githubusercontent.com/youjjmnb/xiaoyu-cleaner/main/XiaoyuCleaner.bat'
 $script:UpdateVersionUrl = 'https://raw.githubusercontent.com/youjjmnb/xiaoyu-cleaner/main/version.txt'
@@ -201,7 +202,7 @@ function Get-CachedProcesses([int]$ttlSec = 20) {
     if ($null -ne $c) { return $c }
     $list = New-Object System.Collections.Generic.List[object]
     foreach ($p in (Get-Process -ErrorAction SilentlyContinue)) {
-        try { $list.Add(@{ Id = [int]$p.Id; ProcessName = [string]$p.ProcessName; WorkingSet64 = [long]$p.WorkingSet64 }) } catch { }
+        try { $ticks = [long]0; try { if ($p.StartTime) { $ticks = [long]$p.StartTime.Ticks } } catch { }; $list.Add(@{ Id = [int]$p.Id; ProcessName = [string]$p.ProcessName; WorkingSet64 = [long]$p.WorkingSet64; StartTimeTicks = $ticks }) } catch { }
     }
     $arr = $list.ToArray()
     Set-SharedCacheEntry 'Processes' $arr
@@ -397,7 +398,7 @@ function Format-BytesText([long]$bytes) {
     return "$bytes B"
 }
 # v83 流式下载: 实时百分比(有Content-Length是真实值)/已下载大小/速度; 没总大小按时间估算并标注。
-function Invoke-DownloadWithProgress([string]$url, [string]$outFile, [string]$label, [int]$timeoutSec = 600, $headers = $null, [int]$stallSec = 0) {
+function Invoke-DownloadWithProgress([string]$url, [string]$outFile, [string]$label, [int]$timeoutSec = 600, $headers = $null, [int]$stallSec = 0, [long]$maxBytes = 0) {
     try { [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12 } catch { }
     $req = [Net.HttpWebRequest]::Create($url)
     $req.Method = 'GET'
@@ -416,6 +417,7 @@ function Invoke-DownloadWithProgress([string]$url, [string]$outFile, [string]$la
     try {
         $resp = $req.GetResponse()
         $total = [long]$resp.ContentLength
+        if ($maxBytes -gt 0 -and $total -gt $maxBytes) { throw "$label 太大（服务器报 $(Format-BytesText $total)，上限 $(Format-BytesText $maxBytes)），已拒绝下载，防镜像给错文件塞满磁盘。" }
         $inStream = $resp.GetResponseStream()
         $outStream = New-Object IO.FileStream($outFile, [IO.FileMode]::Create, [IO.FileAccess]::Write, [IO.FileShare]::None)
         $buf = [Array]::CreateInstance([byte], 65536)
@@ -427,6 +429,7 @@ function Invoke-DownloadWithProgress([string]$url, [string]$outFile, [string]$la
             if ($n -le 0) { break }
             $outStream.Write($buf, 0, $n)
             $doneBytes += $n
+            if ($maxBytes -gt 0 -and $doneBytes -gt $maxBytes) { throw "$label 超过大小上限 $(Format-BytesText $maxBytes) 还在下，已停止这次下载（源可能给错文件）。" }
             $nowUi = [DateTime]::UtcNow
             if (($nowUi - $lastUi).TotalMilliseconds -ge 200) {
                 $lastUi = $nowUi
@@ -445,6 +448,8 @@ function Invoke-DownloadWithProgress([string]$url, [string]$outFile, [string]$la
                 Pump-UI
             }
         }
+        if ($total -gt 0 -and $doneBytes -ne $total) { throw "$label 下载被截断：应下 $(Format-BytesText $total)，只收到 $(Format-BytesText $doneBytes)，不拿半截文件安装/替换，换个网络重试。" }
+        if ($doneBytes -le 0) { throw "$label 下载到 0 字节，源可能挂了，换个网络重试。" }
         $outStream.Flush()
         Set-ProgressPercent 100 '100%'
         Set-Status "$label：100% · 共 $(Format-BytesText $doneBytes)，下载完成。"
@@ -685,6 +690,14 @@ function Test-ProtectedPath([string]$path) {
         (Join-Path $env:USERPROFILE 'Videos'), (Join-Path $env:USERPROFILE 'Music'),
         (Join-Path $env:USERPROFILE 'Saved Games'), $script:QuarantineRoot
     )
+    # v87 System32 窄放行: 只有这几个日志/打印/系统账户临时缓存目录及其内容可清(需管理员, 删不掉如实报);
+    # System32 本身和其它子目录仍硬保护。旧版全拦导致这几项勾了必失败、口径还说可清。
+    foreach ($a in @((Join-Path $env:SystemRoot 'System32\LogFiles'), (Join-Path $env:SystemRoot 'System32\spool\PRINTERS'),
+                     (Join-Path $env:SystemRoot 'System32\config\systemprofile\AppData\Local\Temp'),
+                     (Join-Path $env:SystemRoot 'System32\winevt\Logs'))) {
+        $an = Normalize-PathForCheck $a
+        if ($an -and ($p -eq $an -or $p.StartsWith($an + '\'))) { return $false }
+    }
     foreach ($x in $protected) {
         $xn = Normalize-PathForCheck $x
         if ($xn -and $p -eq $xn) { return $true }
@@ -759,8 +772,16 @@ function Test-IsReparsePoint([string]$path) {
 
 # 安全删除一个条目: 绝不顺着链接删到目标目录(嵌套链接也只删链接本身)。
 # 用显式栈迭代而非递归, 深层目录(node_modules 等)不会爆调用栈。
-function Remove-SafeItem([string]$path) {
-    if (Test-ProtectedPath $path) { return }
+function Remove-SafeItem([string]$path, [switch]$AllowQuarantine) {
+    if (Test-ProtectedPath $path) {
+        # v87 只有彻底删除隔离区专用通道可放行隔离区内部条目; 其它调用仍硬拦
+        $insideQ = $false
+        if ($AllowQuarantine) {
+            $pn = Normalize-PathForCheck $path; $qn = Normalize-PathForCheck $script:QuarantineRoot
+            if ($pn -and $qn -and $pn.StartsWith($qn + '\')) { $insideQ = $true }
+        }
+        if (-not $insideQ) { return }
+    }
     if (Test-AncestorReparse $path) { throw "祖先目录是链接，已拒绝删除：$path" }
     $stack = New-Object System.Collections.Generic.Stack[object]
     $stack.Push(@{ P = $path; Expanded = $false })
@@ -804,7 +825,18 @@ function Remove-SafeItem([string]$path) {
 }
 
 # 安全清空一个文件夹的内容(保留文件夹本身), 不顺着链接删
-function Clear-SafeFolder([string]$path) {
+function Clear-SafeFolder([string]$path, [switch]$AllowQuarantineRoot) {
+    if ($AllowQuarantineRoot) {
+        # v87 彻底删除隔离区: 只认隔离区根目录本身+根目录非链接, 内容逐项走隔离区专用放行;
+        # 旧版根目录在受保护名单里, Clear-SafeFolder 必抛错, 彻底删除永远失败。
+        $pn = Normalize-PathForCheck $path; $qn = Normalize-PathForCheck $script:QuarantineRoot
+        if (-not $pn -or -not $qn -or $pn -ne $qn) { throw "只允许彻底删除隔离区根目录本身，已拒绝：$path" }
+        if (-not (Test-QuarantineSafe)) { throw "隔离区根目录是链接或不可信，已拒绝清空：$path" }
+        foreach ($child in @(Get-ChildItem -LiteralPath $path -Force -ErrorAction SilentlyContinue)) {
+            Remove-SafeItem $child.FullName -AllowQuarantine
+        }
+        return
+    }
     if (Test-ProtectedPath $path) { throw "受保护路径，已拒绝清空：$path" }
     if ((Test-IsReparsePoint $path) -or (Test-AncestorReparse $path)) { throw "目标或祖先是链接，已拒绝清空：$path" }
     foreach ($child in @(Get-ChildItem -LiteralPath $path -Force -ErrorAction SilentlyContinue)) {
@@ -832,12 +864,16 @@ function Set-Rounded($ctl,[int]$radius) {
         if ($r -le 0) { return }
         $path.AddArc(0,0,$r,$r,180,90); $path.AddArc($w-$r,0,$r,$r,270,90)
         $path.AddArc($w-$r,$h-$r,$r,$r,0,90); $path.AddArc(0,$h-$r,$r,$r,90,90)
-        $path.CloseFigure(); $ctl.Region = New-Object System.Drawing.Region($path)
+        $path.CloseFigure()
+        $oldRegion = $ctl.Region
+        $ctl.Region = New-Object System.Drawing.Region($path)
+        $path.Dispose(); if ($oldRegion) { try { $oldRegion.Dispose() } catch { } }
     } catch { }
 }
 function Style-Card($ctl,$accent=$null) {
     # v78: 白底+灰边框, 无阴影无彩色顶条; $accent 参数保留兼容旧调用, 不再绘制
     Set-Rounded $ctl 16
+    $ctl.Add_Resize({ Set-Rounded $this 16; $this.Invalidate() })  # v87 卡片缩放后Region按新尺寸重建, 不再按旧宽裁切
     $ctl.Add_Paint({ param($s2,$e)
         try {
             if ($s2.Width -le 4 -or $s2.Height -le 4) { return }
@@ -855,7 +891,7 @@ function Style-Card($ctl,$accent=$null) {
 $form = New-Object System.Windows.Forms.Form
 $form.Text = "小鱼电脑清理 v$($script:Version)"
 $form.Size = New-Object System.Drawing.Size(1400, 880)
-$form.MinimumSize = New-Object System.Drawing.Size(920, 620)  # v81 响应式: 小屏可缩, 按钮/列表随宽自适应不截断
+$form.MinimumSize = New-Object System.Drawing.Size(920, 680)  # v87 最小高680: 首页两行按钮+底部进度/状态栏不重叠; 宽度响应式同v81
 $form.AutoScaleMode = 'None'  # v62: 固定布局, 防150%缩放字体放大错位截断(系统位图缩放保布局)
 $form.StartPosition = 'CenterScreen'
 $form.Font = New-Object System.Drawing.Font('Microsoft YaHei UI', 10.5)
@@ -902,7 +938,7 @@ function Set-PillRegion($ctl) {
         $w=[int]$ctl.Width; $h=[int]$ctl.Height
         if ($w -le 0 -or $h -le 0) { return }
         $path = Get-RoundRectPath ([float]0) ([float]0) ([float]$w) ([float]$h) (Get-BtnRadius ([float]$h))
-        try { $ctl.Region = New-Object System.Drawing.Region($path) } finally { $path.Dispose() }
+        try { $oldRegion = $ctl.Region; $ctl.Region = New-Object System.Drawing.Region($path); if ($oldRegion) { try { $oldRegion.Dispose() } catch { } } } finally { $path.Dispose() }
     } catch { }
 }
 
@@ -1442,7 +1478,9 @@ function Set-ScanButtons([bool]$enabled) {
     }
     foreach ($tb3 in @($script:RepairTabButtons)) { if ($tb3) { $tb3.Enabled = $enabled } }
     $btnCancel.Enabled = -not $enabled
-    if ($script:BusyDestructive) {
+    # v87 恢复时无条件启用导航+列表: 旧版先把BusyDestructive清零再Set-ScanButtons $true,
+    # 恢复分支永远进不去, 清理/修复后导航列表锁死。禁用时只在破坏性忙碌才锁导航。
+    if ($enabled -or $script:BusyDestructive) {
         foreach ($k in @($script:NavButtons.Keys)) { $script:NavButtons[$k].Enabled = $enabled }
         if ($list) { $list.Enabled = $enabled }
     }
@@ -1510,7 +1548,7 @@ function Layout-ListCard {
         $btnBottom = switch ($script:CurrentPage) { 'Cache' { 168 } 'Big' { 168 } 'Disk' { 220 } 'Monitor' { 220 } 'Repair' { 168 } 'Toolbox' { 204 } default { 116 } }
         $top = 64 + $btnBottom + 12
         $x = 204; $w = [Math]::Max(320, $form.ClientSize.Width - $x - 28)
-        $h = [Math]::Max(140, $form.ClientSize.Height - $top - 104)  # v75 底部留104: 进度条+状态栏+间距, 列表不压状态栏
+        $h = [Math]::Max(140, $form.ClientSize.Height - $top - 84)  # v87 底部留84对齐Layout-BottomBar(进度+两行状态), 列表不压状态栏
         $script:ListCard.Bounds = New-Object System.Drawing.Rectangle($x, $top, $w, $h); Set-Rounded $script:ListCard 16
         $list.Bounds = New-Object System.Drawing.Rectangle(10, 10, [Math]::Max(300,$w-20), [Math]::Max(140,$h-20))
         try {
@@ -1533,6 +1571,18 @@ function Layout-ListCard {
         if ($script:EmptyHint) { $script:EmptyHint.Bounds = New-Object System.Drawing.Rectangle(10, 60, [Math]::Max(300,$w-20), 60) }
     } catch { }
 }
+function Layout-BottomBar {
+    # v87 进度条+百分比+状态栏贴窗体底部显式排: 首页按钮区底512, 最小高680时进度在约614, 不遮按钮;
+    # 状态栏两行高38, 长文案换行显示。列表卡底部预留84与此对齐。
+    try {
+        if (-not $form -or -not $progress) { return }
+        $cw = $form.ClientSize.Width; $ch = $form.ClientSize.Height
+        $x = 204; $w = [Math]::Max(320, $cw - $x - 140)
+        $progress.Bounds = New-Object System.Drawing.Rectangle($x, [Math]::Max(0,$ch-66), $w, 16)
+        if ($lblProgress) { $lblProgress.Bounds = New-Object System.Drawing.Rectangle(($x+$w+8), [Math]::Max(0,$ch-67), 112, 18) }
+        if ($lblStatus) { $lblStatus.Bounds = New-Object System.Drawing.Rectangle($x, [Math]::Max(0,$ch-46), [Math]::Max(320,$cw-$x-28), 38) }
+    } catch { }
+}
 function Layout-Responsive {
     # v81 响应式: 内容区可用宽不足设计宽1048时, 各页按钮/页签等比收窄(位置+宽度), 字号小收一档;
     # 首页健康卡、工具箱分组标签同步缩放; 列表由 Layout-ListCard 按实际宽度排。放大回设计宽自动还原。
@@ -1549,12 +1599,22 @@ function Layout-Responsive {
                 $nw = [Math]::Max(72, [int][Math]::Round($e.W * $scale))
                 if ($b.Location.X -ne $nx -or $b.Location.Y -ne $e.Y) { $b.Location = New-Object System.Drawing.Point($nx, $e.Y) }
                 if ($b.Width -ne $nw -or $b.Height -ne $e.H) { $b.Size = New-Object System.Drawing.Size($nw, $e.H) }
-                if ([Math]::Abs([double]$e.FontSize - [double]$script:ResponsiveFontSize) -gt 0.01) {
-                    $e.FontSize = $script:ResponsiveFontSize
+                # v87 小屏按钮量宽缩字(最低8.5): 长文案如修复已勾选异常不再被省略号截断
+                $fitSize = [float]$script:ResponsiveFontSize
+                try {
+                    while ($fitSize -gt 8.5) {
+                        $probe = New-Object System.Drawing.Font('Microsoft YaHei UI', $fitSize, $(if ($script:BtnState[$b] -and $script:BtnState[$b].Selected) { [System.Drawing.FontStyle]::Bold } else { [System.Drawing.FontStyle]::Regular }))
+                        try { $tw = [System.Windows.Forms.TextRenderer]::MeasureText([string]$b.Text, $probe).Width } finally { $probe.Dispose() }
+                        if ($tw -le ($nw - 18)) { break }
+                        $fitSize = [float]($fitSize - 0.5)
+                    }
+                } catch { }
+                if ([Math]::Abs([double]$e.FontSize - [double]$fitSize) -gt 0.01) {
+                    $e.FontSize = $fitSize
                     $bst = $script:BtnState[$b]
                     $isBold = ($bst -and $bst.Selected)
                     $oldFont = $b.Font
-                    $b.Font = New-Object System.Drawing.Font('Microsoft YaHei UI', [float]$script:ResponsiveFontSize, $(if ($isBold) { [System.Drawing.FontStyle]::Bold } else { [System.Drawing.FontStyle]::Regular }))
+                    $b.Font = New-Object System.Drawing.Font('Microsoft YaHei UI', [float]$fitSize, $(if ($isBold) { [System.Drawing.FontStyle]::Bold } else { [System.Drawing.FontStyle]::Regular }))
                     try { if ($oldFont) { $oldFont.Dispose() } } catch { }
                 }
             } catch { }
@@ -1587,6 +1647,7 @@ function Layout-Responsive {
             }
         }
         if ($lblAdmin) { $lblAdmin.Visible = ($form.ClientSize.Width -ge 1020) }
+        Layout-BottomBar
         Layout-ListCard
     } catch { }
 }
@@ -1606,7 +1667,7 @@ $chkPermanent = New-Object PSObject -Property @{ Checked = $false }
 $progress = New-Object System.Windows.Forms.ProgressBar
 $progress.Location = New-Object System.Drawing.Point(204, 706)
 $progress.Size = New-Object System.Drawing.Size(928, 18)
-$progress.Anchor = 'Bottom,Left,Right'
+$progress.Anchor = 'Top,Left'  # v87 位置由Layout-BottomBar显式算, 不靠锚定偏移压按钮
 $progress.MarqueeAnimationSpeed = 30
 $progress.Visible = $false
 $progress.ForeColor = $script:C_ACCENT
@@ -1616,7 +1677,7 @@ $lblProgress = New-Object System.Windows.Forms.Label
 $lblProgress.Text = ''
 $lblProgress.Location = New-Object System.Drawing.Point(1140, 706)
 $lblProgress.Size = New-Object System.Drawing.Size(112, 18)
-$lblProgress.Anchor = 'Bottom,Right'
+$lblProgress.Anchor = 'Top,Left'
 $lblProgress.BackColor = $script:C_BG
 $lblProgress.ForeColor = $script:C_TEXT
 $lblProgress.Font = New-Object System.Drawing.Font('Microsoft YaHei UI', 11, [System.Drawing.FontStyle]::Bold)
@@ -1626,12 +1687,13 @@ $form.Controls.Add($lblProgress)
 $lblStatus = New-Object System.Windows.Forms.Label
 $lblStatus.Text = ''
 $lblStatus.Location = New-Object System.Drawing.Point(204, 736)
-$lblStatus.Size = New-Object System.Drawing.Size(1048, 30)
-$lblStatus.Anchor = 'Bottom,Left,Right'
+$lblStatus.Size = New-Object System.Drawing.Size(1048, 38)
+$lblStatus.Anchor = 'Top,Left'
+$lblStatus.AutoEllipsis = $true  # v87 长状态两行显示+省略号, 不再单行裁切看不见尾巴
 $lblStatus.BackColor = $script:C_BG
 $lblStatus.ForeColor = $script:C_SUB
 $lblStatus.BorderStyle = 'None'
-$lblStatus.TextAlign = 'MiddleLeft'
+$lblStatus.TextAlign = 'TopLeft'
 $form.Controls.Add($lblStatus)
 
 $script:LastStatus = [DateTime]::MinValue
@@ -1669,9 +1731,9 @@ function Get-Recommendation([string]$type, [string]$note, [bool]$checked, [strin
 function Test-HighRiskRow([string]$type, [string]$name, [string]$path, [string]$note, [string]$action) {
     if ($action -in @('None','SysFix','Registry','RegistryValue','Service','DriverPackage','DeviceRemove',
                       'FirewallRule','ScheduledTask','PathEntry','HibernateOff','RecycleBin','DeepFiles','ResidueFolder')) { return $true }
-    if ($type -ne '缓存垃圾') { return $true }
+    if ($type -notin @('缓存垃圾','推荐清理')) { return $true }  # v87 磁盘瘦身推荐清理与缓存同判: 安全项真勾, 高危图案仍拦
     $hay = "$type $name $path $note"
-    if ($hay -match 'ServiceProfiles|\\Packages\\|thumbcache|iconcache|Windows\.old|FileRecv|MobileSync|iPhone 备份|模型|Ollama|HuggingFace|LM Studio|会话记录|事件日志|搜索索引|Prefetch|预读取|休眠|BaiduNetdisk|Everything|VirtualStore|微信视频|WPS 备份|workspaceStorage|\.android\\avd|Local Storage|leveldb|数据目录|丢数据|聊天文件|收藏表情|Recall|LarkShell|WXWork|草稿|录制|未完成下载|同步目录|Storable|tdata|Photoshop Temp|暂存盘|转储|MEMORY\.DMP|Minidump|LiveKernel|CrashDumps|WER|错误报告|诊断') { return $true }
+    if ($hay -match 'ServiceProfiles|\\Packages\\|Windows\.old|FileRecv|MobileSync|iPhone 备份|模型|Ollama|HuggingFace|LM Studio|会话记录|事件日志|搜索索引|Prefetch|预读取|休眠|BaiduNetdisk|Everything|VirtualStore|微信视频|WPS 备份|workspaceStorage|\.android\\avd|Local Storage|leveldb|数据目录|丢数据|聊天文件|收藏表情|Recall|LarkShell|WXWork|草稿|录制|未完成下载|同步目录|Storable|tdata|Photoshop Temp|暂存盘|转储|MEMORY\.DMP|Minidump|LiveKernel|CrashDumps|WER|错误报告|诊断') { return $true }
     return $false
 }
 function Get-Consequence([string]$type, [string]$name, [string]$action) {
@@ -1939,11 +2001,11 @@ function Scan-Cache {
         @{ N = '诊断日志';            P = (Join-Path $env:ProgramData 'Microsoft\Diagnosis\ETLLogs'); Checked = $false; Note = '系统诊断日志' },
         @{ N = '搜索索引';            P = (Join-Path $env:ProgramData 'Microsoft\Search\Data'); Checked = $false; Note = '不建议清，清了搜索要重建索引' },
         @{ N = 'Windows 事件日志（已禁用整项清空）'; P = (Join-Path $env:SystemRoot 'System32\winevt\Logs'); Checked = $false; Note = '不建议清：已禁用清空全部事件日志（含安全日志）；只可考虑下方旧归档项' },
-        @{ N = 'Windows 系统日志文件'; P = (Join-Path $env:SystemRoot 'System32\LogFiles'); Checked = $false; Note = '系统日志' },
-        @{ N = '打印队列残留';        P = (Join-Path $env:SystemRoot 'System32\spool\PRINTERS'); Checked = $false; Note = '卡住的打印任务' },
+        @{ N = 'Windows 系统日志文件'; P = (Join-Path $env:SystemRoot 'System32\LogFiles'); Checked = $false; Note = '系统日志，需管理员才清得掉；没管理员会跳过并报没权限' },
+        @{ N = '打印队列残留';        P = (Join-Path $env:SystemRoot 'System32\spool\PRINTERS'); Checked = $false; Note = '卡住的打印任务，需管理员且先停打印服务才清得掉' },
         @{ N = 'WinSxS 临时文件';     P = (Join-Path $env:SystemRoot 'WinSxS\Temp'); Checked = $false; Note = '组件临时文件，需管理员' },
         @{ N = '服务账户临时文件';    P = (Join-Path $env:SystemRoot 'ServiceProfiles\*\AppData\Local\Temp'); Checked = $true; Note = '系统服务账户的临时文件' },
-        @{ N = '系统账户临时文件';    P = (Join-Path $env:SystemRoot 'System32\config\systemprofile\AppData\Local\Temp'); Checked = $true; Note = 'SYSTEM 账户临时文件' },
+        @{ N = '系统账户临时文件';    P = (Join-Path $env:SystemRoot 'System32\config\systemprofile\AppData\Local\Temp'); Checked = $true; Note = 'SYSTEM 账户临时文件，需管理员才清得掉；占用中的会跳过' },
         @{ N = '更新下载缓存';        P = (Join-Path $env:SystemRoot 'SoftwareDistribution\Download'); Checked = $false; Note = '先停更新服务，管理员清理更稳' },
         @{ N = 'Windows 安装日志';    P = (Join-Path $env:SystemRoot 'Logs\SetupDiag'); Checked = $false; Note = '升级诊断日志' },
         @{ N = '最近使用记录';        P = (Join-Path $env:APPDATA 'Microsoft\Windows\Recent'); Checked = $false; Note = '隐私痕迹，清了最近文件列表没了' },
@@ -2038,7 +2100,7 @@ function Scan-Cache {
         @{ N = 'Firefox 启动缓存';    P = (Join-Path $env:LOCALAPPDATA 'Mozilla\Firefox\Profiles\*\startupCache'); Checked = $false; Note = '先关 Firefox' },
         @{ N = 'VS Code 工作区状态（数据目录）'; P = (Join-Path $env:APPDATA 'Code\User\workspaceStorage'); Checked = $false; Note = '数据目录·丢数据风险：项目布局重置，对话记录可能没了' },
         @{ N = 'WinGet 安装缓存';     P = (Join-Path $env:LOCALAPPDATA 'Temp\WinGet'); Checked = $false; Note = '软件安装包临时文件' },
-        @{ N = '事件日志归档';        P = (Join-Path $env:SystemRoot 'System32\winevt\Logs'); Filter = 'Archive-*.evtx'; Checked = $false; Note = '旧事件日志归档，只删 Archive 开头的旧文件' },
+        @{ N = '事件日志归档';        P = (Join-Path $env:SystemRoot 'System32\winevt\Logs'); Filter = 'Archive-*.evtx'; Checked = $false; Note = '旧事件日志归档，只删 Archive 开头的旧文件，需管理员；当前日志整项禁用不清' },
         @{ N = '安卓模拟器数据目录（非缓存）'; P = (Join-Path $env:USERPROFILE '.android\avd'); Checked = $false; Note = '数据目录·丢数据风险：模拟器镜像，删了模拟器没了' },
         @{ N = 'Chrome 着色器缓存';   P = (Join-Path $env:LOCALAPPDATA 'Google\Chrome\User Data\*\GrShaderCache'); Checked = $false; Note = '先关 Chrome；只清着色器缓存，不碰 Cookies/密码/书签' },
         @{ N = 'Chrome Dawn 缓存';    P = (Join-Path $env:LOCALAPPDATA 'Google\Chrome\User Data\*\DawnCache'); Checked = $false; Note = '先关 Chrome；可重新生成' },
@@ -3169,7 +3231,7 @@ if ($os) { @{ TotalVisibleMemorySize = [long]$os.TotalVisibleMemorySize; FreePhy
 '@ },
         @{ Key = 'Processes'; Script = @'
 $list = New-Object System.Collections.Generic.List[object]
-foreach ($p in (Get-Process -ErrorAction SilentlyContinue)) { try { $list.Add(@{ Id = [int]$p.Id; ProcessName = [string]$p.ProcessName; WorkingSet64 = [long]$p.WorkingSet64 }) } catch { } }
+foreach ($p in (Get-Process -ErrorAction SilentlyContinue)) { try { $ticks = [long]0; try { if ($p.StartTime) { $ticks = [long]$p.StartTime.Ticks } } catch { }; $list.Add(@{ Id = [int]$p.Id; ProcessName = [string]$p.ProcessName; WorkingSet64 = [long]$p.WorkingSet64; StartTimeTicks = $ticks }) } catch { } }
 $list.ToArray()
 '@ },
         @{ Key = 'CpuLoad'; Script = @'
@@ -3870,6 +3932,7 @@ function Remove-CacheContents([string]$path) {
 
 # ---------- 清理 ----------
 function Clean-Selected {
+    if ($script:UpdateBusy) { Set-Status '正在检查/下载更新，等更新跑完再清理，防替换文件时撞车。'; return }
     $sysChecked = New-Object System.Collections.ArrayList  # v84 ArrayList 逐项 Add, 禁 @($list.CheckedItems|Where) 混类型转换
     for ($cn = 0; $cn -lt $list.CheckedItems.Count; $cn++) { $cit = $list.CheckedItems[$cn]; if ($cit.Tag -and $cit.Tag.Action -eq 'SysFix') { [void]$sysChecked.Add($cit) } }
     if ($sysChecked.Count -gt 0) {
@@ -3996,7 +4059,7 @@ function Clean-Selected {
                     # v38: 不再自动 takeown/icacls 抢权限改 ACL(不可还原)。删不掉就如实报失败。
                     $freed += [Math]::Max([long]0, [long]$tag.Size - $remain)
                     if ($remain -gt 5MB -and $remain -gt ([long]$tag.Size * 0.2)) {
-                        throw "还有 $(Format-Size $remain) 没删掉，多半被正在运行的软件或系统服务占用，关掉对应软件或重启后再清"
+                        throw "还有 $(Format-Size $remain) 没删掉，多半被正在运行的软件或系统服务占用，或没管理员权限（System32/系统目录缓存要管理员）；关掉对应软件、管理员重启或重启电脑后再清"
                     }
                     $done.Add($item)
                 }
@@ -4041,7 +4104,7 @@ function Clean-Selected {
                 'ResidueFolder' {
                     if (Test-ProtectedPath $tag.Path) { throw '受保护路径，已跳过' }
                     if (Test-DangerousPath $tag.Path) { throw '系统关键目录，已跳过保平安' }
-                    if (Test-IsReparsePoint $tag.Path) { throw '这是链接文件夹，移动/删除会动到指向的真实目录，已跳过保平安' }
+                    if ((Test-IsReparsePoint $tag.Path) -or (Test-AncestorReparse $tag.Path)) { throw '这是链接文件夹或祖先是链接，移动/删除会动到指向的真实目录，已跳过保平安' }
                     if ($chkPermanent.Checked) {
                         Remove-SafeItem $tag.Path
                         if (Test-Path -LiteralPath $tag.Path) { throw '永久删除没删干净，可能被占用' }
@@ -4152,7 +4215,7 @@ function Clean-Selected {
                     if ([string]$tag.Extra -match '[*?]') { throw '防火墙规则名含通配符，已跳过保平安' }
                     if (-not (Test-IsAdmin)) { throw '需要管理员权限，请点「管理员重启」后再清' }
                     if (-not (Test-Path -LiteralPath $quarantine)) { New-Item -ItemType Directory -Path $quarantine -Force | Out-Null }
-                    $fwBackup = Join-Path $quarantine ('firewall-rules-backup-' + (Get-Date -Format 'HHmmssfff') + '.reg')  # v53 不覆盖上一条的备份
+                    $fwBackup = Join-Path $quarantine ('firewall-rules-backup-' + (Get-Date -Format 'HHmmssfff') + '-' + [Guid]::NewGuid().ToString('N').Substring(0,8) + '.reg')  # v87 唯一名不覆盖
                     & reg.exe export 'HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Services\SharedAccess\Parameters\FirewallPolicy\FirewallRules' $fwBackup /y | Out-Null
                     if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $fwBackup) -or (Get-Item -LiteralPath $fwBackup).Length -eq 0) {
                         throw '防火墙规则备份失败，已取消删除保平安'
@@ -4231,7 +4294,7 @@ function Clean-Selected {
                     }
                     $keyPath = $parts[0] -replace '^Microsoft\.PowerShell\.Core\\Registry::', ''
                     $keyPath = $keyPath -replace '^HKCU:', 'HKEY_CURRENT_USER' -replace '^HKLM:', 'HKEY_LOCAL_MACHINE' -replace '^HKCR:', 'HKEY_CLASSES_ROOT'
-                    $backup = Join-Path $quarantine (($keyPath -replace '[\\:]', '_') + '.reg')
+                    $backup = Join-Path $quarantine ((($keyPath -replace '[\\:]', '_') + '-' + ($parts[1] -replace '[^A-Za-z0-9_.-]', '_') + '-' + [Guid]::NewGuid().ToString('N').Substring(0,8)) + '.reg')  # v87 同键多值逐个备份不覆盖
                     & reg.exe export $keyPath $backup /y | Out-Null
                     if (-not (Test-Path -LiteralPath $backup) -or (Get-Item -LiteralPath $backup).Length -eq 0) {
                         throw '注册表备份失败，已取消删除保平安'
@@ -4254,7 +4317,7 @@ function Clean-Selected {
                     }
                     $xml = Export-ScheduledTask -TaskPath $parts[0] -TaskName $parts[1] -ErrorAction SilentlyContinue
                     if (-not $xml) { throw '计划任务 XML 备份失败，已取消删除保平安' }
-                    $taskFileName = (($parts[0] + $parts[1]) -replace '[\\/:*?"<>|]', '_') + '.xml'
+                    $taskFileName = (($parts[0] + $parts[1]) -replace '[\\/:*?"<>|]', '_') + '-' + [Guid]::NewGuid().ToString('N').Substring(0,8) + '.xml'
                     $taskBackup = Join-Path $quarantine $taskFileName
                     Set-Content -LiteralPath $taskBackup -Value $xml -Encoding UTF8 -ErrorAction Stop
                     if (-not (Test-Path -LiteralPath $taskBackup) -or (Get-Item -LiteralPath $taskBackup).Length -eq 0) {
@@ -4281,10 +4344,10 @@ function Clean-Selected {
                         }
                     }
                     if (-not (Test-Path -LiteralPath $quarantine)) { New-Item -ItemType Directory -Path $quarantine -Force | Out-Null }
-                    $svcBackup = Join-Path $quarantine ($tag.Extra + '-service.txt')
+                    $svcBackup = Join-Path $quarantine ($tag.Extra + '-service-' + [Guid]::NewGuid().ToString('N').Substring(0,8) + '.txt')
                     & sc.exe qc $tag.Extra | Set-Content -LiteralPath $svcBackup -Encoding UTF8
                     if ($LASTEXITCODE -ne 0) { throw '服务配置备份失败，已取消删除保平安' }
-                    $svcRegBackup = Join-Path $quarantine ($tag.Extra + '-service.reg')
+                    $svcRegBackup = Join-Path $quarantine ($tag.Extra + '-service-' + [Guid]::NewGuid().ToString('N').Substring(0,8) + '.reg')
                     & reg.exe export "HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Services\$($tag.Extra)" $svcRegBackup /y | Out-Null
                     if (-not (Test-Path -LiteralPath $svcBackup) -or (Get-Item -LiteralPath $svcBackup).Length -eq 0 -or
                         -not (Test-Path -LiteralPath $svcRegBackup) -or (Get-Item -LiteralPath $svcRegBackup).Length -eq 0) {
@@ -4444,6 +4507,7 @@ $script:ScanTimer.Add_Tick({
 })
 
 function Start-BackgroundScan([string]$call, [scriptblock]$after) {
+    if ($script:UpdateBusy) { Set-Status '正在检查/下载更新，等更新跑完再扫描，防替换文件时撞车。'; return }
     if ($script:ScanPowerShell) { Set-Status '已经有扫描在跑了，等它跑完或点停止。'; return }
     $script:SharedState.Cancel = $false; $script:CancelScan = $false; $script:DoneState = $null; $script:LastScanActivity = Get-Date
     $script:AfterScan = $after; $script:LastScanCall = $call
@@ -4502,6 +4566,7 @@ function Remove-RowsByType([string[]]`$types) {
     `$script:RowQueue.Enqueue(@{ Kind = 'RemoveTypes'; Types = `$types })
 }
 function Set-ScanButtons([bool]`$enabled) {}
+function Sort-Rows {}  # v87 后台四扫描(磁盘瘦身/游戏搬家/软件搬家/微信QQ)会调Sort-Rows, 后台无列表给空桩, 界面Done收尾真排序
 $($script:BgFuncText)
 `$script:ScanState = 'Completed'
 try {
@@ -4740,7 +4805,7 @@ function Scan-Memory {
         if ($isProtected) {
             Add-Row '内存进程' "$($proc.ProcessName) (PID $($proc.Id))" '' ([long]$proc.WorkingSet64) '系统/杀毒关键进程，禁止结束，勾了也不会动它。' $false 'None' ''
         } else {
-            $extra = "KillProcess:$($proc.Id):$($proc.ProcessName):$(try { $proc.StartTime.Ticks } catch { 0 })"
+            $ticks = [long]0; try { if ($proc.StartTimeTicks) { $ticks = [long]$proc.StartTimeTicks } elseif ($proc.StartTime) { $ticks = [long]$proc.StartTime.Ticks } } catch { }; $extra = "KillProcess:$($proc.Id):$($proc.ProcessName):$ticks"
             Add-Row '内存进程' "$($proc.ProcessName) (PID $($proc.Id))" '' ([long]$proc.WorkingSet64) '勾选后点修复按钮结束这个进程释放内存。没保存的内容会丢，先确认。' $false 'SysFix' $extra
         }
     }
@@ -4973,27 +5038,29 @@ function Invoke-ComponentCleanup {
     $r = [System.Windows.Forms.MessageBox]::Show(
         'WinSxS 组件清理会删除被新补丁替代的旧组件，释放 C 盘空间，但之后不能卸载已装的更新。可能跑十几分钟。确定继续吗？',
         '组件清理', [System.Windows.Forms.MessageBoxButtons]::YesNo, [System.Windows.Forms.MessageBoxIcon]::Warning, [System.Windows.Forms.MessageBoxDefaultButton]::Button2)
-    if ($r -ne 'Yes') { return }
+    if ($r -ne 'Yes') { return @{ Ok = $false; Msg = '已取消组件清理，没跑 DISM，不算修复成功' } }
     if (-not (Test-IsAdmin)) {
         [void][System.Windows.Forms.MessageBox]::Show('组件清理需要管理员权限，请先点「管理员重启」。', '组件清理')
-        return
+        return @{ Ok = $false; Msg = '组件清理需要管理员权限，没跑 DISM，不算修复成功' }
     }
     $before = (Get-CimInstance Win32_LogicalDisk -Filter "DeviceID='$env:SystemDrive'" -Property FreeSpace).FreeSpace
     $log = Join-Path $env:USERPROFILE ('XiaoyuCleaner-components-' + (Get-Date -Format 'yyyyMMdd-HHmmss') + '.log')
+    $wasBusy = [bool]$script:BusyDestructive  # v87 在修复批里被调用时不抢忙锁/不提前恢复按钮
     $script:CancelScan = $false; $script:SharedState.Cancel = $false; $script:BusyDestructive = $true; Set-ScanButtons $false
     Set-Status '正在跑 WinSxS 组件清理（可能十几分钟，别关机）……'
     # v68 实时进度: 异步按块读 DISM 输出, 状态栏+进度条显示百分比/已用时间; 不设超时不中途杀 DISM
     try {
         $compCode = Invoke-ProcessWithProgress (Join-Path $env:SystemRoot 'System32\DISM.exe') @('/Online','/Cleanup-Image','/StartComponentCleanup') 'WinSxS 组件清理（DISM）' $log '' 0 'Auto'
     } finally {
-        $script:BusyDestructive = $false; $script:CancelScan = $false; $script:SharedState.Cancel = $false; Set-ScanButtons $true
+        if (-not $wasBusy) { Set-ScanButtons $true; $script:BusyDestructive = $false; $script:CancelScan = $false; $script:SharedState.Cancel = $false }
     }
-    if ($compCode -ne 0 -and $compCode -ne 3010) { Set-Status "组件清理没成功（DISM 退出码 $compCode），日志在 $log。"; [void][System.Windows.Forms.MessageBox]::Show("组件清理没成功（DISM 退出码 $compCode），日志在 $log。", '组件清理'); return }
+    if ($compCode -ne 0 -and $compCode -ne 3010) { Set-Status "组件清理没成功（DISM 退出码 $compCode），日志在 $log。"; [void][System.Windows.Forms.MessageBox]::Show("组件清理没成功（DISM 退出码 $compCode），日志在 $log。", '组件清理'); return @{ Ok = $false; Msg = "组件清理没成功（DISM 退出码 $compCode），日志在 $log" } }
     $after = (Get-CimInstance Win32_LogicalDisk -Filter "DeviceID='$env:SystemDrive'" -Property FreeSpace).FreeSpace
     $freed = [Math]::Max([long]0, [long]$after - [long]$before)
     Write-Log "WinSxS 组件清理完成 释放约 $freed 日志 $log"
     Set-Status "组件清理完成，C 盘释放约 $(Format-Size $freed)，日志在 $log。"
     [void][System.Windows.Forms.MessageBox]::Show("组件清理完成，C 盘释放约 $(Format-Size $freed)。", '组件清理')
+    return @{ Ok = $true; Msg = "WinSxS 组件清理完成，C 盘释放约 $(Format-Size $freed)，日志在 $log" }
 }
 
 
@@ -5425,7 +5492,7 @@ function Scan-GameBoost {
     Set-Status '正在列游戏加速可选项（逐个勾，不自动关）……'; Pump-UI
     $protected = @('System','Registry','smss','csrss','wininit','winlogon','services','lsass','svchost','dwm','explorer','MsMpEng','HipsDaemon','HipsTray','fontdrvhost','Memory Compression','Secure System','Idle','LegionZone','LenovoPcManager')
     foreach ($proc in (@(Get-CachedProcesses 10) | Where-Object { $protected -notcontains $_.ProcessName } | Sort-Object { $_.WorkingSet64 } -Descending | Select-Object -First 15)) {
-        $extra = "KillProcess:$($proc.Id):$($proc.ProcessName):$(try { $proc.StartTime.Ticks } catch { 0 })"
+        $ticks = [long]0; try { if ($proc.StartTimeTicks) { $ticks = [long]$proc.StartTimeTicks } elseif ($proc.StartTime) { $ticks = [long]$proc.StartTime.Ticks } } catch { }; $extra = "KillProcess:$($proc.Id):$($proc.ProcessName):$ticks"
         Add-Row '游戏加速' "关后台：$($proc.ProcessName) (PID $($proc.Id))" '' ([long]$proc.WorkingSet64) '占内存大户。勾选后点应用按钮结束它释放内存，没保存的内容会丢，逐个确认别乱关游戏本身。' $false 'SysFix' $extra
     }
     Add-Row '游戏加速' '切高性能电源计划' '' 0 '打游戏插电用，帧率更稳但更热更耗电。玩完勾下面平衡计划切回。' $false 'SysFix' 'PowerPlan:8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c'
@@ -5652,8 +5719,10 @@ function Invoke-WingetInstall([string]$id, [string]$label) {
 }
 function Install-OfficialPackage([string]$url, [string]$label, [string[]]$silentArgs) {
     Set-Status "正在软件内下载微软官方包：$label（可能几分钟）……"; Pump-UI
-    $file = Join-Path $env:TEMP ('XiaoyuCleaner-' + [Guid]::NewGuid().ToString('N') + '-' + [IO.Path]::GetFileName(([Uri]$url).AbsolutePath))
-    [void](Invoke-DownloadWithProgress $url $file "下载微软官方包 $label" 600)
+    $pkgName = [IO.Path]::GetFileName(([Uri]$url).AbsolutePath)
+    if (-not $pkgName -or $pkgName -notmatch '\.exe$') { $pkgName = ($pkgName + '.exe') }  # v87 fwlink无扩展名: 没.exe静默安装起不来
+    $file = Join-Path $env:TEMP ('XiaoyuCleaner-' + [Guid]::NewGuid().ToString('N') + '-' + $pkgName)
+    [void](Invoke-DownloadWithProgress $url $file "下载微软官方包 $label" 600 $null 0 (512MB))
     if (-not (Test-Path -LiteralPath $file) -or (Get-Item -LiteralPath $file).Length -lt 1MB) { throw "$label 官方包下载不完整，没安装。检查网络/代理后重试。" }
     $sig = Get-AuthenticodeSignature -LiteralPath $file -ErrorAction SilentlyContinue
     if (-not $sig -or $sig.Status -ne 'Valid' -or $sig.SignerCertificate.Subject -notmatch 'CN=Microsoft (Corporation|Windows)') { throw "$label 安装包签名校验没过（不是微软有效签名），已拒绝安装，文件在 $file。" }
@@ -5723,11 +5792,18 @@ function Invoke-OneFix([string]$code) {
             }
             return "已清理 $removed 个卡住的打印任务"
         }
-        '^FixDnsFlush$' { Clear-DnsClientCache -ErrorAction SilentlyContinue; ipconfig /flushdns | Out-Null; return 'DNS 缓存已刷新' }
+        '^FixDnsFlush$' {
+            $dnsErr = ''
+            try { Clear-DnsClientCache -ErrorAction Stop } catch { $dnsErr = $_.Exception.Message }
+            $dnsOut = & ipconfig.exe /flushdns 2>&1
+            if ($LASTEXITCODE -ne 0) { throw "DNS 缓存刷新失败（ipconfig 退出码 $LASTEXITCODE）：$(($dnsOut | Out-String).Trim()) $dnsErr" }
+            return 'DNS 缓存已刷新（ipconfig 退出码 0）'
+        }
         '^FixWinsockReset$' {
             if (-not (Test-IsAdmin)) { throw 'Winsock 重置需要管理员权限，请先管理员重启再修。' }
-            $out = netsh winsock reset 2>&1
-            return ('Winsock 已重置，必须重启电脑才生效。' + (($out | Out-String).Trim() -replace '\s+', ' '))
+            $out = & netsh.exe winsock reset 2>&1
+            if ($LASTEXITCODE -ne 0) { throw "Winsock 重置失败（netsh 退出码 $LASTEXITCODE）：$(($out | Out-String).Trim() -replace '\s+', ' ')" }
+            return ('Winsock 已重置（netsh 退出码 0），必须重启电脑才生效。' + (($out | Out-String).Trim() -replace '\s+', ' '))
         }
         '^FixStorageSense$' {
             $k = 'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\StorageSense\Parameters\StoragePolicy'
@@ -5793,7 +5869,7 @@ function Invoke-OneFix([string]$code) {
             if (-not (Test-IsAdmin)) { throw '修复 MMCSS 需要管理员权限，请先点「管理员重启」' }
             $backupDir = Join-Path $env:USERPROFILE 'XiaoyuCleaner-backup'
             if (-not (Test-Path -LiteralPath $backupDir)) { New-Item -ItemType Directory -Path $backupDir -Force | Out-Null }
-            $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
+            $stamp = (Get-Date -Format 'yyyyMMdd-HHmmss') + '-' + [Guid]::NewGuid().ToString('N').Substring(0,8)  # v87 备份名唯一, 同秒重跑不覆盖
             $regBak = Join-Path $backupDir "MMCSS-$stamp.reg"
             $svchostBak = Join-Path $backupDir "Svchost-$stamp.reg"
             & reg.exe export 'HKLM\SYSTEM\CurrentControlSet\Services\MMCSS' $regBak /y 2>$null | Out-Null
@@ -5835,7 +5911,7 @@ function Invoke-OneFix([string]$code) {
             if (-not (Test-IsAdmin)) { throw '修复摄像头帧服务需要管理员权限，请先点「管理员重启」' }
             $backupDir = Join-Path $env:USERPROFILE 'XiaoyuCleaner-backup'
             if (-not (Test-Path -LiteralPath $backupDir)) { New-Item -ItemType Directory -Path $backupDir -Force | Out-Null }
-            $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
+            $stamp = (Get-Date -Format 'yyyyMMdd-HHmmss') + '-' + [Guid]::NewGuid().ToString('N').Substring(0,8)  # v87 备份名唯一, 同秒重跑不覆盖
             foreach ($rk in @(@('HKLM\SYSTEM\CurrentControlSet\Services\FrameServer',"FrameServer-$stamp.reg"),@('HKLM\SYSTEM\CurrentControlSet\Services\FrameServerMonitor',"FrameServerMonitor-$stamp.reg"),@('HKLM\SOFTWARE\Classes\CLSID\{B41DB860-64E4-11D2-9906-E49FADC173CA}',"CameraDcomClsid-$stamp.reg"))) {
                 & reg.exe export $rk[0] (Join-Path $backupDir $rk[1]) /y 2>$null | Out-Null
             }
@@ -5947,7 +6023,7 @@ function Invoke-OneFix([string]$code) {
             Start-Process -FilePath (Join-Path $env:SystemRoot 'System32\cmd.exe') -ArgumentList '/c', $cmd
             return '已调起官方卸载程序，按它的窗口走完；卸完点「只扫卸载残留」清理残留'
         }
-        '^KillProcess:(\d+):([^:]+)(?::(\d+))?$' {
+        '^KillProcess:(\d+):([^:]+)(?::(\d*))?$' {  # v87 尾巴可空(旧行/读不到启动时间), 仍验PID+进程名
             $pidToKill = [int]$Matches[1]; $expectName = $Matches[2]; $expectTicks = $Matches[3]
             $procNow = Get-Process -Id $pidToKill -ErrorAction SilentlyContinue
             if (-not $procNow) { return "进程 $expectName 已经不在了" }
@@ -6063,7 +6139,7 @@ function Invoke-OneFix([string]$code) {
             $leaf = [IO.Path]::GetFileName($srcPath) -replace '[\\/:*?"<>|]', '_'
             $destParent = Join-Path $destDrive "小鱼搬家\$category"
             $destPath = Join-Path $destParent $leaf
-            $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
+            $stamp = (Get-Date -Format 'yyyyMMdd-HHmmss') + '-' + [Guid]::NewGuid().ToString('N').Substring(0,8)  # v87 备份名唯一, 同秒重跑不覆盖
             if (Test-Path -LiteralPath $destPath) { $destPath = $destPath + '-' + $stamp }
             if ($destPath.StartsWith($srcPath + '\', [StringComparison]::OrdinalIgnoreCase)) { throw '目标在源目录里面，已拒绝' }
             $confirm = [System.Windows.Forms.MessageBox]::Show(
@@ -6105,7 +6181,7 @@ function Invoke-OneFix([string]$code) {
             $srcFile = ConvertFrom-B64 $Matches[1]
             if (-not (Test-Path -LiteralPath $srcFile -PathType Leaf)) { throw "要搬的文件不存在了：$srcFile" }
             if (Test-ProtectedPath $srcFile) { throw '受保护文件，已拒绝搬家' }
-            if (Test-IsReparsePoint $srcFile) { throw '这是链接文件，已拒绝搬家' }
+            if ((Test-IsReparsePoint $srcFile) -or (Test-AncestorReparse $srcFile)) { throw '这是链接文件或祖先是链接，已拒绝搬家' }
             $fileInfo = Get-Item -LiteralPath $srcFile -Force
             $destDrive = Get-MoveDestDrive ([long]$fileInfo.Length)
             if (-not $destDrive) { throw '没找到空间够的其它固定盘' }
@@ -6145,13 +6221,15 @@ function Invoke-OneFix([string]$code) {
             return "$letter 盘碎片整理完成"
         }
         '^FixComponentCleanup$' {
-            Invoke-ComponentCleanup
-            return 'WinSxS 组件清理已处理（看状态栏释放了多少）'
+            $compRes = Invoke-ComponentCleanup
+            if ($compRes -is [array]) { $compRes = $compRes[$compRes.Count - 1] }
+            if (-not $compRes -or -not $compRes.Ok) { throw $(if ($compRes -and $compRes.Msg) { [string]$compRes.Msg } else { '组件清理没完成，不算修复成功' }) }
+            return [string]$compRes.Msg
         }
 
         '^FixDriverBackupAll$' {
             if (-not (Test-IsAdmin)) { throw '备份驱动要管理员权限，请先点「管理员重启」' }
-            $dest = Join-Path $env:USERPROFILE ('XiaoyuCleanerDriverBackup\' + (Get-Date -Format 'yyyyMMdd-HHmmss'))
+            $dest = Join-Path $env:USERPROFILE ('XiaoyuCleanerDriverBackup\' + (Get-Date -Format 'yyyyMMdd-HHmmss') + '-' + [Guid]::NewGuid().ToString('N').Substring(0,8))
             New-Item -ItemType Directory -Path $dest -Force | Out-Null
             $log = Join-Path $env:TEMP ('XiaoyuCleaner-driverbackup-' + (Get-Date -Format 'yyyyMMdd-HHmmss') + '.log')
             $code = Invoke-ProcessWithProgress (Join-Path $env:SystemRoot 'System32\pnputil.exe') @('/export-driver','*',$dest) '备份全部驱动' $log '' 1800 'Auto'
@@ -6337,17 +6415,26 @@ function Invoke-OneClickRepair {
     # 其余行取消勾选防误修; 之后走 Invoke-SysRepair 原流程(确认弹窗列项+还原点+逐项修复+复检)
     try {
         $fixable = New-Object System.Collections.ArrayList  # v84 ArrayList 逐项 Add, 禁 @($list.Items|Where) 混类型转换
+        $guidanceSkipped = 0
         for ($fn = 0; $fn -lt $list.Items.Count; $fn++) {
             $fit = $list.Items[$fn]
-            try { if ($fit.Tag -and $fit.Tag.Type -eq '系统检测' -and $fit.Tag.Action -eq 'SysFix' -and $fit.Tag.Extra) { [void]$fixable.Add($fit) } } catch { }
+            try {
+                if (-not $fit.Tag -or $fit.Tag.Type -ne '系统检测' -or $fit.Tag.Action -ne 'SysFix' -or -not $fit.Tag.Extra) { continue }
+                # v87 只勾异常(Rank0)+注意(Rank1), 正常(Rank2)有修复代码也不勾; 说明列标记再核一遍防Rank漂移
+                $noteText = ''; try { if ($fit.SubItems.Count -gt 4) { $noteText = [string]$fit.SubItems[4].Text } } catch { }
+                $isBadWarn = ($fit.Tag.Rank -eq 0 -or $fit.Tag.Rank -eq 1) -and ($noteText -match '【异常】|【注意】')
+                if (-not $isBadWarn) { continue }
+                if ([string]$fit.Tag.Extra -match '^(OpenUrl:|OpenDeviceMgr$|OpenCleanMgr$|OpenTaskMgr$)') { $guidanceSkipped++; continue }
+                [void]$fixable.Add($fit)
+            } catch { }
         }
-        if ($fixable.Count -eq 0) { Set-Status '没有可一键修复的异常项，先点全面检测。'; return }
+        if ($fixable.Count -eq 0) { Set-Status $(if ($guidanceSkipped -gt 0) { "没有可一键自动修复的异常/注意项（$guidanceSkipped 项只能打开页面手动处理，一键不勾、不算修复）。" } else { '没有可一键修复的异常/注意项，先点全面检测。' }); return }
         $list.BeginUpdate()
         try {
             foreach ($i in $list.Items) { try { $i.Checked = $false } catch { } }
             foreach ($i in $fixable) { try { $i.Checked = $true } catch { } }
         } finally { $list.EndUpdate() }
-        Set-Status "已一键勾选 $($fixable.Count) 项可修复异常，确认后开始修复。"
+        Set-Status "已一键勾选 $($fixable.Count) 项异常/注意（正常项没勾$(if ($guidanceSkipped -gt 0) { "，$guidanceSkipped 项只打开页面的引导没勾" })），确认后开始修复。"
         Invoke-SysRepair
     } catch {
         try { Write-Log ("一键勾选修复异常已兜底: " + $_.Exception.ToString()) } catch { }
@@ -6356,6 +6443,7 @@ function Invoke-OneClickRepair {
 }
 
 function Invoke-SysRepair {
+  if ($script:UpdateBusy) { Set-Status '正在检查/下载更新，等更新跑完再修复，防替换文件时撞车。'; return }
   # v81 逐项隔离: 先快照成纯数据再修; 单项任何环节出错只记该项, 整批继续;
   # 汇总弹窗/自动复检各自兜底, 不再因批后环节误报"修复时有个小错误"把整批吞掉。
   $stage = '读取勾选项'
@@ -6499,11 +6587,15 @@ function Invoke-SysRepair {
     try { Clear-SharedCache } catch { }  # v68 修复改变了状态, 清共享缓存让复检读最新
     $okList = New-Object System.Collections.Generic.List[string]
     $failList = New-Object System.Collections.Generic.List[string]
+    $guideList = New-Object System.Collections.Generic.List[string]  # v87 打开页面/调起卸载只是引导, 不算修复成功
     for ($ri = 0; $ri -lt $checked.Count; $ri++) {
         $entry = $checked[$ri]
         $res = $null
         try { if ($resultByIndex.ContainsKey($ri)) { $res = $resultByIndex[$ri] } } catch { }
-        if ($res -and $res.Ok) {
+        if ($res -and $res.Ok -and [string]$entry.Code -match '^(OpenUrl:|OpenDeviceMgr$|OpenCleanMgr$|OpenTaskMgr$|UninstallApp:)') {
+            $guideList.Add("$($entry.Name)：$($res.Msg)（只是打开/调起，不算修复成功，手动处理完再复检）")
+            try { Write-Log "修复引导 $($entry.Name) - $($res.Msg)" } catch { }
+        } elseif ($res -and $res.Ok) {
             $okList.Add("$($entry.Name)：$($res.Msg)")
             try { Write-Log "修复成功 $($entry.Name) - $($res.Msg)" } catch { }
             try { $entry.Item.Checked = $false } catch { }
@@ -6513,10 +6605,11 @@ function Invoke-SysRepair {
             try { Write-Log "修复失败 $($entry.Name) - $failMsg" } catch { }
         }
     }
-    $summary = "修复完成：成功 $($okList.Count) 项，失败 $($failList.Count) 项。"
+    $summary = "修复完成：成功 $($okList.Count) 项，失败 $($failList.Count) 项$(if ($guideList.Count -gt 0) { "，已打开引导 $($guideList.Count) 项（不算修复成功）" })。"
     if ($okList.Count -gt 0) { $summary += "`n`n成功：`n" + ($okList -join "`n") }
+    if ($guideList.Count -gt 0) { $summary += "`n`n已打开引导（不算修复成功，手动处理完再复检）：`n" + ($guideList -join "`n") }
     if ($failList.Count -gt 0) { $summary += "`n`n失败：`n" + ($failList -join "`n") }
-    try { $script:RepairDone = $checked.Count; Set-ProgressPercent 100 '100%'; Set-Status "修复总进度 100% · 修复完成：成功 $($okList.Count) 项，失败 $($failList.Count) 项。" } catch { }
+    try { $script:RepairDone = $checked.Count; Set-ProgressPercent 100 '100%'; Set-Status "修复总进度 100% · 修复完成：成功 $($okList.Count) 项，失败 $($failList.Count) 项$(if ($guideList.Count -gt 0) { "，引导 $($guideList.Count) 项不算成功" })。" } catch { }
     try { [void][System.Windows.Forms.MessageBox]::Show($summary, '修复结果') }
     catch { try { Write-Log ("修复结果弹窗失败(结果已记日志): " + $_.Exception.Message) } catch { } }
     $stage = '自动复检'
@@ -6730,7 +6823,7 @@ $btnEmptyQ.Add_Click({
     if ($r -ne 'Yes') { return }
     $script:CancelScan = $false; $script:SharedState.Cancel = $false; $script:BusyDestructive = $true; Set-ScanButtons $false
     Set-Status '正在彻底删除隔离区……'
-    try { Clear-SafeFolder $script:QuarantineRoot } finally { $script:BusyDestructive = $false; $script:CancelScan = $false; $script:SharedState.Cancel = $false; Set-ScanButtons $true }
+    try { Clear-SafeFolder $script:QuarantineRoot -AllowQuarantineRoot } catch { Set-Status "彻底删除隔离区没成：$($_.Exception.Message)"; Write-Log "彻底删除隔离区失败: $($_.Exception.Message)" } finally { Set-ScanButtons $true; $script:BusyDestructive = $false; $script:CancelScan = $false; $script:SharedState.Cancel = $false }
     $remain = Get-PathSize $script:QuarantineRoot $null -NoCache
     Write-Log "彻底删除隔离区 释放=$($qSize - $remain) 剩余=$remain"
     if ($remain -gt 0) {
@@ -6787,7 +6880,7 @@ function Invoke-UpdateDownload([string]$url, [string]$outFile, [int]$timeoutSec)
     $headers = @{ 'Cache-Control' = 'no-cache, no-store'; 'Pragma' = 'no-cache' }
     if ($outFile) {
         # v83 更新包流式下载带真实百分比
-        [void](Invoke-DownloadWithProgress (Add-CacheBust $url) $outFile '下载更新包' $timeoutSec $headers 5)
+        [void](Invoke-DownloadWithProgress (Add-CacheBust $url) $outFile '下载更新包' $timeoutSec $headers 5 (5MB))
         return $null
     }
     return Invoke-WebRequest -Uri (Add-CacheBust $url) -Headers $headers -UseBasicParsing -TimeoutSec $timeoutSec -ErrorAction Stop
@@ -6880,6 +6973,7 @@ function Invoke-SelfUpdate {
     if ($script:BusyDestructive) { Set-Status '正在清理/修复，先等它跑完再点更新。'; return }
     if ($script:ScanPowerShell) { Set-Status '正在扫描，先点「停止扫描」或等它扫完再点更新。'; return }
     $script:UpdateBusy = $true
+    try { Set-ScanButtons $false; $btnCancel.Enabled = $false } catch { }  # v87 更新期间锁扫描/清理/修复按钮, 防Pump-UI重入撞车; 停止按钮不给点(下载自带换源/超时)
     $oldBtnText = $btnUpdate.Text
     $tmpFile = $null; $launchPath = $null; $upgradedTo = 0
     try {
@@ -6996,6 +7090,7 @@ function Invoke-SelfUpdate {
         if ($progress -and -not $script:BusyDestructive) { $progress.Visible = $false }
         if ($lblProgress -and -not $script:BusyDestructive) { $lblProgress.Visible = $false }
         $script:UpdateBusy = $false
+        try { if (-not $form.IsDisposed) { Set-ScanButtons $true } } catch { }  # v87 解更新锁(导航/列表一并恢复)
         if (-not $form.IsDisposed) {
             $btnUpdate.Enabled = $true
             if ($upgradedTo -le 0 -and $btnUpdate.Text -match '正在|升级到|重启到') { $btnUpdate.Text = $oldBtnText }
@@ -7008,49 +7103,61 @@ $btnUpdate.Add_Click({ Invoke-SelfUpdate })
 # 启动静默检查: 窗口显示后1.2秒后台查(破缓存+直连失败切镜像, 不用VPN), 有新版按钮直接变「一键升级」,
 # 点完自动下载替换重启; 查不到安静, 不弹窗不打扰
 function Start-SilentUpdateCheck {
-    if ($script:SilentUpdateStarted) { return }
+    if ($script:SilentUpdateStarted -or $script:UpdateBusy) { return }
     $script:SilentUpdateStarted = $true
-    $script:UpdateState = [hashtable]::Synchronized(@{ Done = $false; Remote = 0 })
+    # v87 静默检查与手动检查同款9源并行竞速: 旧版串行逐源3秒, 最坏二十多秒才提示新版
+    $script:UpdateState = [hashtable]::Synchronized(@{ Results = [System.Collections.ArrayList]::Synchronized((New-Object System.Collections.ArrayList)) })
+    $script:SilentJobs = New-Object System.Collections.ArrayList
+    $script:SilentStartedAt = [DateTime]::UtcNow
     try {
-        $updRs = [runspacefactory]::CreateRunspace()
-        $updRs.Open()
-        $updRs.SessionStateProxy.SetVariable('UpdateState', $script:UpdateState)
-        $updRs.SessionStateProxy.SetVariable('VersionUrls', @((Get-UpdateUrlPairs) | ForEach-Object { $_.Version }))
-        $updRs.SessionStateProxy.SetVariable('CurrentVersion', [int]$script:Version)
-        $updPs = [powershell]::Create()
-        $updPs.Runspace = $updRs
-        [void]$updPs.AddScript({
-            try { [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12 } catch { }
-            foreach ($u in $VersionUrls) {
-                if ($UpdateState.Remote -gt $CurrentVersion) { break }
-                try {
-                    $sep = if ($u.Contains('?')) { '&' } else { '?' }
-                    $busted = $u + $sep + 't=' + [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds() + [Guid]::NewGuid().ToString('N').Substring(0, 8)
-                    $txt = Invoke-WebRequest -Uri $busted -Headers @{ 'Cache-Control' = 'no-cache, no-store'; 'Pragma' = 'no-cache' } -UseBasicParsing -TimeoutSec 3 -ErrorAction Stop
-                    $v = 0
-                    # 读到旧版本号不收工: 镜像/CDN 可能缓存, 继续找更高版本
-                    if ([int]::TryParse(([string]$txt.Content).Trim().Trim([char]0xFEFF), [ref]$v) -and $v -gt $UpdateState.Remote) { $UpdateState.Remote = $v }
-                } catch { }
-            }
-            $UpdateState.Done = $true
-        })
-        [void]$updPs.BeginInvoke()
+        foreach ($pair in (Get-UpdateUrlPairs)) {
+            try {
+                $rs = [runspacefactory]::CreateRunspace(); $rs.Open()
+                $rs.SessionStateProxy.SetVariable('UpdateState', $script:UpdateState)
+                $rs.SessionStateProxy.SetVariable('PairVersion', [string]$pair.Version)
+                $ps = [powershell]::Create(); $ps.Runspace = $rs
+                [void]$ps.AddScript({
+                    try {
+                        try { [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12 } catch { }
+                        $sep = if ($PairVersion.Contains('?')) { '&' } else { '?' }
+                        $busted = $PairVersion + $sep + 't=' + [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds() + [Guid]::NewGuid().ToString('N').Substring(0, 8)
+                        $txt = Invoke-WebRequest -Uri $busted -Headers @{ 'Cache-Control' = 'no-cache, no-store'; 'Pragma' = 'no-cache' } -UseBasicParsing -TimeoutSec 3 -ErrorAction Stop
+                        $v = 0
+                        if ([int]::TryParse(([string]$txt.Content).Trim().Trim([char]0xFEFF), [ref]$v) -and $v -gt 0) { [void]$UpdateState.Results.Add($v) }
+                    } catch { }
+                })
+                [void]$script:SilentJobs.Add(@{ PS = $ps; RS = $rs; Handle = $ps.BeginInvoke() })
+            } catch { }
+        }
         $script:UpdateTimer = New-Object System.Windows.Forms.Timer
-        $script:UpdateTimer.Interval = 800
+        $script:UpdateTimer.Interval = 400
         $script:UpdateTimer.Add_Tick({
-            if ($script:UpdateState.Done) {
+            try {
+                $elapsed = ([DateTime]::UtcNow - $script:SilentStartedAt).TotalSeconds
+                $allDone = $true
+                foreach ($j in $script:SilentJobs) { if (-not $j.Handle.IsCompleted) { $allDone = $false; break } }
+                $remote = 0
+                $snap = @()
+                try { [Threading.Monitor]::Enter($script:UpdateState.Results.SyncRoot); try { $snap = $script:UpdateState.Results.ToArray() } finally { [Threading.Monitor]::Exit($script:UpdateState.Results.SyncRoot) } } catch { }
+                foreach ($v in $snap) { if ([int]$v -gt $remote) { $remote = [int]$v } }
+                # 全完成/4秒截止/已发现新版且等满1.5秒给更高版本源机会, 任一即收工
+                if (-not $allDone -and $elapsed -lt 4 -and -not ($remote -gt $script:Version -and $elapsed -ge 1.5)) { return }
                 $script:UpdateTimer.Stop()
-                if ($script:UpdateState.Remote -gt $script:Version) {
-                    $script:KnownRemoteVersion = [int]$script:UpdateState.Remote
-                    Set-Status "发现新版 v$($script:UpdateState.Remote)（当前 v$($script:Version)），点右上角「一键升级」自动下载并重启换新界面。"
-                    $btnUpdate.Text = "一键升级 v$($script:UpdateState.Remote)"
-                    if ($script:BtnState[$btnUpdate]) { $script:BtnState[$btnUpdate].Alert = $true }; $btnUpdate.Invalidate()  # v76 更新提醒走按键状态(琥珀色)
+                foreach ($j in $script:SilentJobs) { try { $j.PS.Stop() } catch { }; try { $j.PS.Dispose() } catch { }; try { $j.RS.Close(); $j.RS.Dispose() } catch { } }
+                $script:SilentJobs = New-Object System.Collections.ArrayList
+                if ($script:UpdateBusy) { return }  # 手动更新中静默结果不覆盖按钮/状态
+                if ($remote -gt $script:Version) {
+                    $script:KnownRemoteVersion = $remote
+                    Set-Status "发现新版 v$remote（当前 v$($script:Version)），点右上角「一键升级」自动下载并重启换新界面。"
+                    $btnUpdate.Text = "一键升级 v$remote"
+                    if ($script:BtnState[$btnUpdate]) { $script:BtnState[$btnUpdate].Alert = $true }; $btnUpdate.Invalidate()
                 }
-            }
+            } catch { try { $script:UpdateTimer.Stop() } catch { } }
         })
         $script:UpdateTimer.Start()
     } catch { }
 }
+
 $form.Add_Shown({
     $script:DeferUpdateTimer = New-Object System.Windows.Forms.Timer
     $script:DeferUpdateTimer.Interval = 1200
@@ -7092,7 +7199,7 @@ try {
     $wa = [System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea
     if ($form.Width -gt $wa.Width) { $form.Width = $wa.Width }
     if ($form.Height -gt $wa.Height) { $form.Height = $wa.Height }
-    if ($form.MinimumSize.Width -gt $wa.Width -or $form.MinimumSize.Height -gt $wa.Height) { $form.MinimumSize = New-Object System.Drawing.Size([Math]::Min(920,$wa.Width), [Math]::Min(620,$wa.Height)) }
+    if ($form.MinimumSize.Width -gt $wa.Width -or $form.MinimumSize.Height -gt $wa.Height) { $form.MinimumSize = New-Object System.Drawing.Size([Math]::Min(920,$wa.Width), [Math]::Min(680,$wa.Height)) }
 } catch { }
 try { Layout-Responsive } catch { }
 Show-Page 'Home'
