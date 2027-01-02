@@ -1,5 +1,7 @@
 # 小鱼电脑清理（xiaoyu-cleaner）
 
+
+![Windows](https://img.shields.io/badge/Windows-一键清理-blue) ![版本](https://img.shields.io/badge/版本-v0.10-green)
 Windows 电脑清理 / 检测 / 系统修复工具，个人自用。
 
 ## 这是什么
